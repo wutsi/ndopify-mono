@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prototype — e-mail « confirmez votre adresse e-mail » — Ndopify</title>
+    <meta name="description" content="Prototype statique de l'e-mail de confirmation d'adresse avant l'envoi d'une demande aux agents : cadres 600 px et 375 px.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#f4f6f8">
+    <style>
+        /* Review page around the e-mail frames. The e-mail itself uses tables and inline styles only (see below):
+           this stylesheet never styles it, it only styles the document that shows it. */
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body {
+            margin: 0;
+            background: #f4f6f8;
+            color: #040404;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        .page { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
+        .page__head { border-bottom: 1px solid #dfdfdf; padding-bottom: 24px; }
+        .eyebrow {
+            margin: 0 0 8px;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #1d7edf;
+        }
+        h1 { margin: 0 0 12px; font-size: 26px; line-height: 1.25; }
+        .lede { margin: 0; max-width: 62ch; color: #555555; }
+        .lede + .lede { margin-top: 8px; }
+
+        .frame { margin-top: 56px; }
+        .frame__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+        .frame__head h2 { margin: 0; font-size: 19px; line-height: 1.3; }
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border: 1px solid #bfdbfe;
+            border-radius: 30px;
+            background: #dbeafe;
+            color: #1e3a8a;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .tag--ink { background: #ffffff; border-color: #dfdfdf; color: #040404; }
+        .frame__caption { margin: 8px 0 0; max-width: 68ch; color: #555555; font-size: 15px; }
+
+        /* Envelope annotations: what the client shows above the message, not part of the e-mail body */
+        .envelope {
+            display: grid;
+            grid-template-columns: 7.5rem minmax(0, 1fr);
+            gap: 4px 12px;
+            margin: 16px 0 20px;
+            padding: 12px 16px;
+            border-left: 3px solid #1d7edf;
+            background: #ffffff;
+            font-size: 14px;
+            line-height: 1.45;
+        }
+        .envelope dt { margin: 0; color: #555555; }
+        .envelope dd { margin: 0; }
+        .envelope dd strong { font-weight: bold; }
+        code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+
+        /* The frame is a window on the e-mail: the mail brings its own #dbeafe background.
+           662 px = the 600 px card + its 2 x 30 px page padding + the frame's 2 x 1 px border. */
+        .mail-frame {
+            width: 662px;
+            max-width: 100%;
+            border: 1px solid #dfdfdf;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #dbeafe;
+        }
+        .mail-frame--phone { width: 375px; }
+        /* The 375 px frame is a narrow div on a desktop viewport, so the e-mail's own media query cannot fire
+           inside it: this scope applies the same rule (see "Shipped with the e-mail" below) so the frame shows
+           what a phone renders. */
+        .mail-frame--phone .nd-btn {
+            display: block !important;
+            width: 100%;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .notes { margin-top: 64px; padding-top: 24px; border-top: 1px solid #dfdfdf; }
+        .notes h2 { margin: 0 0 8px; font-size: 17px; }
+        .notes p { margin: 0 0 8px; color: #555555; font-size: 15px; }
+
+        a:focus-visible { outline: 2px solid #1d7edf; outline-offset: 2px; }
+
+        @media (max-width: 760px) {
+            .page { padding: 24px 12px 64px; }
+            .mail-frame, .mail-frame--phone { width: 100%; }
+            .envelope { grid-template-columns: 1fr; gap: 0; }
+            .envelope dt { margin-top: 8px; }
+            .envelope dt:first-child { margin-top: 0; }
+        }
+
+        /* ---- Shipped with the e-mail (its mj-head), not part of the review page ----
+           Under 480 px the card's button takes the full content width, centered; padding, radius, height and
+           colours stay the ones inlined on the anchor. !important lifts the inline display of the anchor, as
+           MJML's own mobile rules do. On desktop the button keeps its auto width, centered. */
+        @media only screen and (max-width: 480px) {
+            .nd-btn {
+                display: block !important;
+                width: 100%;
+                box-sizing: border-box;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<!--
+    Prototype of the "confirm your e-mail address" customer e-mail (story #678), the design record for
+    mail/mandate/confirm.mjml. Never served by Spring Boot.
+
+    Each frame is a static rendering of the final e-mail: the same table-based, inline-styled markup an
+    e-mail client receives, with the mail.css tokens (#dbeafe page, white 600 px card, 30 px radius, 20 px
+    padding, #1d7edf primary, Arial/Helvetica 16 px, 15 px bold pill button). No script, no external asset.
+
+    The envelope annotations above each frame (From, Reply-To, subject, preview) are not part of the body:
+    they say what the mailer sets. The copy is final French and is meant to be copied verbatim by the
+    implementation plan. A transactional e-mail has no empty, loading or error state: the link's states
+    (expired, already used, unavailable) are on the public page it opens, confirm-mandate.html.
+-->
+<body>
+<main class="page">
+    <header class="page__head">
+        <p class="eyebrow">Ndopify · story #678</p>
+        <h1>L'e-mail « confirmez votre adresse e-mail »</h1>
+        <p class="lede">
+            Le client a rempli une demande : elle est enregistrée, mais elle ne part chez les agents qu'après la
+            confirmation de son adresse. Un seul bouton, un lien de secours, l'échéance de 72 heures et la
+            consigne de faire le lien avec une demande qu'il n'aurait pas faite.
+        </p>
+        <p class="lede">
+            Deux cadres : l'e-mail à 600 px, puis le même à 375 px, où le bouton prend toute la largeur.
+        </p>
+    </header>
+
+    <!-- 1. Desktop, 600 px: the default state -->
+    <section class="frame" aria-labelledby="frame-1">
+        <div class="frame__head">
+            <h2 id="frame-1">1. Bureau — 600 px</h2>
+            <span class="tag tag--ink">600 px</span>
+            <span class="tag">État par défaut</span>
+        </div>
+        <p class="frame__caption">
+            Le bouton primaire confirme l'adresse dès son ouverture ; le lien de secours reste lisible et copiable
+            quand le client de messagerie bloque le bouton. Le rappel des 72 heures et la consigne « ignorez cet
+            e-mail » ferment le message.
+        </p>
+        <dl class="envelope">
+            <dt>De</dt>
+            <dd>Ndopify &lt;no-reply@ndopify.cm&gt;</dd>
+            <dt>Répondre à</dt>
+            <dd>aucun — pas d'en-tête <code>Reply-To</code></dd>
+            <dt>Objet</dt>
+            <dd><strong>Confirmez votre adresse e-mail</strong></dd>
+            <dt>Aperçu</dt>
+            <dd>Votre demande est enregistrée. Confirmez votre adresse pour l'envoyer aux agents.</dd>
+        </dl>
+        <div class="mail-frame">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#dbeafe"
+                   style="background-color:#dbeafe;border-collapse:collapse;">
+                <tr>
+                    <td align="center" style="padding:30px;">
+                        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                               bgcolor="#ffffff"
+                               style="width:100%;max-width:600px;background-color:#ffffff;border-radius:30px;border-collapse:separate;">
+                            <tr>
+                                <td style="padding:20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#040404;">
+
+                                    <!-- The card's only brand mark: the 4 px rule of mail.css -->
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+
+                                    <p style="margin:16px 0 0;">Bonjour <strong>Ray Sponsible</strong>,</p>
+                                    <p style="margin:16px 0 0;">
+                                        Votre demande est enregistrée. Pour l'envoyer aux agents de votre secteur,
+                                        confirmez votre adresse e-mail :
+                                    </p>
+                                    <p style="margin:16px 0 0;">
+                                        Votre demande&#160;: <strong>appartement 3 chambres à Bonapriso,
+                                        Douala</strong>.
+                                    </p>
+
+                                    <!-- One primary action, at most -->
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td align="center" style="padding:24px 0 0;">
+                                                <a class="nd-btn" href="https://partner.ndopify.com/confirm-mandate?token=demo"
+                                                   style="display:inline-block;background-color:#1d7edf;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;border-radius:30px;padding:12px 24px;text-decoration:none;">Confirmer
+                                                    mon adresse e-mail</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+
+                                    <!-- The link stays readable and copyable when the client blocks the button -->
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                                           style="margin-top:16px;">
+                                        <tr>
+                                            <td align="center" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#64748b;">
+                                                Le bouton ne s'ouvre pas&#160;? Copiez ce lien dans votre navigateur&#160;:<br>
+                                                <a href="https://partner.ndopify.com/confirm-mandate?token=demo"
+                                                   style="color:#64748b;word-break:break-all;">https://partner.ndopify.com/confirm-mandate?token=demo</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+
+                                    <p style="margin:16px 0 0;">
+                                        Ce lien est valable 72&#160;heures. Sans confirmation, votre demande expire et
+                                        n'est pas envoyée aux agents.
+                                    </p>
+                                    <p style="margin:16px 0 0;">
+                                        Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.
+                                    </p>
+                                    <p style="margin:16px 0 0;">
+                                        Cordialement,<br>
+                                        L'équipe Ndopify
+                                    </p>
+
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;font-size:13px;line-height:1.5;">
+                                        Envoyé via Ndopify · no-reply@ndopify.cm
+                                    </p>
+
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </section>
+
+    <!-- 2. Phone, 375 px: the button takes the full content width -->
+    <section class="frame" aria-labelledby="frame-2">
+        <div class="frame__head">
+            <h2 id="frame-2">2. Téléphone — 375 px</h2>
+            <span class="tag tag--ink">375 px</span>
+            <span class="tag">Bouton pleine largeur</span>
+        </div>
+        <p class="frame__caption">
+            Le même message à 375 px : la carte garde son insigne et son ordre, le bouton passe pleine largeur et
+            les textes se replient sans déborder.
+        </p>
+        <dl class="envelope">
+            <dt>De</dt>
+            <dd>Ndopify &lt;no-reply@ndopify.cm&gt;</dd>
+            <dt>Répondre à</dt>
+            <dd>aucun — pas d'en-tête <code>Reply-To</code></dd>
+            <dt>Objet</dt>
+            <dd><strong>Confirmez votre adresse e-mail</strong></dd>
+            <dt>Aperçu</dt>
+            <dd>Votre demande est enregistrée. Confirmez votre adresse pour l'envoyer aux agents.</dd>
+        </dl>
+        <div class="mail-frame mail-frame--phone">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#dbeafe"
+                   style="background-color:#dbeafe;border-collapse:collapse;">
+                <tr>
+                    <td align="center" style="padding:30px;">
+                        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                               bgcolor="#ffffff"
+                               style="width:100%;max-width:600px;background-color:#ffffff;border-radius:30px;border-collapse:separate;">
+                            <tr>
+                                <td style="padding:20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#040404;">
+
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+
+                                    <p style="margin:16px 0 0;">Bonjour <strong>Ray Sponsible</strong>,</p>
+                                    <p style="margin:16px 0 0;">
+                                        Votre demande est enregistrée. Pour l'envoyer aux agents de votre secteur,
+                                        confirmez votre adresse e-mail :
+                                    </p>
+                                    <p style="margin:16px 0 0;">
+                                        Votre demande&#160;: <strong>appartement 3 chambres à Bonapriso,
+                                        Douala</strong>.
+                                    </p>
+
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td align="center" style="padding:24px 0 0;">
+                                                <a class="nd-btn" href="https://partner.ndopify.com/confirm-mandate?token=demo"
+                                                   style="display:inline-block;background-color:#1d7edf;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;border-radius:30px;padding:12px 24px;text-decoration:none;">Confirmer
+                                                    mon adresse e-mail</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                                           style="margin-top:16px;">
+                                        <tr>
+                                            <td align="center" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#64748b;">
+                                                Le bouton ne s'ouvre pas&#160;? Copiez ce lien dans votre navigateur&#160;:<br>
+                                                <a href="https://partner.ndopify.com/confirm-mandate?token=demo"
+                                                   style="color:#64748b;word-break:break-all;">https://partner.ndopify.com/confirm-mandate?token=demo</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+
+                                    <p style="margin:16px 0 0;">
+                                        Ce lien est valable 72&#160;heures. Sans confirmation, votre demande expire et
+                                        n'est pas envoyée aux agents.
+                                    </p>
+                                    <p style="margin:16px 0 0;">
+                                        Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.
+                                    </p>
+                                    <p style="margin:16px 0 0;">
+                                        Cordialement,<br>
+                                        L'équipe Ndopify
+                                    </p>
+
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;font-size:13px;line-height:1.5;">
+                                        Envoyé via Ndopify · no-reply@ndopify.cm
+                                    </p>
+
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </section>
+
+    <section class="notes" aria-labelledby="hors-cadre">
+        <h2 id="hors-cadre">Hors cadre</h2>
+        <p>
+            Un e-mail transactionnel n'a ni état vide, ni chargement, ni erreur : seuls les états que les critères
+            d'acceptation décrivent sont cadrés ici. Les états du lien (expiré, déjà utilisé, indisponible) sont
+            sur la page publique <code>confirm-mandate.html</code>, pas dans l'e-mail.
+        </p>
+        <p>
+            Copie finale : elle est reprise telle quelle par le plan d'implémentation. Les liens pointent vers des
+            URL de démonstration ; le nom, l'adresse et le bien sont synthétiques.
+        </p>
+    </section>
+</main>
+</body>
+</html>

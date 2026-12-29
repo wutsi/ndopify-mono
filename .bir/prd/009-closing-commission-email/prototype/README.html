@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PRD-009 Commission at closing and closure e-mail — prototype</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #111; background: #fff; margin: 0; line-height: 1.5; }
+        main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+        h1 { font-size: 1.7rem; margin: 0 0 0.25rem; }
+        h2 { font-size: 1.2rem; margin: 2rem 0 0.5rem; border-bottom: 1px solid #ddd; padding-bottom: 0.25rem; }
+        p, li { max-width: 90ch; }
+        code { background: #f3f3f3; padding: 0.05rem 0.25rem; }
+        .table-wrap { overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+        th, td { border: 1px solid #ccc; text-align: left; vertical-align: top; padding: 0.5rem; }
+        th { background: #f5f5f5; }
+        td ul { margin: 0; padding-left: 1.1rem; }
+        details { margin-top: 0.5rem; }
+        summary { cursor: pointer; font-weight: 600; }
+        .meta { color: #444; }
+        .links a { white-space: nowrap; }
+        .unchanged { columns: 2; column-gap: 2rem; font-size: 0.85rem; }
+        .unchanged li { break-inside: avoid; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>PRD-009 — Commission at closing and closure e-mail</h1>
+    <p class="meta">PRD-009 · prototype for approval · baselines: <code>docs/prototype/server/mail/</code> and
+        <code>docs/prototype/partner-central/v2/</code>.</p>
+
+    <h2>Summary</h2>
+    <p>When an accepted offer closes, each closed mandate records its agent's earned commission and its agent receives
+        a closure e-mail stating their own figure. The closed mandate page reads the recorded commission and
+        co-brokerage share, and <em>Ma performance</em> adds a per-type commission total to each active card.</p>
+    <ul>
+        <li>Two closure e-mails — a sale and a rental — to the mandate's agent: buyer's agent, listing agent,
+            same-agent close (own commission alone, no co-brokerage line), co-brokered (co-brokerage percentage,
+            share received or owed and net commission), and a mandate with no rate stated (co-brokered: percentage
+            alone then the no-rate line).</li>
+        <li>Every closure e-mail stays short: it shows only the property, the price (or rent and lease term), the
+            closing date, the recipient's own commission — values in bold primary — the co-brokerage lines when the
+            deal was co-brokered, and the <em>Voir le mandat</em> link; the mandate's terms, the offer number and
+            every other detail stay on the mandate page.</li>
+        <li>The closed mandate page reads the recorded commission (rate, amount, base hint with the deal's lease term
+            on a rental) and the closed listing's recorded co-brokerage share; a chat-onboarded listing with no rate
+            keeps no <em>Commission</em> row.</li>
+        <li><em>Ma performance</em> shows <em>Commissions</em> on Location and Vente alike, right after <em>Total des
+            locations</em> / <em>Total des ventes</em>, for the selected period, with the zero total on an active type
+            without recorded commissions.</li>
+    </ul>
+
+    <h2>Pages in scope</h2>
+    <div class="table-wrap">
+    <table>
+        <thead>
+        <tr>
+            <th>Page</th>
+            <th>Kind</th>
+            <th>What changed</th>
+            <th>States</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td><a href="server/mail/closure-agent-sale.html">server/mail/closure-agent-sale.html</a></td>
+            <td>New</td>
+            <td>Closure e-mail — sale, in table-and-inline-style layout with 600 px and 375 px frames. Subject
+                <code>{tenant} : Votre mandat à {city} est clôturé · mandat N</code>, platform voice signed
+                <code>L'équipe {tenant}</code>, one <em>Voir le mandat</em> button. The short e-mail names the closed
+                mandate in its opening sentence (no offer number) and shows only the property (<em>Bien</em>), the
+                final sale price (<em>Prix</em>), the closing date (<em>Clôturé le</em>), the recipient's own
+                commission (rate — amount, value in bold primary), and — only when the deal was co-brokered — the
+                co-brokerage percentage (<em>Co-courtage</em> : 50 %), <em>Part de co-courtage reçue</em> / <em>Part
+                de co-courtage due</em> and <em>Commission nette</em> (values in bold primary); a same-agent close
+                shows its own commission alone with no co-brokerage line. A mandate with no rate on a co-brokered
+                deal shows the percentage then <em>Aucune commission n'est stipulée sur ce mandat.</em> No mandate
+                terms block, no offer number; the <em>Voir le mandat</em> link opens the closed mandate.</td>
+            <td class="links">
+                <ul>
+                    <li><a href="server/mail/closure-agent-sale.html#buyer">Buyer's agent</a> — same-agent close, no co-brokerage line, default</li>
+                    <li><a href="server/mail/closure-agent-sale.html#listing">Listing agent</a> — same deal, second mandate, no co-brokerage line</li>
+                    <li><a href="server/mail/closure-agent-sale.html#buyer-co-brokered">Buyer's agent, co-brokered</a> — percentage, share received and net</li>
+                    <li><a href="server/mail/closure-agent-sale.html#listing-co-brokered">Listing agent, co-brokered</a> — percentage, share owed and net</li>
+                    <li><a href="server/mail/closure-agent-sale.html#no-rate">No rate stated</a> — co-brokered chat-onboarded listing, percentage then the no-rate line</li>
+                    <li><a href="server/mail/closure-agent-sale.html#mobile">Mobile 375 px</a> — short e-mail and link at 375 px</li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><a href="server/mail/closure-agent-rental.html">server/mail/closure-agent-rental.html</a></td>
+            <td>New</td>
+            <td>Closure e-mail — rental, same layout and same short e-mail. Shows the property (<em>Bien</em>),
+                <em>Loyer</em> and <em>Durée du bail</em>, the closing date (<em>Clôturé le</em>), <em>Commission</em>
+                on a rental too (rate — amount, value in bold primary), and — only when the deal was co-brokered —
+                the co-brokerage percentage, <em>Part de co-courtage reçue</em> / <em>due</em> and <em>Commission
+                nette</em> (values in bold primary); a same-agent close shows its own commission alone with no
+                co-brokerage line; a no-rate mandate shows the percentage then the no-rate line. No mandate terms
+                block, no offer number; the <em>Voir le mandat</em> link opens the closed mandate.</td>
+            <td class="links">
+                <ul>
+                    <li><a href="server/mail/closure-agent-rental.html#buyer">Buyer's agent</a> — same-agent close, no co-brokerage line, default</li>
+                    <li><a href="server/mail/closure-agent-rental.html#listing">Listing agent</a> — same deal, second mandate, no co-brokerage line</li>
+                    <li><a href="server/mail/closure-agent-rental.html#buyer-co-brokered">Buyer's agent, co-brokered</a> — percentage, share received and net</li>
+                    <li><a href="server/mail/closure-agent-rental.html#listing-co-brokered">Listing agent, co-brokered</a> — percentage, share owed and net</li>
+                    <li><a href="server/mail/closure-agent-rental.html#no-rate">No rate stated</a> — co-brokered chat-onboarded listing, percentage then the no-rate line</li>
+                    <li><a href="server/mail/closure-agent-rental.html#mobile">Mobile 375 px</a> — short e-mail and link at 375 px</li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><a href="partner-central/performance.html">partner-central/performance.html</a></td>
+            <td>Changed</td>
+            <td><em>Ma performance</em> gains a commission total row after <em>Total des locations</em> /
+                <em>Total des ventes</em> on each active type card: <em>Commissions</em> on Location and Vente alike,
+                in the same compact money as the adjacent total. An active type with no recorded commission reads
+                <code>0 FCFA</code>; an inactive type keeps <em>Aucune activité</em> with no row; a read from an older
+                server omits the row.</td>
+            <td class="links">
+                <ul>
+                    <li><a href="partner-central/performance.html">12 derniers mois</a> — active with commissions (default)</li>
+                    <li><a href="partner-central/performance.html?period=all">Tout le temps</a></li>
+                    <li><a href="partner-central/performance.html?state=inactive-type">Inactive type</a> — Vente inactive</li>
+                    <li><a href="partner-central/performance.html?state=zero-closed">Active with zero</a> — no closed deal, <code>0 FCFA</code></li>
+                    <li><a href="partner-central/performance.html?state=no-activity">No activity</a></li>
+                    <li><a href="partner-central/performance.html?state=unavailable">Unavailable read</a></li>
+                    <li><a href="partner-central/performance.html?state=older-server">Older server</a> — the row omitted</li>
+                    <li>Mobile 390 px — the same URLs in a 390 px viewport</li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><a href="partner-central/mandate.html?id=322">partner-central/mandate.html</a></td>
+            <td>Changed</td>
+            <td>On a closed mandate, the <em>Commission</em> row reads the recorded commission: the contract's rate and
+                the recorded amount, with the hint <em>Calculée sur le prix de vente final.</em> on a sale or
+                <em>Calculée sur N mois du loyer convenu.</em> on a rental (the deal's recorded lease term). The
+                closed listing's <em>Co-courtage</em> row reads the share recorded at closing. A chat-onboarded
+                listing with no rate has no <em>Commission</em> row; a legacy closure with no record keeps the rate
+                alone, never recomputed.</td>
+            <td class="links">
+                <ul>
+                    <li><a href="partner-central/mandate.html?state=closed-sale">Sale, buyer's mandate</a> — recorded, same-agent close</li>
+                    <li><a href="partner-central/mandate.html?id=301&amp;state=closed-sale">Sale, listing mandate</a> — recorded, no share recorded</li>
+                    <li><a href="partner-central/mandate.html?state=closed">Rental, buyer's mandate</a> — 12-month hint</li>
+                    <li><a href="partner-central/mandate.html?id=314&amp;state=closed">Rental, listing mandate</a> — 12-month hint, no share recorded</li>
+                    <li><a href="partner-central/mandate.html?id=322">Co-brokered sale listing</a> — Commission and recorded Co-courtage share</li>
+                    <li><a href="partner-central/mandate.html?id=325">Co-brokered rental listing</a> — recorded share with lease term</li>
+                    <li><a href="partner-central/mandate.html?id=324">No rate stated</a> — chat-onboarded listing, no Commission row</li>
+                    <li><a href="partner-central/mandate.html?state=closed-legacy">Legacy closure</a> — rate alone, no amount</li>
+                    <li>Mobile 390 px — the same URLs in a 390 px viewport</li>
+                </ul>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+    <p>Every page was reviewed at 390, 768 and 1440 px; the phone layout is the design.</p>
+
+    <h2>Flow</h2>
+    <ol>
+        <li>The buyer's agent closes the accepted offer (unchanged): both mandates become closed and each records its
+            agent's earned commission, with the listing's co-brokerage share when two agents shared the deal.</li>
+        <li>The buyer's agent receives the <a href="server/mail/closure-agent-sale.html#buyer">sale closure e-mail</a>
+            or the <a href="server/mail/closure-agent-rental.html#buyer">rental closure e-mail</a>; the listing agent
+            receives <a href="server/mail/closure-agent-sale.html#listing">its own e-mail</a> or
+            <a href="server/mail/closure-agent-rental.html#listing">its own rental e-mail</a>. Every closure e-mail is
+            short: the property, the price (or rent and lease term), the closing date, the recipient's own
+            commission in bold primary, the co-brokerage lines only when co-brokered, and the <em>Voir le mandat</em>
+            link; the mandate's terms block, the offer number and other details stay on the mandate page. A
+            same-agent close shows its own commission alone, with no co-brokerage line. In a co-brokered deal, each
+            e-mail adds the co-brokerage percentage (<em>Co-courtage : 50 %</em>); the buyer's e-mail adds the share
+            received and the net, the listing's e-mail the share owed and the net
+            (<a href="server/mail/closure-agent-sale.html#buyer-co-brokered">sale</a>,
+            <a href="server/mail/closure-agent-sale.html#listing-co-brokered">sale listing</a>,
+            <a href="server/mail/closure-agent-rental.html#buyer-co-brokered">rental</a>,
+            <a href="server/mail/closure-agent-rental.html#listing-co-brokered">rental listing</a>). A chat-onboarded
+            listing without a rate on a co-brokered deal receives <a href="server/mail/closure-agent-sale.html#no-rate">the
+            closure, the deal facts, the percentage, then the no-rate line</a>
+            (<a href="server/mail/closure-agent-rental.html#no-rate">rental</a>).</li>
+        <li>The agent opens <em>Voir le mandat</em>: the <a href="partner-central/mandate.html?id=322">closed
+            listing</a> or its <a href="partner-central/mandate.html?state=closed-sale">search mandate</a> shows the
+            recorded commission and (on the listing) the recorded co-brokerage share; on a rental the hint names the
+            deal's lease term (<a href="partner-central/mandate.html?id=325">listing</a>,
+            <a href="partner-central/mandate.html?state=closed">search</a>). A chat-onboarded listing without a rate
+            shows <a href="partner-central/mandate.html?id=324">no Commission row</a>.</li>
+        <li>The agent opens <em>Ma performance</em>: <a href="partner-central/performance.html">12 derniers mois</a>
+            totals <em>Commissions</em> on Location and Vente alike; switching to
+            <a href="partner-central/performance.html?period=all">Tout le temps</a> recomputes them; an
+            <a href="partner-central/performance.html?state=zero-closed">agent with no closed deal</a> reads
+            <code>0 FCFA</code>; an inactive type keeps <em>Aucune activité</em>.</li>
+    </ol>
+
+    <h2>Design decisions</h2>
+    <ul>
+        <li><strong>Baseline.</strong> The closure e-mails start from <code>docs/prototype/server/mail/</code> (the
+            table layout, inline styles and 600 px / 375 px frames). The Partner Central changes start from a copy of
+            <code>docs/prototype/partner-central/v2/</code>; only <code>performance.html</code>,
+            <code>mandate.html</code> and <code>assets/js/partner-central.js</code> differ, plus three new closed
+            mandate samples (322, 324, 325) and their offers (8080, 8081, 8082).</li>
+        <li><strong>Components and tokens reused.</strong> E-mail: the baseline card (page <code>#dbeafe</code>,
+            white 600 px card, 30 px radius, 20 px padding, <code>#1d7edf</code> top and bottom 4 px rules, Arial
+            16 px body, 15 px bold pill button, <code>Envoyé via Ndopify · no-reply@ndopify.cm</code> footer line) and
+            the templates' fact list. Partner Central: the shared <code>.review--reference</code> info list with its
+            <code>.hint</code> block, <code>.performance-total</code>, <code>.card</code>, <code>.period-nav</code>,
+            <code>.status-tag</code> and the existing state blocks. No new component or variant was needed; no DS-2
+            question.</li>
+        <li><strong>Recorded figures only.</strong> On a closed mandate, <em>Commission</em> reads the recorded rate,
+            amount and base; the rental hint names the deal's recorded lease term (<em>Calculée sur 12 mois du loyer
+            convenu.</em>), the sale hint reads <em>Calculée sur le prix de vente final.</em> A legacy closure with no
+            recorded commission shows the contract's rate with what it applies to and no amount — never a recomputed
+            estimate (D9). A chat-onboarded listing has no mandate contract, so its terms section reads <em>Le contrat
+            n'a pas été envoyé.</em> and no <em>Commission</em> row appears.</li>
+        <li><strong>Recorded co-brokerage share.</strong> On a closed listing the <em>Co-courtage</em> row shows the
+            share amount recorded at closing and its base (<em>50 % — 12,5M FCFA (sur 500M FCFA)</em>). When no share
+            was recorded (same-agent close or legacy closure) the row shows the configured share rate alone and never
+            an estimate.</li>
+        <li><strong>Co-brokerage lines only when co-brokered (D12 reversed).</strong> A same-agent close shows its
+            own commission alone — no co-brokerage percentage, no share and no net line. Only when the deal was
+            co-brokered does the e-mail state the deal's co-brokerage percentage as <em>Co-courtage : 50 %</em> — the
+            listing mandate's share rate — plus <em>Part de co-courtage reçue</em> or <em>due</em> (amount alone,
+            only when the listing mandate states a rate) and the net line. A no-rate mandate on a co-brokered deal
+            still shows the percentage without a share amount. The e-mail never shows the other agent's commission
+            rate or commission.</li>
+        <li><strong>One word, <em>Commission</em> (D14).</strong> A rental's and a sale's commission carry the same
+            UI word: <em>Commission</em> and <em>Commission nette</em> in the closure e-mails, <em>Commission</em> on
+            the closed mandate page, and <em>Commissions</em> on Location and Vente alike in <em>Ma performance</em>;
+            no <em>frais de service</em> label remains on this PRD's screens. The pre-existing offer form rental hint
+            that still says <em>frais de service</em> is out of scope (§5).</li>
+        <li><strong>Short closure e-mail and link (D13, D15).</strong> The e-mail stays short: its opening sentence
+            names the closed mandate only (<em>Votre mandat de recherche n° 304 est clôturé.</em>, no offer number)
+            and its list holds only <em>Bien</em>, <em>Prix</em> (or <em>Loyer</em> and <em>Durée du bail</em>),
+            <em>Clôturé le</em>, <em>Commission</em>, and — only when co-brokered — <em>Co-courtage</em>, <em>Part de
+            co-courtage reçue</em> or <em>due</em> and <em>Commission nette</em>; the mandate's terms block, the
+            offer number, the contract-never-sent line and every other detail stay on the mandate page. The
+            <em>Voir le mandat</em> button links to the recipient's closed mandate (<code>/mandates/&lt;id&gt;</code>),
+            one per mandate. The commission values — <em>Commission</em>, and when co-brokered the share and
+            <em>Commission nette</em> — are bold and <code>#1d7edf</code> at 20 px with line-height 1.4: that is the
+            large-text threshold (bold ≥ 18.66 px, AA 3:1; the token measures 4.12:1 on white), so the value meets AA
+            without darkening the primary; labels and every other fact stay the default 16 px text colour; the
+            <em>Voir le mandat</em> button keeps its primary fill.</li>
+        <li><strong>E-mail envelope.</strong> Subject <code>{tenant} : Votre mandat à {city} est clôturé · mandat
+            N</code>; preview <em>Votre mandat à Douala est clôturé.</em> with no amount, because an agent's earnings
+            are business-sensitive (D7) and the subject/preview can surface on a lock screen. Platform voice, signed
+            <em>L'équipe Ndopify</em>; no logo, using the baseline's 4 px rule and footer line, as the mail baseline
+            does.</li>
+        <li><strong><em>Ma performance</em> placement and zero.</strong> The commission total sits directly after
+            <em>Total des locations</em> / <em>Total des ventes</em> and before <em>Visites réalisées</em>; the label
+            is <em>Commissions</em> on Location and Vente alike, in the same compact money as
+            the adjacent total. An active type with no recorded commission shows <code>0 FCFA</code>; an inactive type
+            keeps <em>Aucune activité</em> with no row; <code>?state=older-server</code> shows the row omitted when an
+            older server leaves the optional field out. In <code>performance.css</code>, the performance cards'
+            reference label track is narrowed to 10 rem from 640 px so the longer commission totals stay on one line
+            at 768 and 1440 px (a page-level exception for this one card, to fold into the component sheet when
+            ported).</li>
+        <li><strong>Rounding (D16).</strong> Every commission amount rounds half-up to the nearest 1 000 units of
+            the currency (a positive amount never below 1 000): the live estimate (mandate page, contract send page,
+            typed-rate preview), the co-brokerage estimate, and the earned commission, share and net recorded at
+            closing. The share is the listing mandate's rounded commission × its co-brokerage rate, rounded the same
+            way; the listing agent's net is its rounded commission less the rounded share. So 245 000 × 12 at 8,33 %
+            reads 245 000, 300 000 × 12 at 8,33 % reads 300 000, and a 50 % share of 245 000 rounds to 123 000 with
+            the listing agent netting 122 000. The prototype's shared calculation functions apply the rule across the
+            mandate page and the contract and co-brokerage pages; prices, rents and deal values stay unrounded.</li>
+        <li><strong>Sample data and consistency.</strong> The busy agent is Serge Ngono. The sale records
+            12 000 000 FCFA per mandate for the same-agent close (301/304, 240 000 000 FCFA at 5 %) and 25 000 000
+            FCFA gross / 12 500 000 FCFA share for the co-brokered sale listing (322, 500 000 000 FCFA at 5 %,
+            50 % share). The rental records 245 000 FCFA per mandate for the same-agent close (313/314, 245 000 FCFA
+            × 12 months at 8,33 %, rounded half-up from 244 902) and 300 000 FCFA gross / 150 000 FCFA share
+            (listing net 150 000; buyer's agent net 450 000) for the co-brokered rental listing (325/332, 300 000 FCFA
+            × 12 months at 8,33 %, rounded half-up from 299 880, 50 % share). The chat-onboarded listings 324 (rental)
+            and 326 (sale) record none. <em>Ma performance</em> therefore totals <code>640K FCFA</code> of
+            <em>Commissions</em> on Location (245 000 + 245 000 + 150 000) and <code>36,5M FCFA</code> of
+            <em>Commissions</em> on Vente: the e-mails, closed mandate pages and stats total agree. In <em>Tout le
+            temps</em> the totals are the same, since no recorded commission predates the release (D9); the older
+            closed mandates shown in the metrics contribute 0.</li>
+        <li><strong>Journey and states (UX-1, UX-2).</strong> Audience: agents in the field (busy-agent persona,
+            phone-first), both the buyer's agent and the listing agent. Flow: closing committed → one e-mail per
+            closed mandate → closed mandate page → <em>Ma performance</em>. Emotional risk points from the Partner
+            Central journey map (being bypassed, losing the commission, irregular income) map to: trusting the
+            recorded amount (one figure on the e-mail, the page and the total); the surprise and ambiguity of a
+            co-brokerage share received or owed; a mandate with no rate stated (never invent one); an agent with no
+            closed deal (a clear zero, not a missing row). States covered: e-mail buyer's agent, listing agent,
+            same-agent close (no co-brokerage line), co-brokered, no rate (co-brokered, percentage alone), mobile;
+            closed mandate recorded (sale, rental), co-brokered share, no rate, legacy, mobile; performance 12 months,
+            all time, active with commissions, active with zero, inactive type, no activity, unavailable, older
+            server, mobile. A transactional e-mail has no empty, loading or error state: a failed send is logged and
+            never retried, and no e-mail is sent for a cancellation or fall-through.</li>
+        <li><strong>Critique (UX-4).</strong> See <em>Critique findings</em> below.</li>
+    </ul>
+
+    <h2>Critique findings</h2>
+    <p><code>impeccable detect</code> ran on the two closure e-mails, <code>performance.html</code> and
+        <code>mandate.html</code>; the pages were rendered at 390, 768 and 1440 px and inspected.</p>
+    <ul>
+        <li><strong>Fixed — overflow at 768 px.</strong> The new commission total (<code>640K FCFA</code>) overflowed
+            its card in the two-column performance card. The reference label track is narrowed to 10 rem for the
+            performance cards from 640 px, so both totals stay on one line at 390, 768 and 1440 px; the existing
+            totals keep their <code>nowrap</code>. Listed above as a page-level exception.</li>
+        <li><strong>Fixed — contrast on the mail review page.</strong> The eyebrow <code>#1d7edf</code> on
+            <code>#f4f6f8</code> measured 3.8:1; it now uses <code>#1e3a8a</code> (text-info).</li>
+        <li><strong>Stands — primary <code>#1d7edf</code> on white (4.12:1).</strong> This is the DESIGN.md primary
+            token; <code>foundations.md</code> records the contrast and says not to darken the brand primary
+            silently. The e-mail button keeps its primary fill (4.12:1, the same pair as the approved baseline). The
+            commission values in primary text on white are sized 20 px bold (<em>Commission</em>, share and
+            <em>Commission nette</em>) — above the large-text threshold (bold ≥ 18.66 px, AA 3:1), so 4.12:1 meets
+            AA; labels and other facts stay default 16 px text. The 20 px size is the deliberate large-text sizing
+            D15 asks for, off the DESIGN.md type ramp only for this emphasis.</li>
+        <li><strong>Stands — Arial in the e-mail and Montserrat in Partner Central.</strong> Arial/Helvetica is the
+            <code>mail.css</code> token font of the e-mail baseline; Montserrat/Lora are DESIGN.md's brand fonts. The
+            detector's generic overused-font advisory does not apply to a fixed brand system.</li>
+        <li><strong>Stands — baseline notes on <code>mandate.html</code>.</strong> The <code>.listing-facts</code> and
+            <code>.status-tag</code> cramped-padding notes are on copied baseline markup not changed by PRD-009. The
+            em-dash density in the mail review pages comes from the PRD's amount format
+            (<code>8,33 % — 1 200 000 FCFA</code>) and the frame captions. The review frames' own colours, 12 px
+            radius and 12–17 px type belong to the baseline review page CSS, not to the product e-mail. README.html
+            is a plain review index, not a product screen.</li>
+        <li><strong>Re-check after D13 trimmed, D14, D15 and D16.</strong> Both closure e-mail pages were re-rendered
+            at 390, 768 and 1440 px and re-scanned: the e-mails carry only the property, price (or rent and lease
+            term), closing date, commission values in bold 20 px primary, co-brokerage lines only when co-brokered,
+            and the <em>Voir le mandat</em> link; no offer number, no terms block, no contract-never-sent line. The
+            same-agent frames carry no co-brokerage line, the rental frames say <em>Commission</em> and <em>Commission
+            nette</em> and carry the rounded figures (245 000 / 300 000 / 150 000 / 450 000), <em>Ma performance</em>
+            says <em>Commissions</em> on both cards (Location 640K FCFA), and there is no new detector finding.</li>
+        <li><strong>Persona walk (UX-5).</strong> Distracted mobile user: one 375 px frame, one full-width
+            <em>Voir le mandat</em> action, lines wrap with no horizontal scroll at 390 px. Keyboard and screen-reader
+            user: the e-mails are static documents with real headings and a real link; the review page keeps a
+            visible focus outline; no value is colour-only. Confused first-timer: every e-mail names the mandate,
+            offer, property, price or rent with its lease term and the closing date before the recipient's own
+            commission; a mandate without a rate says so instead of showing an amount. No requirement beyond the
+            column adjustment above.</li>
+    </ul>
+
+    <h2>Unchanged pages</h2>
+    <details>
+        <summary>Other pages of the prototype folder (copied baseline)</summary>
+        <ul class="unchanged">
+            <li><a href="partner-central/agent-own.html">partner-central/agent-own.html</a></li>
+            <li><a href="partner-central/agent.html">partner-central/agent.html</a></li>
+            <li><a href="partner-central/find-property.html">partner-central/find-property.html</a></li>
+            <li><a href="partner-central/index.html">partner-central/index.html</a></li>
+            <li><a href="partner-central/kyc.html">partner-central/kyc.html</a></li>
+            <li><a href="partner-central/kyc/confirmation.html">partner-central/kyc/confirmation.html</a></li>
+            <li><a href="partner-central/kyc/index.html">partner-central/kyc/index.html</a></li>
+            <li><a href="partner-central/kyc/revue.html">partner-central/kyc/revue.html</a></li>
+            <li><a href="partner-central/listing.html">partner-central/listing.html</a></li>
+            <li><a href="partner-central/listing/bien.html">partner-central/listing/bien.html</a></li>
+            <li><a href="partner-central/listing/conditions.html">partner-central/listing/conditions.html</a></li>
+            <li><a href="partner-central/listing/emplacement.html">partner-central/listing/emplacement.html</a></li>
+            <li><a href="partner-central/listing/equipements.html">partner-central/listing/equipements.html</a></li>
+            <li><a href="partner-central/listing/photos.html">partner-central/listing/photos.html</a></li>
+            <li><a href="partner-central/listing/position.html">partner-central/listing/position.html</a></li>
+            <li><a href="partner-central/listing/remarques.html">partner-central/listing/remarques.html</a></li>
+            <li><a href="partner-central/login.html">partner-central/login.html</a></li>
+            <li><a href="partner-central/mandate/close.html">partner-central/mandate/close.html</a></li>
+            <li><a href="partner-central/mandate/co-brokerage.html">partner-central/mandate/co-brokerage.html</a></li>
+            <li><a href="partner-central/mandate/contract.html">partner-central/mandate/contract.html</a></li>
+            <li><a href="partner-central/mandate/customer-edit.html">partner-central/mandate/customer-edit.html</a></li>
+            <li><a href="partner-central/mandate/document-new.html">partner-central/mandate/document-new.html</a></li>
+            <li><a href="partner-central/mandate/document-preview.html">partner-central/mandate/document-preview.html</a></li>
+            <li><a href="partner-central/mandate/document.html">partner-central/mandate/document.html</a></li>
+            <li><a href="partner-central/mandate/edit.html">partner-central/mandate/edit.html</a></li>
+            <li><a href="partner-central/mandate/visit-fee.html">partner-central/mandate/visit-fee.html</a></li>
+            <li><a href="partner-central/mandate/visit.html">partner-central/mandate/visit.html</a></li>
+            <li><a href="partner-central/offer-property.html">partner-central/offer-property.html</a></li>
+            <li><a href="partner-central/offer/new.html">partner-central/offer/new.html</a></li>
+            <li><a href="partner-central/offer/received.html">partner-central/offer/received.html</a></li>
+            <li><a href="partner-central/offer/show.html">partner-central/offer/show.html</a></li>
+            <li><a href="partner-central/offline.html">partner-central/offline.html</a></li>
+            <li><a href="partner-central/profile/edit.html">partner-central/profile/edit.html</a></li>
+            <li><a href="partner-central/profile/photo.html">partner-central/profile/photo.html</a></li>
+            <li><a href="partner-central/rejoindre.html">partner-central/rejoindre.html</a></li>
+            <li><a href="partner-central/telegram.html">partner-central/telegram.html</a></li>
+            <li><a href="partner-central/visit.html">partner-central/visit.html</a></li>
+            <li><a href="server/mail/mandate-confirm.html">server/mail/mandate-confirm.html</a></li>
+            <li><a href="server/mail/visit-confirmed.html">server/mail/visit-confirmed.html</a></li>
+        </ul>
+    </details>
+</main>
+</body>
+</html>

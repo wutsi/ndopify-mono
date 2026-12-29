@@ -1,0 +1,1477 @@
+/*
+ * Ndopify Partner Central — Espace agent (index.html): profile, assignments and mandates sections; and the
+ * mandate page (mandate.html).
+ * Loaded after partner-central.css; uses its tier-2 semantic tokens only, no new colours.
+ */
+
+/* A dashboard reads wider than a one-column form. */
+.column--wide {
+    max-width: 44rem;
+}
+
+/* Sections live in a .section-list (partner-central.css); a hidden section collapses cleanly, leaving no gap. */
+
+/* ---------- Triage header (agent home) ---------- */
+.home-intro {
+    margin-bottom: var(--space-4);
+}
+
+/* The Telegram invitation sits between the queue header and the assignments. */
+.home-intro + .alert {
+    margin-bottom: var(--space-4);
+}
+
+/* The Telegram mark is a filled logo: at the shared 1.25rem it reads smaller than the line icons. */
+[data-telegram-banner] .icon {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.home-intro__title {
+    font-size: var(--step-h1);
+}
+
+.home-intro__date {
+    margin-top: var(--space-1);
+    font-size: var(--step-hint);
+    font-weight: 600;
+}
+
+/* The day's work, one tap from its section: counts first, then the sections. */
+.home-intro__counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-intro__counts a {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--target);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-bg-subtle);
+    color: inherit;
+    font-size: var(--step-hint);
+    text-decoration: none;
+}
+
+.home-intro__counts a:hover {
+    border-color: var(--color-fg);
+}
+
+.home-intro__counts strong {
+    font-size: var(--step-body);
+}
+
+.home-intro__urgent {
+    color: var(--color-warning-fg);
+    font-weight: 600;
+}
+
+/* The deadline is the loudest datum in an actionable card. */
+[data-page="agent-home"] .assignment__timer {
+    font-weight: 600;
+}
+
+[data-page="agent-home"] .assignment[data-urgent] .assignment__timer {
+    font-weight: 700;
+}
+
+/* ---------- Profile ---------- */
+.profile {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+}
+
+.profile__photo {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 5rem;
+    height: 5rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--color-bg-subtle);
+}
+
+.profile__photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile__initials {
+    font: 700 var(--step-h4) / 1 var(--font-heading);
+}
+
+.profile__body {
+    min-width: 0;
+}
+
+.profile__body > * + * {
+    margin-top: var(--space-1);
+}
+
+.profile__name {
+    font-weight: 600;
+    font-size: var(--step-h4);
+}
+
+/* The agent's neighbourhoods and city. */
+.profile__area {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    font-weight: 600;
+}
+
+/* "Sommaire de sa bio": the first three lines. */
+.profile__bio {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+}
+
+.profile__bio--missing {
+    font-style: italic;
+}
+
+/* display:-webkit-box would otherwise beat the hidden attribute. */
+.profile__bio[hidden] {
+    display: none;
+}
+
+.profile__todo a {
+    color: inherit;
+    font-weight: 600;
+}
+
+/* ---------- Assignments ---------- */
+.assignments {
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.assignments > * + * {
+    margin-top: var(--space-4);
+}
+
+/* The list's visible sort: a label before each group, tight to its cards and away from the previous group. */
+.assignments__group {
+    margin-top: var(--space-4);
+}
+
+.assignments > .assignments__group:first-child {
+    margin-top: 0;
+}
+
+.assignments__group + .assignment,
+[data-match-list] > .assignments__group + .assignment {
+    margin-top: var(--space-2);
+}
+
+[data-match-list] > .assignments__group {
+    margin-top: var(--space-4);
+}
+
+[data-match-list] > .assignments__group:first-child {
+    margin-top: 0;
+}
+
+.assignments__group-title {
+    font-size: var(--step-hint);
+    font-weight: 600;
+}
+
+/* #557: the match groups of Suivi des correspondances are headings (an h3 sub-block title, base scale). */
+
+.assignment {
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.assignment article > * + * {
+    margin-top: var(--space-3);
+}
+
+.assignment__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+}
+
+.assignment__type {
+    font: 600 var(--step-h4) / 1.3 var(--font-body);
+}
+
+.assignment__timer {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Under 15 minutes left. Text colour only: the warning fill is too light to carry the meaning on its own. */
+.assignment[data-urgent] .assignment__timer,
+.assignment[data-urgent] .assignment__countdown {
+    color: var(--color-warning-fg);
+}
+
+.assignment__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+}
+
+/* Two facts beside each other on a phone: the first (the sector) keeps its own line. */
+.assignment__facts > div:first-child {
+    grid-column: 1 / -1;
+}
+
+.assignment__facts dt {
+    font-size: var(--step-hint);
+}
+
+.assignment__facts dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+@media (min-width: 640px) {
+    .assignment__facts {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        column-gap: var(--space-4);
+    }
+
+    .assignment__facts > div:first-child {
+        grid-column: auto;
+    }
+}
+
+.assignment__details summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+}
+
+.assignment__details-body > * + * {
+    margin-top: var(--space-3);
+}
+
+.assignment__countdown {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Accepter then Refuser, both on the right. */
+.assignment__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+}
+
+.assignment__actions .btn {
+    flex: 1 1 0;
+}
+
+@media (min-width: 640px) {
+    .assignment__actions .btn {
+        flex: 0 0 auto;
+        min-width: 10rem;
+    }
+}
+
+/* #448: the offer's CTA row. The customer's profile badge (Expat) sits on the left and the actions on the right;
+   below 640px the row wraps, the badge on its own line above the full-width buttons. Only the actions carry
+   [data-actions], so hiding them on accept / decline-confirm leaves the badge in place. Without a badge the
+   actions fill the row and stay right-aligned, as before. */
+.assignment__cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.assignment__cta .assignment__profile {
+    margin: 0;
+}
+
+.assignment__cta .assignment__actions {
+    flex: 1 1 100%;
+}
+
+@media (min-width: 640px) {
+    .assignment__cta .assignment__actions {
+        flex: 1 1 auto;
+    }
+}
+
+/* Decline confirmation: a warning box, the buttons right-aligned like the card's. */
+.alert > div > .assignment__actions {
+    margin-top: var(--space-3);
+}
+
+/* Link under the "Mandat accepté" message, to the unlocked mandate. */
+.alert__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    color: inherit;
+    font-weight: 600;
+}
+
+/* ---------- Mandates (index.html › Mes mandats) ---------- */
+
+/* Status of a mandate: the label carries the meaning, the colours only echo it. The pill keeps the body font and
+   line-height wherever it sits, so it looks the same inside a card title as beside the page title. */
+.status-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-bg);
+    font-family: var(--font-body);
+    font-size: var(--step-hint);
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.status-tag--info {
+    border-color: var(--color-info-border);
+    background: var(--color-info-bg);
+    color: var(--color-info-fg);
+}
+
+.status-tag--warning {
+    border-color: var(--color-warning-border);
+    background: var(--color-warning-bg);
+    color: var(--color-warning-fg);
+}
+
+.status-tag--success {
+    border-color: var(--color-success-border);
+    background: var(--color-success-bg);
+    color: var(--color-success-fg);
+}
+
+/* #629: an offer's fallen-through end state (Annulée) takes the error tone on the offer pages and threads. */
+.status-tag--error {
+    border-color: var(--color-error-border);
+    background: var(--color-error-bg);
+    color: var(--color-error-fg);
+}
+
+/* The mandate's type (Vente / Location): an ink keyline on white, so it reads on the page and stays apart from
+   every status hue and from the grey neutral status. The type is not a state. */
+.status-tag--type {
+    border-color: var(--color-fg);
+    background: var(--color-bg);
+    color: var(--color-fg);
+}
+
+/* #448: a profile badge says what the customer is ("Expat"), not a state: a filled ink pill, white text (about 20:1
+   on text-default), never a status colour. It sits in the contact card, beside "Nationalité : <pays>", never in the
+   mandate header, which keeps its one kind badge. */
+.status-tag--profile {
+    border-color: var(--color-fg);
+    background: var(--color-fg);
+    color: var(--color-bg);
+}
+
+/* The whole card opens the mandate: the title's link covers it. */
+.mandate-card {
+    position: relative;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    transition: border-color var(--duration) var(--ease-out);
+}
+
+.mandate-card:hover {
+    border-color: var(--color-fg);
+}
+
+.mandate-card:has(.mandate-card__link:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.mandate-card article > * + * {
+    margin-top: var(--space-3);
+}
+
+.mandate-card__link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.mandate-card__link:focus-visible {
+    outline: none;
+}
+
+.mandate-card__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.mandate-card:hover .mandate-card__link {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+/* The mandates past the fifth, folded: the home page stays a triage page. */
+.mandate-more {
+    margin-top: var(--space-4);
+}
+
+.mandate-more > summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+}
+
+.mandate-more > .assignments {
+    margin-top: var(--space-4);
+}
+
+/* A landlord's signed mandate: its listing's number and status on the Espace agent's card. */
+.mandate-card__listing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+/* Above the title's link, which covers the card: the number opens the listing itself. "Annonce" and its tag, no
+   number: one line on a phone (a "Publiée le …" tag may wrap on the narrowest ones). */
+.mandate-card__listing {
+    position: relative;
+    z-index: 1;
+    column-gap: var(--space-1);
+}
+
+/* #645: the activity line — a search's or a published listing's counts (Mes mandats' cards, mandate.html,
+   listing.html), one component: the chart icon, a visually-hidden prefix, the non-zero counts joined by " · ", at the
+   hint size, in a light-gray band the full width of its container. Segments hold their no-break spaces: a long line
+   wraps between counts, never inside one, the icon staying with the first line. */
+.activity-stats {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1) var(--space-2);
+    /* The global `p` measure (65ch) would stop the band short of its container. */
+    box-sizing: border-box;
+    max-width: none;
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-alt);
+    font-size: var(--step-hint);
+}
+
+.activity-stats .icon {
+    flex: none;
+}
+
+/* A signed search's line on a Mes mandats card: a link to Suivi des correspondances, one line even on a phone, the
+   text cut with an ellipsis. The link is the band's height (the touch target), so the band has no padding of its own
+   above and below. */
+.activity-stats--link {
+    align-items: center;
+    padding-block: 0;
+    white-space: nowrap;
+}
+
+.activity-stats--link > a {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    /* One touch-target-high line: the ellipsis needs a block, not a flex container. */
+    line-height: var(--target);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: inherit;
+}
+
+.mandate-card__activity-stats {
+    position: relative;
+    z-index: 1;
+}
+
+@media (max-width: 360px) {
+    .activity-stats--link {
+        font-size: 0.8125rem;
+    }
+}
+
+.mandate-card__listing a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    font-weight: 600;
+}
+
+.mandate-card__listing .icon {
+    flex: none;
+}
+
+/* Not created yet: no colour, nothing is under way. */
+.mandate-card__listing .status-tag--neutral {
+    color: var(--color-fg);
+}
+
+/* ---------- Mandate (mandate.html) ---------- */
+.back-link {
+    margin-bottom: var(--space-3);
+}
+
+.back-link a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    font-weight: 600;
+}
+
+.mandate__meta {
+    font-size: var(--step-hint);
+}
+
+[data-mandate-flash] {
+    margin-bottom: var(--space-4);
+}
+
+[data-mandate-flash] p {
+    text-wrap: pretty;
+}
+
+/* Focused by script so it's read out after an action: not a control, so no focus ring. */
+[data-mandate-flash]:focus {
+    outline: none;
+}
+
+.alert[tabindex="-1"]:focus {
+    outline: none;
+}
+
+/* Title, then the type and status pills; the title a size down on phones, where the pills take their own line. */
+.mandate-intro {
+    margin-bottom: var(--space-4);
+}
+
+.mandate-intro__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+/* The type and the status: one pair of pills after the title. Below 640px the pair takes a line of its own, so a long
+   title never pushes one badge away from the other; from 640px it sits on the title's line when it fits. */
+.mandate-intro__tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    flex-basis: 100%;
+}
+
+.mandate-intro h1 {
+    font-size: var(--step-h2);
+}
+
+@media (min-width: 640px) {
+    .mandate-intro h1 {
+        font-size: var(--step-h1);
+    }
+
+    .mandate-intro__tags {
+        flex-basis: auto;
+    }
+}
+
+.mandate-progress > * + * {
+    margin-top: var(--space-3);
+}
+
+/*
+ * The status wizard. Phones: the four marks joined by a line (done in green), the steps' text kept for screen
+ * readers only, and the current step spelled out under them (.mandate-steps__summary). From 640px: four columns.
+ */
+.mandate-steps {
+    display: flex;
+}
+
+.mandate-steps li {
+    flex: 1;
+    gap: var(--space-1);
+    min-height: 0;
+}
+
+.mandate-steps li:last-child {
+    flex: none;
+}
+
+.mandate-steps li:not(:last-child)::after {
+    content: "";
+    flex: 1;
+    height: 2px;
+    margin-right: var(--space-1);
+    background: var(--color-border-strong);
+}
+
+/* Green up to the current step only: a step skipped by a cancellation stays gray, and so does the line to it. */
+.mandate-steps li[data-state="done"]:has(+ li:not([data-state="todo"]))::after {
+    background: var(--color-success-fg);
+}
+
+.mandate-steps__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.mandate-steps__summary {
+    font-weight: 600;
+}
+
+.mandate-steps__label,
+.mandate-steps__date {
+    display: block;
+}
+
+.mandate-steps__date {
+    font-size: var(--step-hint);
+    font-weight: 400;
+}
+
+@media (min-width: 640px) {
+    .mandate-steps {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--space-3);
+    }
+
+    .mandate-steps li {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-2);
+    }
+
+    .mandate-steps li::after {
+        display: none;
+    }
+
+    .mandate-steps__text {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
+    }
+
+    .mandate-steps__summary {
+        display: none;
+    }
+}
+
+.mandate-panel {
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface-alt);
+}
+
+.mandate-panel > * + * {
+    margin-top: var(--space-3);
+}
+
+
+.mandate-panel__title {
+    font: 600 var(--step-h4) / 1.3 var(--font-body);
+}
+
+/* Phones: one full-width button per row, the step's main action first. From 640px: a row, left-aligned. */
+.mandate-panel__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+@media (min-width: 640px) {
+    .mandate-panel__actions {
+        flex-direction: row;
+    }
+
+    .mandate-panel__actions .btn {
+        min-width: 10rem;
+    }
+}
+
+.mandate-panel__prototype {
+    font-size: var(--step-hint);
+}
+
+/* The contract's terms: one field per line at every width (duration, the commission, the visit fee), so the page
+   reads the same on a phone as on a desktop. */
+.mandate-terms__fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+/* The label already says "Frais de visite": the suffix is the currency alone, leaving the amount its room. */
+.mandate-terms__fields .input-unit .input {
+    padding-right: 4.5rem;
+}
+
+/* The commission is written "% du prix" on a sale and "% du loyer total" on a rental (#424): the longer suffix, so
+   that field keeps its number clear of it at every width. */
+.mandate-terms__fields .input-unit--percent .input {
+    padding-right: 10rem;
+}
+
+/* #447: what the customer signs, read-only, above the editable terms. A quiet surface like the co-brokerage page's
+   current offer: context for the answers below, not an alert. Rows stack label over value on a phone and sit side by
+   side from 640px, as the mandate page's; a value wraps inside its own column, never shortened. */
+.contract-preview {
+    margin-bottom: var(--space-4);
+    padding: var(--space-3);
+    background: var(--color-surface-alt);
+}
+
+.contract-preview > * + * {
+    margin-top: var(--space-2);
+}
+
+.contract-preview__title {
+    font-size: var(--step-h4);
+}
+
+/* The identity is the summary under the title, in body weight: the bold terms below carry the scan. */
+.contract-preview__identity {
+    margin-top: var(--space-1);
+    line-height: 1.5;
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+}
+
+.contract-preview > .review {
+    margin-top: var(--space-3);
+}
+
+/* The commission row's note on the mandate page (2026-12-01): a blue `.hint` block, right under the amount in the
+   value's column, saying what the amount is computed on. */
+.terms__hint {
+    margin-top: var(--space-2);
+    text-wrap: pretty;
+}
+
+.terms__hint[hidden] {
+    display: none;
+}
+
+.contract-preview__hint {
+    margin-top: var(--space-1);
+    font-size: var(--step-hint);
+    line-height: 1.5;
+    text-wrap: pretty;
+}
+
+.contract-preview__edit {
+    margin-top: var(--space-1);
+}
+
+/* The PENDING_APPROVAL caveat of "Modifier le mandat": one line in the warning text tone, an icon with it (never
+   colour alone), no box — it is a consequence to read before leaving, not an outcome. */
+.contract-preview__warning {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin-top: 0;
+    color: var(--color-warning-fg);
+    font-size: var(--step-hint);
+    line-height: 1.5;
+}
+
+.contract-preview__warning[hidden] {
+    display: none;
+}
+
+/* Fermer / Annuler: grouped in a light blue box (the info tokens of .hint), centred (full width on phones). */
+.mandate-close__buttons {
+    justify-content: center;
+    padding: var(--space-4);
+    border: 1px solid var(--color-info-border);
+    background: var(--color-info-bg);
+}
+
+.mandate-close__form {
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+/* ---------- Fermer le mandat: the wizard (client, rent, confirmation) ---------- */
+
+/* "1 Client › 2 Loyer › 3 Confirmation": the step reached, the ones done checked. */
+.close-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    list-style: none;
+    font-size: var(--step-hint);
+    color: var(--color-fg-disabled);
+}
+
+.close-steps__item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.close-steps__item + .close-steps__item::before {
+    content: "›";
+}
+
+.close-steps__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.close-steps__item[aria-current="step"] {
+    color: var(--color-fg);
+    font-weight: 600;
+}
+
+.close-steps__item[aria-current="step"] .close-steps__mark {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+}
+
+.close-steps__item[data-done="true"] .close-steps__mark {
+    border-color: var(--color-success-fg);
+    background: var(--color-success-fg);
+    color: var(--color-bg);
+}
+
+.close-hint {
+    margin: 0 0 var(--space-3);
+    font-size: var(--step-hint);
+    color: var(--color-fg-disabled);
+}
+
+/* A client's answer, under its name: "Intéressé le 29 oct. · visite le 5 nov." */
+.close-client__meta {
+    display: block;
+    font-weight: 400;
+    font-size: var(--step-hint);
+    color: var(--color-fg-disabled);
+}
+
+.close-client-none {
+    margin-top: var(--space-2);
+}
+
+.close-recap {
+    margin-bottom: var(--space-3);
+}
+
+/* Edited while waiting for the client's signature: the client has the old version. */
+.mandate-panel__edited {
+    color: var(--color-warning-fg);
+    font-weight: 600;
+}
+
+/* ---------- Edit a mandate (mandate/edit.html) ---------- */
+
+/* Five folded groups: a quick fix stays short on a phone. Each summary shows the group's current value. */
+.mandate-edit > .edit-group + .edit-group {
+    margin-top: 0;
+    border-top: 0;
+}
+
+.edit-group {
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.edit-group summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-3);
+    min-height: var(--target);
+    padding: var(--space-3) var(--space-4);
+    list-style: none;
+    cursor: pointer;
+}
+
+.edit-group summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Chevron: down when folded, up when open. */
+.edit-group summary::after {
+    content: "";
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform var(--duration) var(--ease-out);
+}
+
+.edit-group[open] summary::after {
+    transform: rotate(-135deg);
+}
+
+.edit-group summary:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+}
+
+.edit-group__title {
+    font-weight: 600;
+}
+
+.edit-group__value {
+    grid-column: 1;
+    overflow: hidden;
+    font-size: var(--step-hint);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Open, the value is in the fields below: the summary keeps only the title. */
+.edit-group[open] .edit-group__value {
+    display: none;
+}
+
+.edit-group__body {
+    padding: 0 var(--space-4) var(--space-4);
+}
+
+.edit-group__body > * + * {
+    margin-top: var(--space-4);
+}
+
+/* The city: shown, not editable. */
+.edit-readonly {
+    font-weight: 600;
+}
+
+/* "Renvoyez-le" hint, above the groups. */
+[data-edit-resend] {
+    margin-bottom: var(--space-4);
+}
+
+/* ---------- Mandate (mandate.html): contact and search ---------- */
+
+/* The client's contact, unboxed: the role and the name with the best time to call, then the number and the e-mail. */
+.contact-card > * + * {
+    margin-top: var(--space-2);
+}
+
+/* Role, name and call window wrap as units: the period never breaks after "appeler". */
+.contact-card__headline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+}
+
+.contact-card__headline strong {
+    font-weight: 600;
+}
+
+/* "Client" / "Bailleur", before the name: a small, quiet word. */
+.contact-card__role {
+    font-size: var(--step-hint);
+    color: var(--color-info-fg);
+}
+
+.contact-card__period {
+    font-size: var(--step-hint);
+    white-space: nowrap;
+}
+
+.contact-card__line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    overflow-wrap: break-word;
+}
+
+/* #448: the nationality, then its "Expat" badge (the badge drops to the next line rather than squeezing a long
+   country name). The line keeps the phone and e-mail lines' 44px rhythm, though it holds no link. */
+.contact-card__nationality {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+    min-height: var(--target);
+}
+
+/* "Voir tous les critères": folded under the key facts. */
+.mandate-more > .review {
+    margin-top: var(--space-2);
+}
+
+/* The number, then its WhatsApp button beside it (on its own line only if the screen is too narrow). */
+.contact-card__phone {
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+}
+
+/* The number is the agent's main mobile action: the same 44px, 600 link as visit.html's contact. */
+.contact-card__phone a:not(.btn) {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    color: inherit;
+    font-weight: 600;
+}
+
+/* A real box around the address, without turning the link into a flex item that overflows on long addresses. */
+.contact-card__email a {
+    display: inline-block;
+    padding-block: var(--space-3);
+}
+
+/* A smaller button for a row of text: same 44px tap target, less padding and a smaller font. */
+.btn--compact {
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--step-hint);
+    box-shadow: none;
+}
+
+/* ---------- Co-brokerage (#427, revised by #440) ---------- */
+
+/* The section's head: its title and, while editable, its one action, as the matches head. */
+.co-brokerage__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+/* What the share means, before the row: quiet, one or two lines on a phone. */
+.co-brokerage__intro {
+    font-size: var(--step-hint);
+}
+
+/* "50 % — 6,25M FCFA, sur 250M FCFA": the share first, then the compact amount and its base; it wraps as words
+   and never scrolls sideways. */
+.co-brokerage__value {
+    line-height: 1.5;
+    overflow-wrap: break-word;
+}
+
+.co-brokerage__share {
+    font-weight: 600;
+}
+
+/* This page's one field hint, one size down like the served `.field__hint`; the contract page's own render is left
+   as it is (the prototype's shared stylesheet predates that rule). */
+[data-page="mandate-co-brokerage"] .field__hint {
+    font-size: var(--step-hint);
+    line-height: 1.5;
+}
+
+/* #440: the form's read-only current offer, above the field — the share, its compact amount and base, then the one
+   sentence saying where the share applies. A quiet surface: it is context for the answer, not an alert. */
+.co-brokerage-current {
+    margin-bottom: var(--space-4);
+    padding: var(--space-3);
+    background: var(--color-surface-alt);
+}
+
+.co-brokerage-current > * + * {
+    margin-top: var(--space-1);
+}
+
+.co-brokerage-current__label {
+    font-size: var(--step-hint);
+    font-weight: 600;
+}
+
+.co-brokerage-current__value {
+    line-height: 1.5;
+    overflow-wrap: break-word;
+}
+
+.co-brokerage-current__share {
+    font-weight: 700;
+}
+
+/* #440 follow-up: the live "new" estimate under the baseline — the same label/value pair, one small step down the
+   panel, so it reads as a what-if and never replaces the saved offer. */
+.co-brokerage-current__preview {
+    margin-top: var(--space-3);
+}
+
+.co-brokerage-current__preview > * + * {
+    margin-top: var(--space-1);
+}
+
+.co-brokerage-current__basis {
+    font-size: var(--step-hint);
+    line-height: 1.5;
+}
+
+/* A card's co-brokerage line (#427, toned down by #440, plain since 2026-12-01): its own line under the card title,
+   above the facts / visit — "Co-courtage : 50 % - 150K FCFA". No box and no tint: the label at the card's text weight,
+   then the share and its amount in bold right beside it, left-aligned, the bold carrying the emphasis. On a narrow
+   card the figure wraps under the label as a whole. */
+.co-brokerage-highlight {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-1);
+    margin-top: var(--space-3);
+    font-size: var(--step-hint);
+    line-height: 1.4;
+}
+
+.co-brokerage-highlight__value {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* ---------- Matches (index.html › Mes mandats, mandate.html › Suivi des correspondances) ---------- */
+
+.matches__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+/* A match: tighter than an offer, so that a phone shows three or four of them at once. #643: a listing mandate's
+   client card (`.proposal-card`) is the same card seen from the other side, so it shares every rule below. */
+.match,
+.proposal-card {
+    padding: var(--space-2) var(--space-3);
+}
+
+.match article > * + *,
+.proposal-card article > * + * {
+    margin-top: var(--space-1);
+}
+
+/* The matches read as one list, not as separate cards: a short gap between them. */
+[data-match-list] > * + *,
+[data-proposals-list] > .assignment + .assignment {
+    margin-top: var(--space-2);
+}
+
+/* The tag stays on the title's first line; the title uses the room left, wrapping on the narrowest phones. */
+.match .assignment__head,
+.proposal-card .assignment__head {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.match__title,
+.proposal-card .assignment__type {
+    min-width: 0;
+    font: 600 var(--step-body) / 1.3 var(--font-body);
+}
+
+/* The card title is the one link on the row: a 44px tap area on one line, and a wrapped title keeps its own
+   height instead of bleeding over the facts line. */
+.match__title a,
+.proposal-card .assignment__type a {
+    display: inline-flex;
+    align-items: center;
+    padding-block: calc((var(--target) - 1.3em) / 2);
+    margin-block: calc((1.3em - var(--target)) / 2);
+    color: inherit;
+    text-underline-offset: 0.2em;
+}
+
+/* The fit stays one tap away, on a compact line: the card carries the facts and the actions. */
+.match .assignment__details summary,
+.proposal-card .assignment__details summary {
+    min-height: var(--target);
+    font-size: var(--step-hint);
+}
+
+/* Score · neighbourhood · rent · availability, on one line where it fits; the terms are visually hidden. */
+.match__facts {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    font-size: var(--step-hint);
+}
+
+.match__facts dd {
+    display: inline;
+    margin: 0;
+}
+
+/* After each fact, so that a wrapped line never starts with the dot. */
+.match__facts > div:not(:last-child)::after {
+    content: "\00a0·";
+    margin-inline-end: 0.3em;
+}
+
+.match__facts > div:first-child dd {
+    font-weight: 600;
+    color: var(--color-success-fg);
+}
+
+/* The rent: what the agent looks at first. */
+.match__facts .match__rent {
+    font-weight: 600;
+}
+
+.match__fit {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.match__fit-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding-block: var(--space-1);
+}
+
+.match__fit-item .icon {
+    flex: none;
+    margin-top: 0.15em;
+}
+
+.match__fit-item--full .icon {
+    color: var(--color-success-fg);
+}
+
+/* Envoyer, Retenir, Écarter on one row, even on a phone: short labels, tighter padding. */
+.match .match__actions {
+    margin-top: var(--space-2);
+}
+
+.match__actions .btn {
+    padding-inline: var(--space-3);
+}
+
+@media (min-width: 640px) {
+    .match__actions .btn {
+        min-width: 8rem;
+    }
+}
+
+.matches__dismissed,
+.match__outcomes {
+    font-size: var(--step-hint);
+}
+
+/* The sent line: the date, then the client's link again when it can be resent. Both share one text line, so the
+   action costs the card no height. */
+.match__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-2);
+    font-size: var(--step-hint);
+}
+
+.match__answer {
+    font-size: inherit;
+}
+
+.match__resend {
+    display: inline-flex;
+    align-items: baseline;
+}
+
+/* ---------- Visits: inline confirmation and folded list ---------- */
+
+/* The requested visit's card: two rows on a phone (the visit information, then the CTA right-aligned below it) and
+   two columns from 640px (the visit information on the left, the CTA on the right). */
+.visit-card:has(.visit-card__body) article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+}
+
+.visit-card:has(.visit-card__body) article > * + * {
+    margin-top: 0;
+}
+
+.visit-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.visit-card__actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-2);
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: end;
+}
+
+.visit-card__actions:has(> [hidden]) {
+    display: none;
+}
+
+/* The card's title link covers the whole card (.mandate-card__link::after); the form sits above it, as the CTA
+   does, so its fields and Confirmer receive the clicks. */
+.visit-card__form {
+    position: relative;
+    z-index: 1;
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.visit-card:has(.visit-card__body) .agent-card {
+    grid-column: 1 / -1;
+}
+
+@media (min-width: 640px) {
+    .visit-card:has(.visit-card__body) article {
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: var(--space-3);
+        align-items: center;
+    }
+
+    .visit-card__actions {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: center;
+    }
+}
+
+.visit-more {
+    margin-top: var(--space-4);
+}
+
+.visit-more > summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+    color: inherit;
+}
+
+.visit-more > .visit-group {
+    margin-top: var(--space-4);
+}
+
+[data-visit-outcome] {
+    margin-bottom: var(--space-3);
+}
+
+/* The standard agent footer keeps its own spacing at the bottom of a match or proposal card. */
+.assignment .agent-card {
+    margin-top: var(--space-3);
+}
+
+/* v2 (#276) — the type badge ("Vente" / "Location") follows the mandate on its offer card, on a Mes mandats card and
+   on the mandate page. In an offer's row title it sits on the title's line; on a card it is a quiet line of its own
+   under the party and type. */
+.mandate-title > .status-tag--type {
+    align-self: center;
+}
+
+.mandate-title__text > .status-tag--type {
+    margin-top: var(--space-1);
+}
+
+/* The page's top line: the way back and the mandate-level action (Modifier le mandat), apart from the title.
+   #754: "← Accueil" and "Modifier le mandat" stay on one line from 320 px up and share the same vertical
+   centre: the back link's own bottom margin moves to the toolbar so both items are the same 44 px tall. */
+.page-toolbar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+.page-toolbar .back-link {
+    margin-bottom: 0;
+}
+
+.page-toolbar .back-link a {
+    white-space: nowrap;
+}
+
+.page-toolbar .btn {
+    white-space: nowrap;
+}
+
+/* A quiet note under a section's rows: what the terms are, or why they are missing. */
+.section-note {
+    font-size: var(--step-hint);
+    color: var(--color-fg);
+}
+
+/* ---------- Home offers (#555): the group rhythm and the card inset, in the shipped tokens ---------- */
+
+[data-page="agent-home"] .home-offers > * + * {
+    margin-top: var(--space-3);
+}
+
+/* Each offer is the shipped bordered card (.offer-row: surface, border, square corners); the home card keeps the
+   visit card's compact inset. */
+[data-page="agent-home"] .home-offers .offer-row {
+    padding: var(--space-3);
+}
+
+/* #721: the mandate's *L'annonce* card is the shared Listing card (partner-central.css, DESIGN.md › Listing card). */
