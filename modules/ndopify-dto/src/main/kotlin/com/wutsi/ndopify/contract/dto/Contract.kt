@@ -31,4 +31,14 @@ data class Contract(
     val validFrom: Date? = null,
     val validUntil: Date? = null,
     val signedAt: Date? = null,
+
+    // Sent back in UpdateLeaseAgreementRequest.version: a write based on a stale read is refused
+    val version: Long = 0,
+
+    // The listing mandate and the accepted Offer a Lease agreement is attached to; null for any other Contract
+    val mandateId: Long? = null,
+    val offerId: Long? = null,
+
+    // The fields the listing Agent entered on a Lease agreement; null for any other Contract
+    val leaseAgreement: LeaseAgreement? = null,
 )
