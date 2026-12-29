@@ -242,10 +242,17 @@ The Contract by which a Customer entrusts a Mandate to an Agent. The Customer si
 does not sign it.
 _Avoid_: mandate agreement, engagement letter
 
-**Commission** · *Commission* (UI, for a rental: *frais de service*):
-The Agent's success fee, a rate stated in the Mandate contract and due only if the Mandate succeeds. It is settled
-outside the platform.
-_Avoid_: fee (a visit fee is something else), *honoraires*
+**Commission** · *Commission*:
+The Agent's success fee, a rate stated in the Mandate contract and due only if the Mandate succeeds. It is used for a
+rental and a sale alike: no separate *frais de service* label. At Closing the platform computes and records the agent's
+Earned commission from that rate and the accepted Offer's terms. It is settled outside the platform.
+_Avoid_: fee (a visit fee is something else), *honoraires*, *frais de service*
+
+**Earned commission** · *Commission acquise*:
+The Commission an Agent earns when their Mandate closes: the Mandate contract's rate applied to the Deal's base — the
+accepted Offer's sale price, or its rent × its lease term — less the Co-brokerage share it owes, or plus the share it
+receives, when the Deal was co-brokered. The platform records it at Closing; it is settled outside the platform.
+_Avoid_: payout, payment, remuneration, gain, *honoraires*
 
 **Lease agreement** · *Contrat de bail* (number prefix *BAIL*):
 The Contract between an Owner and a Renter for a rental.
