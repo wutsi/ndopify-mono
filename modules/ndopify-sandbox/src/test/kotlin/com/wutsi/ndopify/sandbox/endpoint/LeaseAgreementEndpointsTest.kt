@@ -425,6 +425,111 @@ class LeaseAgreementEndpointsTest : SandboxTest() {
     }
 
     @Test
+    fun `AC7 - the cancelled Lease agreement reads with its fixture and the contract party reads it`() {
+        val token = signIn(Personas.BUSY_AGENT)
+        val mandateId = SandboxMandates.LEASE_CANCELLED_MANDATE
+        val leaseId = SandboxLeaseAgreements.LEASE_CANCELLED_CONTRACT
+
+        val mandateRead = get(
+            "/v1/mandates/$mandateId/lease-agreement",
+            token,
+            GetLeaseAgreementResponse::class.java,
+        )
+        assertEquals(200, mandateRead.statusCode.value())
+        val contract = mandateRead.body!!.contract!!
+        assertEquals(leaseId, contract.id)
+        assertEquals("BAIL-$year-000006", contract.number)
+        assertEquals(ContractType.LEASE_AGREEMENT, contract.type)
+        assertEquals(ContractStatus.CANCELLED, contract.status)
+        assertEquals(mandateId, contract.mandateId)
+        assertEquals(SandboxVisitsAndOffers.LEASE_CANCELLED_OFFER, contract.offerId)
+        assertEquals(12, contract.durationMonths)
+        assertFalse(contract.autoRenewal)
+        assertNull(contract.contentUrl)
+        val parties = contract.parties.associateBy { it.role }
+        assertEquals(setOf(ContractPartyRole.OWNER, ContractPartyRole.RENTER, ContractPartyRole.AGENT), parties.keys)
+        assertTrue(parties.getValue(ContractPartyRole.OWNER).signatureRequired)
+        assertTrue(parties.getValue(ContractPartyRole.RENTER).signatureRequired)
+        assertFalse(parties.getValue(ContractPartyRole.AGENT).signatureRequired)
+        assertEquals("ctr-lease-3025-owner", parties.getValue(ContractPartyRole.OWNER).id)
+        assertEquals("ctr-lease-3025-renter", parties.getValue(ContractPartyRole.RENTER).id)
+        assertEquals("ctr-lease-3025-agent", parties.getValue(ContractPartyRole.AGENT).id)
+        assertEquals(2004L, parties.getValue(ContractPartyRole.OWNER).partyId)
+        assertEquals(2003L, parties.getValue(ContractPartyRole.RENTER).partyId)
+        assertEquals(1003L, parties.getValue(ContractPartyRole.AGENT).partyId)
+        assertTrue(contract.parties.none { it.signed })
+        val lease = contract.leaseAgreement!!
+        assertEquals(ProofOfIdentityType.NATIONAL_ID, lease.ownerIdType)
+        assertEquals("FICTIF-000201", lease.ownerIdNumber)
+        assertEquals(ProofOfIdentityType.PASSPORT, lease.renterIdType)
+        assertEquals("FICTIF-000202", lease.renterIdNumber)
+        assertEquals("Habitation principale", lease.permittedUse)
+        assertEquals(LeaseChargeBearer.RENTER, lease.taxesBearer)
+        assertNotNull(lease.specialConditions)
+        val source = mandateRead.body!!.source
+        assertEquals(mandateId, source.mandateId)
+        assertEquals(SandboxVisitsAndOffers.LEASE_CANCELLED_OFFER, source.offerId)
+        assertEquals("OFF-$year-000009", source.offerNumber)
+        assertEquals("Nadine Bailleur (démo)", source.owner.name)
+        assertEquals("Marc Locataire (démo)", source.renter.name)
+
+        val byId = get("/v1/lease-agreements/$leaseId", token, GetLeaseAgreementResponse::class.java)
+        assertEquals(200, byId.statusCode.value())
+        assertEquals(contract, byId.body!!.contract)
+
+        listOf(Personas.CONTRACT_PARTY, Personas.NEW_AGENT).forEach { persona ->
+            val denied = get("/v1/mandates/$mandateId/lease-agreement", signIn(persona), ErrorResponse::class.java)
+            assertEquals(403, denied.statusCode.value(), persona)
+            assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, denied.body!!.error.code, persona)
+            val deniedById = get("/v1/lease-agreements/$leaseId", signIn(persona), ErrorResponse::class.java)
+            assertEquals(403, deniedById.statusCode.value(), persona)
+            assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, deniedById.body!!.error.code, persona)
+        }
+    }
+
+    @Test
+    fun `AC7 - cancel answers the server's checks and changes nothing`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        listOf("ctr-lease-3014", "ctr-lease-3017", "ctr-lease-3018").forEach { leaseId ->
+            val before = get("/v1/lease-agreements/$leaseId", token, GetLeaseAgreementResponse::class.java).body
+            val response = post("/v1/lease-agreements/$leaseId/cancel", token, null, String::class.java)
+            assertEquals(200, response.statusCode.value(), leaseId)
+            val after = get("/v1/lease-agreements/$leaseId", token, GetLeaseAgreementResponse::class.java).body
+            assertEquals(before, after, leaseId)
+        }
+
+        listOf(
+            "ctr-lease-3019" to ErrorCode.CONTRACT_ALREADY_SIGNED,
+            "ctr-lease-3020" to ErrorCode.CONTRACT_EXPIRED,
+            "ctr-lease-3025" to ErrorCode.CONTRACT_CANCELLED,
+        ).forEach { (leaseId, code) ->
+            val response = post("/v1/lease-agreements/$leaseId/cancel", token, null, ErrorResponse::class.java)
+            assertEquals(409, response.statusCode.value(), leaseId)
+            assertEquals(code, response.body!!.error.code, leaseId)
+        }
+
+        val unknown = post("/v1/lease-agreements/ctr-unknown/cancel", token, null, ErrorResponse::class.java)
+        assertEquals(404, unknown.statusCode.value())
+        assertEquals(ErrorCode.LEASE_AGREEMENT_NOT_FOUND, unknown.body!!.error.code)
+
+        listOf(Personas.CONTRACT_PARTY, Personas.NEW_AGENT).forEach { persona ->
+            val denied = post(
+                "/v1/lease-agreements/ctr-lease-3014/cancel",
+                signIn(persona),
+                null,
+                ErrorResponse::class.java,
+            )
+            assertEquals(403, denied.statusCode.value(), persona)
+            assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, denied.body!!.error.code, persona)
+        }
+        assertEquals(
+            401,
+            post("/v1/lease-agreements/ctr-lease-3014/cancel", null, null, String::class.java).statusCode.value(),
+        )
+    }
+
+    @Test
     fun `AC9 - another persona is denied the lease routes`() {
         listOf(Personas.NEW_AGENT, Personas.CONTRACT_PARTY).forEach { persona ->
             val token = signIn(persona)

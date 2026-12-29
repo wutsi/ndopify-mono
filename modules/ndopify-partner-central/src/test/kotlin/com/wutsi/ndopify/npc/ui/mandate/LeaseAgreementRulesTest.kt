@@ -445,4 +445,20 @@ class LeaseAgreementRulesTest {
         assertFalse(LeaseAgreementRules.editable(contract(ContractStatus.UNKNOWN)))
         assertFalse(LeaseAgreementRules.editable(null))
     }
+
+    @Test
+    fun `AC2 - cancellable is true for a draft or an awaiting agreement with none or one signature`() {
+        assertTrue(LeaseAgreementRules.cancellable(contract(ContractStatus.DRAFT)))
+        assertTrue(LeaseAgreementRules.cancellable(contract(ContractStatus.PENDING_SIGNATURE)))
+        assertTrue(LeaseAgreementRules.cancellable(contract(ContractStatus.PENDING_SIGNATURE, signed = true)))
+    }
+
+    @Test
+    fun `AC2 - cancellable is false for a signed, expired or cancelled agreement and a missing one`() {
+        assertFalse(LeaseAgreementRules.cancellable(contract(ContractStatus.SIGNED)))
+        assertFalse(LeaseAgreementRules.cancellable(contract(ContractStatus.EXPIRED)))
+        assertFalse(LeaseAgreementRules.cancellable(contract(ContractStatus.CANCELLED)))
+        assertFalse(LeaseAgreementRules.cancellable(contract(ContractStatus.UNKNOWN)))
+        assertFalse(LeaseAgreementRules.cancellable(null))
+    }
 }

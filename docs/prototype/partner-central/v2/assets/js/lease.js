@@ -38,6 +38,10 @@
             owner: ["Signé le 22 décembre 2026", "success"], renter: ["Signé le 24 décembre 2026", "success"],
             signed: true, renewal: true
         },
+        cancelled: {
+            label: "Annulé", tone: "",
+            owner: ["Non signé", ""], renter: ["Non signé", ""]
+        },
         expired: {
             label: "Expiré", tone: "",
             owner: ["Non signé", ""], renter: ["Non signé", ""]
@@ -70,6 +74,23 @@
         var renewal = $("[data-lease-renewal]");
         if (renewal) setTag(renewal, info.renewal ? "Activé" : "Désactivé", info.renewal ? "success" : "");
 
+        $all("[data-lease-cancel]").forEach(function (el) {
+            el.hidden = !info.unsigned;
+        });
+        var cancelOpen = params.get("cancel") === "1" && !!info.unsigned;
+        var cancelLink = $("[data-lease-cancel-link]");
+        var cancelForm = $("[data-lease-cancel-form]");
+        if (cancelLink) {
+            cancelLink.hidden = cancelOpen;
+            cancelLink.href = "lease-agreement.html?state=" + encodeURIComponent(requested) + "&cancel=1#cancel-title";
+        }
+        var cancelBox = $("[data-lease-cancel-box]");
+        if (cancelBox) cancelBox.hidden = cancelOpen;
+        if (cancelForm) cancelForm.hidden = !cancelOpen;
+        var cancelBack = $("[data-lease-cancel-back]");
+        if (cancelBack) {
+            cancelBack.href = "lease-agreement.html?state=" + encodeURIComponent(requested);
+        }
 
         var back = $("[data-back-link]");
         if (back) {

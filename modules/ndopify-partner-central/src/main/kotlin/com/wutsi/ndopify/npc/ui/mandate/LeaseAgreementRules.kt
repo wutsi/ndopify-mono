@@ -81,6 +81,17 @@ object LeaseAgreementRules {
         else -> false
     }
 
+    /**
+     * True while the Agreement is unsigned, so the danger zone is offered: a draft, or an awaiting one with none or
+     * one party signed. Unlike [editable], a signature on an awaiting agreement does not lock the cancellation: the
+     * parties stop being able to sign it. False for a signed, expired or cancelled agreement, an unknown status or a
+     * missing Contract.
+     */
+    fun cancellable(contract: Contract?): Boolean = when (contract?.status) {
+        ContractStatus.DRAFT, ContractStatus.PENDING_SIGNATURE -> true
+        else -> false
+    }
+
     /** The approved allocation of [field] when the Agent leaves its select blank. */
     fun defaultBearer(field: String): LeaseChargeBearer = DEFAULT_BEARERS.getValue(field)
 

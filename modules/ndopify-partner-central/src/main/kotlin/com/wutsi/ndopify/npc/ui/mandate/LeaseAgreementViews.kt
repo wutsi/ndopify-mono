@@ -30,14 +30,16 @@ object LeaseAgreementViews {
     val UNSENT_TAG = LeaseTagView("Non envoyé")
     val AWAITING_TAG = LeaseTagView("En attente de signature", "info")
     val SIGNED_TAG = LeaseTagView("Signé", "success")
-    val UNSIGNED_TAG = LeaseTagView("Non signé")
+    val UNSIGNED_TAG = LeaseTagView("Non signé", "neutral")
     val EXPIRED_TAG = LeaseTagView("Expiré", "neutral")
+    val CANCELLED_TAG = LeaseTagView("Annulé", "neutral")
 
     const val PANEL_DRAFT = "draft"
     const val PANEL_AWAITING = "awaiting"
     const val PANEL_AWAITING_ONE = "awaiting-one"
     const val PANEL_SIGNED = "signed"
     const val PANEL_EXPIRED = "expired"
+    const val PANEL_CANCELLED = "cancelled"
     const val PANEL_UNAVAILABLE = "unavailable"
 
     const val REMAINING_RENTER = "Le locataire doit encore signer."
@@ -114,7 +116,7 @@ object LeaseAgreementViews {
             id = contract.id,
             createUrl = createUrl,
             openUrl = "/mandates/${mandate.id}/lease-agreement/${contract.id}",
-            canCreate = contract.status == ContractStatus.EXPIRED,
+            canCreate = contract.status == ContractStatus.EXPIRED || contract.status == ContractStatus.CANCELLED,
             tag = tag,
             number = contract.number,
             ownerName = source.owner.name,
@@ -133,6 +135,7 @@ object LeaseAgreementViews {
         ContractStatus.PENDING_SIGNATURE,
         ContractStatus.SIGNED,
         ContractStatus.EXPIRED,
+        ContractStatus.CANCELLED,
     )
 
     private fun statusTag(status: ContractStatus): LeaseTagView = when (status) {
@@ -140,6 +143,7 @@ object LeaseAgreementViews {
         ContractStatus.PENDING_SIGNATURE -> AWAITING_TAG
         ContractStatus.SIGNED -> SIGNED_TAG
         ContractStatus.EXPIRED -> EXPIRED_TAG
+        ContractStatus.CANCELLED -> CANCELLED_TAG
         else -> EXPIRED_TAG
     }
 
@@ -260,7 +264,8 @@ object LeaseAgreementViews {
     /**
      * The Lease agreement page, for any displayed status: its number, the accepted Offer's number, *Les parties*
      * with their signature tags, *Conditions du bail*, the state panel (draft, awaiting, awaiting-one, signed,
-     * expired), the remaining signer, the signed copy when there is one and the outcome flash.
+     * expired, cancelled), the remaining signer, the signed copy when there is one, the outcome flash and the danger
+     * zone's state: [cancel] opens the confirmation only while the agreement is cancellable.
      */
     fun agreementView(
         mandate: Mandate,
@@ -269,6 +274,7 @@ object LeaseAgreementViews {
         locations: Map<Long, Location>,
         formatter: TenantFormatter,
         outcome: String? = null,
+        cancel: String? = null,
     ): LeaseAgreementView {
         val agreement = contract.leaseAgreement ?: LeaseAgreement()
         val property = LeasePropertyFacts(
@@ -311,6 +317,7 @@ object LeaseAgreementViews {
 
             ContractStatus.SIGNED -> PANEL_SIGNED
             ContractStatus.EXPIRED -> PANEL_EXPIRED
+            ContractStatus.CANCELLED -> PANEL_CANCELLED
             else -> PANEL_UNAVAILABLE
         }
         val remainingParty = when {
@@ -319,6 +326,7 @@ object LeaseAgreementViews {
             else -> null
         }
         val editable = LeaseAgreementRules.editable(contract)
+        val cancellable = LeaseAgreementRules.cancellable(contract)
         val base = "/mandates/${mandate.id}/lease-agreement/${contract.id}"
         return LeaseAgreementView(
             mandateId = mandate.id,
@@ -355,6 +363,8 @@ object LeaseAgreementViews {
             validUntil = contract.takeIf { it.status == ContractStatus.SIGNED }
                 ?.validUntil?.let { formatter.date(it) },
             signedCopyUrl = contract.signedContentUrl?.trim()?.takeIf { it.isNotEmpty() },
+            cancellable = cancellable,
+            cancelOpen = cancel == "1" && cancellable,
             flash = outcome?.let { key ->
                 LeaseFlashView(
                     outcome = key,

@@ -81,6 +81,7 @@ class SandboxListingsTest {
                         SandboxListings.LEASE_ONE_SIGNED_LISTING,
                         SandboxListings.LEASE_SIGNED_LISTING,
                         SandboxListings.LEASE_EXPIRED_LISTING,
+                        SandboxListings.LEASE_CANCELLED_LISTING,
                     )
             ).sorted(),
             published.map { it.id }.sorted(),

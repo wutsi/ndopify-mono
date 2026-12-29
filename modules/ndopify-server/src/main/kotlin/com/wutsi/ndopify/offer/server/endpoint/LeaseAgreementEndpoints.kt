@@ -74,6 +74,19 @@ class LeaseAgreementEndpoints(
     }
 
     /**
+     * Cancels an unsigned Lease agreement: a draft, or an awaiting agreement with none or one party signed. Errors, in
+     * order: 401 [ErrorCode.AUTH_UNAUTHORIZED], 404 [ErrorCode.LEASE_AGREEMENT_NOT_FOUND] (unknown, another tenant, a
+     * non-lease Contract, or a lease row missing), 403 [ErrorCode.MANDATE_ACCESS_DENIED], 400
+     * [ErrorCode.MANDATE_NOT_LISTING], 409 [ErrorCode.LEASE_AGREEMENT_NOT_ALLOWED] (a sale listing mandate), 409
+     * [ErrorCode.MANDATE_NOT_UNDER_OFFER], 409 [ErrorCode.LEASE_AGREEMENT_NOT_ALLOWED] (no lease term), 409
+     * [ErrorCode.CONTRACT_CANCELLED] / [ErrorCode.CONTRACT_EXPIRED] / [ErrorCode.CONTRACT_ALREADY_SIGNED].
+     */
+    @PostMapping("/lease-agreements/{id}/cancel")
+    fun cancel(@PathVariable id: String) {
+        service.cancel(id)
+    }
+
+    /**
      * Replaces the editable fields of a Lease agreement: a draft, or an awaiting agreement before the first signature.
      * Errors, in order: 401 [ErrorCode.AUTH_UNAUTHORIZED], 404 [ErrorCode.LEASE_AGREEMENT_NOT_FOUND], 403
      * [ErrorCode.MANDATE_ACCESS_DENIED], 409 [ErrorCode.MANDATE_NOT_UNDER_OFFER], 409 [ErrorCode.LEASE_AGREEMENT_NOT_ALLOWED] (no lease term),

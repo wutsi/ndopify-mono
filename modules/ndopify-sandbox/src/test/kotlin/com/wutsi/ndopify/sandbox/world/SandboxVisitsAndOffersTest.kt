@@ -266,6 +266,32 @@ class SandboxVisitsAndOffersTest {
     }
 
     @Test
+    fun `AC7 - the cancelled Lease agreement's accepted Offer is received on its listing`() {
+        val world = world("2026-12-18T22:30:00Z")
+        val offer = world.offer(SandboxVisitsAndOffers.LEASE_CANCELLED_OFFER)!!
+
+        assertEquals(OfferStatus.OWNER_APPROVED, offer.status)
+        assertEquals(ListingType.RENTAL, offer.listingType)
+        assertEquals(SandboxListings.LEASE_CANCELLED_LISTING, offer.listingId)
+        assertEquals(SandboxMandates.LEASE_CANCELLED_SEARCH, offer.mandateId)
+        assertEquals(SandboxMandates.LEASE_RENT, offer.price.amount)
+        assertEquals(2, offer.advanceRent)
+        assertEquals(3, offer.securityDeposit)
+        assertEquals(12, offer.leaseTerm)
+        assertNull(offer.closedAt)
+        assertEquals("Marc Locataire (démo)", offer.customerName)
+        assertEquals("Nadine Bailleur (démo)", offer.sellerName)
+        assertEquals(
+            listOf(SandboxVisitsAndOffers.LEASE_CANCELLED_OFFER),
+            world.searchByListingMandate(SandboxMandates.LEASE_CANCELLED_MANDATE).map { it.id },
+        )
+        assertEquals(
+            SandboxVisitsAndOffers.LEASE_CANCELLED_OFFER,
+            world.currentAcceptedOffer(SandboxMandates.LEASE_CANCELLED_MANDATE)!!.id,
+        )
+    }
+
+    @Test
     fun `AC6 - one request is bookable and the other no longer is, whatever the start's hour`() {
         // 22:30Z is 23:30 in Douala and 23:30Z the next day there; 05:00Z is before both slots, 15:00Z after the start day's
         listOf("2026-12-18T22:30:00Z", "2026-12-18T23:30:00Z", "2026-03-10T05:00:00Z", "2026-03-10T15:00:00Z").forEach { start ->

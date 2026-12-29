@@ -305,4 +305,26 @@ class NdLeaseAgreementClientTest {
             client.send("ctr-lease-3014")
         }
     }
+
+    @Test
+    fun `cancel posts the lease id and expects a bodiless response`() {
+        server.expect(requestTo("http://localhost:8080/v1/lease-agreements/ctr-lease-3014/cancel"))
+            .andExpect(method(HttpMethod.POST))
+            .andRespond(withSuccess())
+
+        client.cancel("ctr-lease-3014")
+
+        server.verify()
+    }
+
+    @Test
+    fun `a refused cancel throws the server error`() {
+        server.expect(requestTo("http://localhost:8080/v1/lease-agreements/ctr-lease-3014/cancel"))
+            .andExpect(method(HttpMethod.POST))
+            .andRespond(withStatus(HttpStatus.CONFLICT))
+
+        assertFailsWith<HttpClientErrorException> {
+            client.cancel("ctr-lease-3014")
+        }
+    }
 }

@@ -921,7 +921,7 @@ class LeaseAgreementControllerTest {
 
     @Test
     fun `GET show renders the unavailable state for an unexpected status`() {
-        doReturn(DRAFT.copy(contract = contractOf(ContractStatus.CANCELLED)))
+        doReturn(DRAFT.copy(contract = contractOf(ContractStatus.UNKNOWN)))
             .whenever(leaseClient).get("ctr-lease-3014")
 
         val result = mvc.perform(get("/mandates/3014/lease-agreement/ctr-lease-3014")).andReturn()
@@ -929,5 +929,130 @@ class LeaseAgreementControllerTest {
         assertEquals(true, model(result)["unavailable"])
         assertEquals(false, model(result)["denied"])
         assertNull(model(result)["view"])
+    }
+
+    // Cancel
+
+    @Test
+    fun `AC2 - POST cancel cancels a draft or an unsigned awaiting agreement and redirects with the cancelled flash`() {
+        val draft = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/cancel")).andReturn()
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", draft.modelAndView?.viewName)
+        assertEquals(true, draft.flashMap[LeaseAgreementController.CANCELLED])
+        verify(leaseClient, times(1)).cancel("ctr-lease-3014")
+
+        doReturn(DRAFT.copy(contract = contractOf(ContractStatus.PENDING_SIGNATURE, ownerSigned = true)))
+            .whenever(leaseClient).get("ctr-lease-3014")
+        val oneSigned = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/cancel")).andReturn()
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", oneSigned.modelAndView?.viewName)
+        assertEquals(true, oneSigned.flashMap[LeaseAgreementController.CANCELLED])
+        verify(leaseClient, times(2)).cancel("ctr-lease-3014")
+    }
+
+    @Test
+    fun `AC2 - POST cancel on a non-cancellable agreement redirects to its page with changed and calls no cancel`() {
+        for (status in listOf(ContractStatus.SIGNED, ContractStatus.EXPIRED, ContractStatus.CANCELLED, ContractStatus.UNKNOWN)) {
+            doReturn(DRAFT.copy(contract = contractOf(status))).whenever(leaseClient).get("ctr-lease-3014")
+
+            val result = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/cancel")).andReturn()
+
+            assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", result.modelAndView?.viewName, status.name)
+            assertEquals(true, result.flashMap[LeaseAgreementController.CHANGED], status.name)
+        }
+        verify(leaseClient, never()).cancel(any())
+    }
+
+    @Test
+    fun `AC2 - a cancel refused with 403, 404 or 409 flashes changed to the mandate page`() {
+        for (status in listOf(HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND, HttpStatus.CONFLICT)) {
+            doThrow(clientError(status)).whenever(leaseClient).cancel("ctr-lease-3014")
+
+            val result = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/cancel")).andReturn()
+
+            assertEquals("redirect:/mandates/3014", result.modelAndView?.viewName, status.toString())
+            assertEquals(MandateController.CHANGED, outcome(result), status.toString())
+        }
+    }
+
+    @Test
+    fun `AC2 - POST cancel on a server or network failure redirects to the agreement page with the error flash`() {
+        doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR)).whenever(leaseClient).cancel("ctr-lease-3014")
+
+        val server = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/cancel")).andReturn()
+
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", server.modelAndView?.viewName)
+        assertEquals(true, server.flashMap[LeaseAgreementController.ERROR])
+
+        doThrow(ResourceAccessException("down")).whenever(leaseClient).cancel("ctr-lease-3014")
+        val down = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/cancel")).andReturn()
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", down.modelAndView?.viewName)
+        assertEquals(true, down.flashMap[LeaseAgreementController.ERROR])
+    }
+
+    @Test
+    fun `AC2 - POST cancel whose initial read is refused flashes changed, a failure the error and a missing contract changed`() {
+        doThrow(clientError(HttpStatus.FORBIDDEN)).whenever(leaseClient).get("ctr-lease-3014")
+        val refused = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/cancel")).andReturn()
+        assertEquals("redirect:/mandates/3014", refused.modelAndView?.viewName)
+        assertEquals(MandateController.CHANGED, outcome(refused))
+
+        doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR)).whenever(leaseClient).get("ctr-lease-3014")
+        val server = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/cancel")).andReturn()
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", server.modelAndView?.viewName)
+        assertEquals(true, server.flashMap[LeaseAgreementController.ERROR])
+
+        doThrow(ResourceAccessException("down")).whenever(leaseClient).get("ctr-lease-3014")
+        val down = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/cancel")).andReturn()
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", down.modelAndView?.viewName)
+        assertEquals(true, down.flashMap[LeaseAgreementController.ERROR])
+
+        doReturn(EMPTY).whenever(leaseClient).get("ctr-lease-3014")
+        val missing = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/cancel")).andReturn()
+        assertEquals("redirect:/mandates/3014", missing.modelAndView?.viewName)
+        assertEquals(MandateController.CHANGED, outcome(missing))
+        verify(leaseClient, never()).cancel(any())
+    }
+
+    @Test
+    fun `POST cancel with an unusable path goes home and not signed in goes to login`() {
+        assertEquals(
+            "redirect:/",
+            mvc.perform(post("/mandates/abc/lease-agreement/ctr-lease-3014/cancel")).andReturn().modelAndView?.viewName,
+        )
+        assertEquals(
+            "redirect:/",
+            mvc.perform(post("/mandates/3014/lease-agreement/ /cancel")).andReturn().modelAndView?.viewName,
+        )
+        doReturn(null).whenever(currentAgent).get()
+        assertEquals(
+            "redirect:/login",
+            mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/cancel")).andReturn().modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `AC3 - GET show with cancel=1 opens the confirmation only while the agreement is cancellable`() {
+        val draft = agreement(
+            mvc.perform(get("/mandates/3014/lease-agreement/ctr-lease-3014").param("cancel", "1")).andReturn(),
+        )
+        assertTrue(draft.cancellable)
+        assertTrue(draft.cancelOpen)
+        assertFalse(agreement(mvc.perform(get("/mandates/3014/lease-agreement/ctr-lease-3014")).andReturn()).cancelOpen)
+
+        doReturn(DRAFT.copy(contract = contractOf(ContractStatus.PENDING_SIGNATURE, ownerSigned = true)))
+            .whenever(leaseClient).get("ctr-lease-3014")
+        val oneSigned = agreement(
+            mvc.perform(get("/mandates/3014/lease-agreement/ctr-lease-3014").param("cancel", "1")).andReturn(),
+        )
+        assertTrue(oneSigned.cancellable)
+        assertTrue(oneSigned.cancelOpen)
+
+        for (status in listOf(ContractStatus.SIGNED, ContractStatus.EXPIRED, ContractStatus.CANCELLED)) {
+            doReturn(DRAFT.copy(contract = contractOf(status))).whenever(leaseClient).get("ctr-lease-3014")
+            val view = agreement(
+                mvc.perform(get("/mandates/3014/lease-agreement/ctr-lease-3014").param("cancel", "1")).andReturn(),
+            )
+            assertFalse(view.cancellable, status.name)
+            assertFalse(view.cancelOpen, status.name)
+        }
     }
 }

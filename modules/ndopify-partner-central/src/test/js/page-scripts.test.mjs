@@ -186,7 +186,9 @@ const ALL_FIXTURES = [
     "lease-agreement-form-create", "lease-agreement-form-edit", "lease-agreement-form-error", "lease-agreement",
     /* #935: the edit-awaiting and missing-field forms and the awaiting, one-signed, signed and expired pages. */
     "lease-agreement-form-edit-awaiting", "lease-agreement-form-send-errors",
-    "lease-agreement-awaiting", "lease-agreement-awaiting-one", "lease-agreement-signed", "lease-agreement-expired"
+    "lease-agreement-awaiting", "lease-agreement-awaiting-one", "lease-agreement-signed", "lease-agreement-expired",
+    /* #936: the cancelled agreement page. */
+    "lease-agreement-cancelled"
 ];
 
 for (const name of ALL_FIXTURES) {
@@ -1342,6 +1344,17 @@ test("lease agreement: the draft agreement page loads with no script error (#934
     assert.deepEqual(page.errors, []);
     assert.equal(page.document.body.getAttribute("data-page"), "lease-agreement");
     assert.equal(page.document.querySelector("[data-lease-edit]").textContent.trim(), "Modifier");
+});
+
+test("lease agreement: the cancelled agreement page loads with no script error (#936)", async () => {
+    const page = await load("lease-agreement-cancelled");
+
+    assert.deepEqual(page.errors, []);
+    assert.equal(page.document.body.getAttribute("data-page"), "lease-agreement");
+    assert.equal(
+        page.document.querySelector("[data-agreement-panel=cancelled] h2").textContent.trim(),
+        "Contrat de bail annulé"
+    );
 });
 
 test("find-area: the switch on keeps the combobox and fetches no city", async () => {

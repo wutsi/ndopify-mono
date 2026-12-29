@@ -189,8 +189,8 @@ class MandatePageReadsTest : SandboxTest() {
     fun `AC8 - every read of the two lease mandates' pages answers`() {
         val token = signIn(Personas.BUSY_AGENT)
 
-        // MandateController.render and the Lease agreement pages for the rental listings 3013 (empty), 3014 (draft)
-        // and the 4 lease states (3017-3020)
+        // MandateController.render and the Lease agreement pages for the rental listings 3013 (empty), 3014 (draft),
+        // the 4 lease states (3017-3020) and 3025 (cancelled)
         val reads = listOf(
             3013L to 5113L,
             3014L to 5114L,
@@ -198,6 +198,7 @@ class MandatePageReadsTest : SandboxTest() {
             3018L to 5118L,
             3019L to 5119L,
             3020L to 5120L,
+            3025L to 5121L,
         ).flatMap { (mandateId, listingId) ->
             val contractId = "ctr-$mandateId"
             listOf(
@@ -224,6 +225,7 @@ class MandatePageReadsTest : SandboxTest() {
             "/v1/lease-agreements/ctr-lease-3018",
             "/v1/lease-agreements/ctr-lease-3019",
             "/v1/lease-agreements/ctr-lease-3020",
+            "/v1/lease-agreements/ctr-lease-3025",
         )).forEach { path ->
             assertAnswered(path, token)
         }

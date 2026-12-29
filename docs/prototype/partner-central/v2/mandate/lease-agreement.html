@@ -19,11 +19,12 @@
     <script src="../assets/js/lease.js" defer></script>
 </head>
 <!--
-    #934/#935: the Lease agreement page, folded from the approved PRD-008 prototype's draft, awaiting, one-signed,
-    signed and expired states (the cancelled state and cancellation belong to #936 and are not folded here).
-    ?state=awaiting / awaiting-one / signed / expired switch the panel; ?flash=sent / resent / saved / updated /
-    changed / error show the outcome flashes. *Modifier* sits in the page toolbar while the agreement is editable;
-    *Envoyer aux parties* and *Renvoyer aux parties* are plain forms on the page. No contract-text preview.
+    #934/#935/#936: the Lease agreement page, folded from the approved PRD-008 prototype's draft, awaiting,
+    one-signed, signed, cancelled and expired states. ?state=awaiting / awaiting-one / signed / cancelled / expired
+    switch the panel; ?flash=sent / resent / saved / updated / cancelled / changed / error show the outcome flashes.
+    *Modifier* sits in the page toolbar while the agreement is editable; *Envoyer aux parties* and *Renvoyer aux
+    parties* are plain forms on the page. The danger zone at the bottom shows while the agreement is unsigned,
+    ?cancel=1 opens its confirmation and its POST form cancels it. No contract-text preview.
 -->
 <body data-page="lease-agreement" data-lease-agreement>
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -89,6 +90,10 @@
                 <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <p>Modifications enregistrées.</p>
             </div>
+            <div class="alert alert--success lease-flash" role="status" tabindex="-1" data-lease-flash="cancelled" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <p>Contrat de bail annulé.</p>
+            </div>
 
             <div class="section-list">
                 <section class="section alert alert--warning" aria-labelledby="draft-panel-title"
@@ -122,6 +127,12 @@
                          data-agreement-panel="awaiting-one" hidden>
                     <h2 class="mandate-panel__title" id="awaiting-one-panel-title">En attente de signature</h2>
                     <p>Le locataire doit encore signer. Le contrat de bail ne peut plus être modifié.</p>
+                </section>
+
+                <section class="section mandate-panel" aria-labelledby="cancelled-panel-title"
+                         data-agreement-panel="cancelled" hidden>
+                    <h2 class="mandate-panel__title" id="cancelled-panel-title">Contrat de bail annulé</h2>
+                    <p>Les parties ne peuvent plus le signer.</p>
                 </section>
 
                 <section class="section mandate-panel" aria-labelledby="expired-panel-title"
@@ -254,6 +265,27 @@
                         </div>
                     </dl>
                     <p><a class="btn btn--primary" href="#" download>Télécharger le contrat signé</a></p>
+                </section>
+
+                <section class="section" aria-labelledby="cancel-title" data-lease-cancel hidden>
+                    <h2 id="cancel-title">Annuler le contrat de bail</h2>
+                    <p>Les parties ne pourront plus signer le contrat de bail. Cette action est définitive.</p>
+                    <div class="mandate-panel__actions mandate-close__buttons" data-lease-cancel-box>
+                        <a class="btn btn--danger" href="lease-agreement.html?state=draft&amp;cancel=1#cancel-title"
+                           data-lease-cancel-link>Annuler le contrat de bail</a>
+                    </div>
+                    <form class="alert alert--warning" data-lease-cancel-form hidden>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p>Le contrat de bail sera annulé et les parties ne pourront plus le signer.</p>
+                            <div class="form__actions">
+                                <a class="btn btn--outline" href="lease-agreement.html?state=draft"
+                                   data-lease-cancel-back>Retour</a>
+                                <a class="btn btn--danger"
+                                   href="lease-agreement.html?state=cancelled&amp;flash=cancelled">Confirmer l'annulation</a>
+                            </div>
+                        </div>
+                    </form>
                 </section>
             </div>
         </div>

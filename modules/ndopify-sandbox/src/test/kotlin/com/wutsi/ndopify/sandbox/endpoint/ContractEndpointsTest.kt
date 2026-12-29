@@ -127,6 +127,7 @@ class ContractEndpointsTest : SandboxTest() {
         assertError(get("/v1/contracts?party-id=1003", token, String::class.java), 403, ErrorCode.CONTRACT_ACCESS_DENIED)
         assertEquals(
             listOf(
+                "ctr-lease-3025",
                 "ctr-lease-3018",
                 "ctr-lease-3017",
                 "ctr-lease-3014",
@@ -240,6 +241,22 @@ class ContractEndpointsTest : SandboxTest() {
             }
         }
         assertError(stopRenewal("ctr-3009", agent), 409, ErrorCode.CONTRACT_NOT_RENEWABLE)
+    }
+
+    @Test
+    fun `AC6 - the contract party reads the cancelled lease contract`() {
+        val token = signIn(Personas.CONTRACT_PARTY)
+
+        val found = get(search("ctr-lease-3025-renter"), token, SearchContractResponse::class.java).body!!.contracts
+        assertEquals(listOf("ctr-lease-3025"), found.map { it.id })
+        val contract = get("/v1/contracts/ctr-lease-3025", token, GetContractResponse::class.java).body!!.contract
+        assertEquals(ContractStatus.CANCELLED, contract.status)
+        assertEquals("BAIL-", contract.number.take(5))
+        assertEquals(
+            setOf(ContractPartyRole.OWNER, ContractPartyRole.RENTER, ContractPartyRole.AGENT),
+            contract.parties.map { it.role }.toSet(),
+        )
+        assertEquals("ctr-lease-3025-renter", contract.parties.single { it.role == ContractPartyRole.RENTER }.id)
     }
 
     @Test

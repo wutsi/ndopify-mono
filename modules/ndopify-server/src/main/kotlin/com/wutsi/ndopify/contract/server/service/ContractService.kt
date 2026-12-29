@@ -363,6 +363,34 @@ class ContractService(
 
     fun findLeaseAgreement(contractId: String): LeaseAgreementEntity? = leaseDao.findByContractId(contractId)
 
+    /** The ids of an accepted Offer's unsigned Lease agreements: its `DRAFT` and `PENDING_SIGNATURE` ones. */
+    fun findUnsignedLeaseAgreementIdsForOffer(offerId: Long): List<String> =
+        leaseDao.findContractIdsByOfferIdAndStatusIn(
+            offerId,
+            listOf(ContractStatus.DRAFT, ContractStatus.PENDING_SIGNATURE),
+        )
+
+    /**
+     * Cancels an unsigned Lease agreement under its Contract lock: a `DRAFT` or `PENDING_SIGNATURE` one, with none or
+     * one party signed, becomes `CANCELLED` and no other field changes. A `SIGNED`, `EXPIRED` or `CANCELLED` one is
+     * refused with its contract code and nothing is written; no e-mail or event is sent.
+     *
+     * Errors, in order: 404 [ErrorCode.LEASE_AGREEMENT_NOT_FOUND] (unknown, not a Lease agreement, or its lease row is
+     * missing), 409 [ErrorCode.CONTRACT_EXPIRED] / [ErrorCode.CONTRACT_CANCELLED] /
+     * [ErrorCode.CONTRACT_ALREADY_SIGNED]. Not the mandate cancellation [cancel], which also cancels a `SIGNED`
+     * contract.
+     */
+    @Transactional
+    fun cancelLeaseAgreement(contractId: String): ContractEntity {
+        val contract = dao.findByIdForUpdate(contractId) ?: throw leaseNotFound()
+        if (contract.type != ContractType.LEASE_AGREEMENT) {
+            throw leaseNotFound()
+        }
+        leaseDao.findById(contractId).orElse(null) ?: throw leaseNotFound()
+        ensureNotClosed(contract)
+        return dao.save(contract.copy(status = ContractStatus.CANCELLED))
+    }
+
     /** The newest Lease agreement Contract of an accepted Offer, or null when the Offer has none. */
     fun leaseAgreementForOffer(offerId: Long): ContractEntity? {
         val lease = leaseDao.findByOfferIdNewestFirst(offerId).firstOrNull() ?: return null

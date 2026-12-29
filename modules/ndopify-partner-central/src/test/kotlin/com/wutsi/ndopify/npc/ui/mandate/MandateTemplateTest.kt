@@ -5236,13 +5236,39 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `AC5 - a cancelled agreement renders nothing in the Contrat de bail section`() {
-        doReturn(LeaseAgreementViewsTest.DRAFT.copy(contract = leaseContract(ContractStatus.CANCELLED)))
-            .whenever(leaseClient).getForMandate(201)
+    fun `AC3 - a cancelled agreement shows Annulé, Non signé and both actions on the Contrat de bail section`() {
+        stubLease(leaseContract(ContractStatus.CANCELLED))
 
-        val page = render(rentalUnderOffer())
+        val section = render(rentalUnderOffer()).selectFirst("[data-lease-section]")!!
+
+        val tag = section.selectFirst("[data-lease-tag]")!!
+        assertEquals("Annulé", tag.text())
+        assertTrue(tag.hasClass("status-tag--neutral"))
+        val terms = section.select(".review__term").map { it.text() }
+        assertEquals(listOf("Contrat", "Propriétaire", "Locataire"), terms)
+        val values = section.select(".review__value").map { plain(it)!! }
+        assertEquals("BAIL-2026-000001", values[0])
+        assertTrue(values[1].contains("Non signé"), values[1])
+        assertTrue(values[2].contains("Non signé"), values[2])
+        assertTrue(section.select(".review__item")[1].selectFirst(".status-tag")!!.hasClass("status-tag--neutral"))
+        assertTrue(section.select(".review__item")[2].selectFirst(".status-tag")!!.hasClass("status-tag--neutral"))
+        assertFalse(section.text().contains("Signé le"))
+        assertFalse(section.text().contains("Contrat de bail n°"))
+        assertEquals("/mandates/201/lease-agreement/new", section.selectFirst("[data-lease-create]")?.attr("href"))
+        assertEquals(
+            "/mandates/201/lease-agreement/ctr-lease-3014",
+            section.selectFirst("[data-lease-open]")?.attr("href"),
+        )
+        assertNull(section.selectFirst("[data-lease-cancel]"))
+        assertNull(section.selectFirst(".btn--danger"))
+    }
+
+    @Test
+    fun `AC4 - a rental listing mandate that left Under offer by a fall-through shows no Contrat de bail section`() {
+        stubLease(leaseContract(ContractStatus.CANCELLED))
+
+        val page = render(rentalUnderOffer().copy(status = MandateStatus.APPROVED))
 
         assertNull(page.selectFirst("[data-lease-section]"))
-        assertNull(page.selectFirst("[data-lease-cancel]"))
     }
 }

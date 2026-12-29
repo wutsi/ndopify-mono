@@ -60,9 +60,10 @@
   "documentSection" is the mandate's Documents section (DocumentSectionView): its documents newest first, or its
   "unavailable" when they can't be read; "documentOutcomeText" / "documentOutcomeStyle" the outcome of an add or a
   delete (MandateDocumentController's flash attributes, worded here).
-  "leaseSection" is the *Contrat de bail* section (#934/#935, LeaseSectionView): a rental listing mandate Under offer
-  with its read succeeded; empty without a Lease agreement, or its number, status tag, the Owner's and Renter's
-  signature tags and the signed dates with one; null leaves the section out altogether.
+  "leaseSection" is the *Contrat de bail* section (#934/#935/#936, LeaseSectionView): a rental listing mandate Under
+  offer with its read succeeded; empty without a Lease agreement, or its number, status tag, the Owner's and Renter's
+  signature tags and the signed dates with one (a cancelled one shows *Annulé*, *Non signé* and both actions); null
+  leaves the section out altogether.
   "searchStats" is a signed APPROVED search's one-line activity under the steps (#632, SearchStatsView: its pool, the
   client's interest, its visits and its offers, a stayed match and its ended offer included), from the mandate stats
   read model like the home card; null for any other mandate, when the stats can't be read or when all counts are zero.
@@ -242,12 +243,12 @@
                 </section>
 
                 <!--/*
-                    #934/#935: the *Contrat de bail* section of a rental listing mandate Under offer, when its read
-                    succeeded (`leaseSection`, LeaseAgreementViews.section): the empty state (and an expired agreement)
-                    offers Créer le contrat de bail, the agreement shows its status tag, its number alone, the Owner
-                    and Renter tagged by their signature state, and Ouvrir le contrat de bail; a signed agreement adds
-                    Signé le and Valable jusqu'au. No cancellation action here (#936). Absent for any other mandate
-                    and on a failed read.
+                    #934/#935/#936: the *Contrat de bail* section of a rental listing mandate Under offer, when its
+                    read succeeded (`leaseSection`, LeaseAgreementViews.section): the empty state (and a cancelled or
+                    expired agreement) offers Créer le contrat de bail, the agreement shows its status tag, its number
+                    alone, the Owner and Renter tagged by their signature state, and Ouvrir le contrat de bail; a
+                    signed agreement adds Signé le and Valable jusqu'au. No cancellation action here: the danger zone
+                    lives on the agreement page. Absent for any other mandate and on a failed read.
                 */-->
                 <section class="section" aria-labelledby="lease-title" th:if="${leaseSection != null}"
                          th:with="lease=${leaseSection}" data-lease-section>

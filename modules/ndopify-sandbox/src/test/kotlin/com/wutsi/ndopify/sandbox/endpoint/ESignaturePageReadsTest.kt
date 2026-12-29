@@ -42,6 +42,8 @@ class ESignaturePageReadsTest : SandboxTest() {
             "/v1/contracts/ctr-lease-3017", // NdContractClient.get
             "/v1/contracts?contract-party-id=ctr-lease-3019-renter&limit=1&offset=0", // already signed
             "/v1/contracts/ctr-lease-3019",
+            "/v1/contracts?contract-party-id=ctr-lease-3025-renter&limit=1&offset=0", // cancelled (#936)
+            "/v1/contracts/ctr-lease-3025",
             "/sandbox/contracts/ctr-lease-3017.html", // ContractContentClient.fetch
             "/sandbox/contracts/ctr-lease-3018.html",
             "/sandbox/contracts/ctr-lease-3019.html",

@@ -2,19 +2,21 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(${pageTitle}, |Le contrat de bail d'un mandat de mise en location sous offre : les parties et les conditions du bail.|, false)}"></head>
 <!--/*
-    The Lease agreement page (#934/#935): its number alone (`BAIL-xxxx`, never with a contract-type prefix), the
+    The Lease agreement page (#934/#935/#936): its number alone (`BAIL-xxxx`, never with a contract-type prefix), the
     accepted Offer's number, the status tag, its state panel (draft: *Envoyer le contrat de bail aux parties* with
     Modifier and the Envoyer aux parties POST form; awaiting: the signature deadline with Modifier and the Renvoyer
-    aux parties POST form; awaiting-one: the remaining signer and the locked notice; expired: *Délai de signature
-    dépassé*; signed: no panel and the *Contrat signé* section with its dates and the signed copy link once it
-    exists), *Les parties* (phone `tel:` links, proof of identity, the signature tags, the Agent's *(ne signe pas)*)
-    and *Conditions du bail* (the Property, the accepted Offer's terms, the entered terms and *Renouvellement
-    automatique*). A blank optional value leaves its row or proof part out; no contract-text preview is shown here;
-    no cancellation action (#936).
+    aux parties POST form; awaiting-one: the remaining signer and the locked notice; cancelled: *Contrat de bail
+    annulé* / "Les parties ne peuvent plus le signer."; expired: *Délai de signature dépassé*; signed: no panel and
+    the *Contrat signé* section with its dates and the signed copy link once it exists), *Les parties* (phone `tel:`
+    links, proof of identity, the signature tags, the Agent's *(ne signe pas)*) and *Conditions du bail* (the
+    Property, the accepted Offer's terms, the entered terms and *Renouvellement automatique*). A blank optional value
+    leaves its row or proof part out; no contract-text preview is shown here. The danger zone at the bottom
+    (#936) shows while the agreement is unsigned, its action opens the server-rendered confirmation (`?cancel=1`),
+    and its POST form cancels the agreement.
 
     "view" is the LeaseAgreementView (null on denied / unknown / unavailable); "saved", "updated", "sent", "resent",
-    "changed" and "error" are the post-redirect-get flash keys, rendered once through the view's flash. The page works
-    without JavaScript: every action is a plain form or link and everything is server-rendered.
+    "cancelled", "changed" and "error" are the post-redirect-get flash keys, rendered once through the view's flash.
+    The page works without JavaScript: every action is a plain form or link and everything is server-rendered.
 */-->
 <body data-page="lease-agreement">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
@@ -113,6 +115,12 @@
                         <h2 class="mandate-panel__title" id="awaiting-one-panel-title">En attente de signature</h2>
                         <p><th:block th:text="${v.remainingParty}">Le locataire doit encore signer.</th:block> Le contrat
                             de bail ne peut plus être modifié.</p>
+                    </section>
+
+                    <section class="section mandate-panel" aria-labelledby="cancelled-panel-title"
+                             th:if="${v.panel == 'cancelled'}" data-agreement-panel="cancelled">
+                        <h2 class="mandate-panel__title" id="cancelled-panel-title">Contrat de bail annulé</h2>
+                        <p>Les parties ne peuvent plus le signer.</p>
                     </section>
 
                     <section class="section mandate-panel" aria-labelledby="expired-panel-title"
@@ -219,6 +227,34 @@
                         <p th:if="${v.signedCopyUrl != null}"><a class="btn btn--primary"
                                                                  th:href="${v.signedCopyUrl}" download
                                                                  data-lease-signed-copy>Télécharger le contrat signé</a></p>
+                    </section>
+
+                    <!--/* The cancellation is final: the page's last section, away from the panels (danger zone). */-->
+                    <section class="section mandate-close" aria-labelledby="cancel-title"
+                             th:if="${v.cancellable}" data-lease-cancel>
+                        <h2 class="mandate-panel__title" id="cancel-title" tabindex="-1">Annuler le contrat de bail</h2>
+                        <p>Les parties ne pourront plus signer le contrat de bail. Cette action est définitive.</p>
+                        <div class="mandate-panel__actions mandate-close__buttons" th:unless="${v.cancelOpen}"
+                             data-lease-cancel-box>
+                            <a class="btn btn--danger"
+                               th:href="@{|/mandates/${v.mandateId}/lease-agreement/${v.leaseId}?cancel=1#cancel-title|}"
+                               data-lease-cancel-link>Annuler le contrat de bail</a>
+                        </div>
+                        <!--/* Without JS: ?cancel=1 renders this page with the confirmation open. */-->
+                        <form class="alert alert--warning" method="post" th:if="${v.cancelOpen}"
+                              th:action="@{|/mandates/${v.mandateId}/lease-agreement/${v.leaseId}/cancel|}"
+                              data-lease-cancel-form>
+                            <svg th:replace="~{fragments/icon :: warning}"></svg>
+                            <div>
+                                <p>Le contrat de bail sera annulé et les parties ne pourront plus le signer.</p>
+                                <div class="form__actions">
+                                    <a class="btn btn--outline"
+                                       th:href="@{|/mandates/${v.mandateId}/lease-agreement/${v.leaseId}|}"
+                                       data-lease-cancel-back>Retour</a>
+                                    <button class="btn btn--danger" type="submit">Confirmer l'annulation</button>
+                                </div>
+                            </div>
+                        </form>
                     </section>
                 </div>
             </th:block>

@@ -129,7 +129,8 @@ class LeaseAgreementViewsTest {
         source: LeaseAgreementSource = SOURCE,
         mandate: Mandate = MANDATE,
         outcome: String? = null,
-    ) = LeaseAgreementViews.agreementView(mandate, contract, source, LOCATION_NAMES, FORMATTER, outcome)
+        cancel: String? = null,
+    ) = LeaseAgreementViews.agreementView(mandate, contract, source, LOCATION_NAMES, FORMATTER, outcome, cancel)
 
     private fun formView(
         form: LeaseAgreementForm = CREATE_FORM,
@@ -547,8 +548,20 @@ class LeaseAgreementViewsTest {
     }
 
     @Test
-    fun `a cancelled agreement is not shown in the section`() {
-        assertNull(LeaseAgreementViews.section(MANDATE, DRAFT.copy(contract = contractOf(ContractStatus.CANCELLED)), FORMATTER))
+    fun `AC3 - a cancelled section shows Annulé, Non signé and allows a new agreement`() {
+        val section = sectionOf(contractOf(ContractStatus.CANCELLED, ownerSigned = true))
+
+        assertEquals(LeaseAgreementViews.CANCELLED_TAG, section.tag)
+        assertEquals(LeaseTagView("Annulé", "neutral"), section.tag)
+        assertEquals("BAIL-2026-000001", section.number)
+        assertEquals(LeaseAgreementViews.UNSIGNED_TAG, section.ownerTag)
+        assertEquals(LeaseAgreementViews.UNSIGNED_TAG, section.renterTag)
+        assertEquals(LeaseTagView("Non signé", "neutral"), section.ownerTag)
+        assertEquals(LeaseTagView("Non signé", "neutral"), section.renterTag)
+        assertTrue(section.canCreate)
+        assertEquals("/mandates/3014/lease-agreement/ctr-lease-3014", section.openUrl)
+        assertNull(section.signedAt)
+        assertNull(section.validUntil)
     }
 
     @Test
@@ -639,8 +652,45 @@ class LeaseAgreementViewsTest {
     }
 
     @Test
+    fun `AC3 - the cancelled agreement view shows the cancelled panel, Non signé and no action`() {
+        val view = agreementView(contract = contractOf(ContractStatus.CANCELLED, ownerSigned = true))
+
+        assertEquals(LeaseAgreementViews.PANEL_CANCELLED, view.panel)
+        assertEquals(LeaseAgreementViews.CANCELLED_TAG, view.tag)
+        assertEquals(LeaseTagView("Annulé", "neutral"), view.tag)
+        assertEquals(LeaseAgreementViews.UNSIGNED_TAG, view.owner.tag)
+        assertEquals(LeaseAgreementViews.UNSIGNED_TAG, view.renter.tag)
+        assertEquals(LeaseTagView("Non signé", "neutral"), view.owner.tag)
+        assertEquals(LeaseTagView("Non signé", "neutral"), view.renter.tag)
+        assertFalse(view.editable)
+        assertFalse(view.sendable)
+        assertFalse(view.cancellable)
+        assertFalse(view.cancelOpen)
+        assertNull(view.signedAt)
+        assertNull(view.validUntil)
+        assertNull(view.signedCopyUrl)
+    }
+
+    @Test
+    fun `AC2 - cancellable and cancelOpen follow each status`() {
+        for (status in listOf(ContractStatus.DRAFT, ContractStatus.PENDING_SIGNATURE)) {
+            assertTrue(agreementView(contract = contractOf(status)).cancellable, status.name)
+            assertFalse(agreementView(contract = contractOf(status)).cancelOpen, status.name)
+            assertFalse(agreementView(contract = contractOf(status), cancel = "0").cancelOpen, status.name)
+            assertTrue(agreementView(contract = contractOf(status), cancel = "1").cancelOpen, status.name)
+        }
+        assertTrue(
+            agreementView(contract = contractOf(ContractStatus.PENDING_SIGNATURE, ownerSigned = true), cancel = "1").cancelOpen,
+        )
+        for (status in listOf(ContractStatus.SIGNED, ContractStatus.EXPIRED, ContractStatus.CANCELLED, ContractStatus.UNKNOWN)) {
+            val view = agreementView(contract = contractOf(status), cancel = "1")
+            assertFalse(view.cancellable, status.name)
+            assertFalse(view.cancelOpen, status.name)
+        }
+    }
+
+    @Test
     fun `an unexpected agreement status renders the unavailable panel`() {
-        assertEquals(LeaseAgreementViews.PANEL_UNAVAILABLE, agreementView(contract = contractOf(ContractStatus.CANCELLED)).panel)
         assertEquals(LeaseAgreementViews.PANEL_UNAVAILABLE, agreementView(contract = contractOf(ContractStatus.UNKNOWN)).panel)
     }
 
@@ -650,6 +700,8 @@ class LeaseAgreementViewsTest {
         assertEquals(LeaseAgreementOutcomes.UPDATED_TEXT, LeaseAgreementOutcomes.text(LeaseAgreementOutcomes.UPDATED))
         assertEquals(LeaseAgreementOutcomes.SENT_TEXT, LeaseAgreementOutcomes.text(LeaseAgreementOutcomes.SENT))
         assertEquals(LeaseAgreementOutcomes.RESENT_TEXT, LeaseAgreementOutcomes.text(LeaseAgreementOutcomes.RESENT))
+        assertEquals(LeaseAgreementOutcomes.CANCELLED_TEXT, LeaseAgreementOutcomes.text(LeaseAgreementOutcomes.CANCELLED))
+        assertEquals("success", LeaseAgreementOutcomes.style(LeaseAgreementOutcomes.CANCELLED))
         assertEquals(LeaseAgreementOutcomes.CHANGED_TEXT, LeaseAgreementOutcomes.text(LeaseAgreementOutcomes.CHANGED))
         assertEquals(LeaseAgreementOutcomes.ERROR_TEXT, LeaseAgreementOutcomes.text(LeaseAgreementOutcomes.ERROR))
         assertEquals("success", LeaseAgreementOutcomes.style(LeaseAgreementOutcomes.SENT))

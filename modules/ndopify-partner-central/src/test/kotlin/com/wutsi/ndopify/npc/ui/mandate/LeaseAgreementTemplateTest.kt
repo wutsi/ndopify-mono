@@ -442,7 +442,12 @@ class LeaseAgreementTemplateTest {
         )
 
         assertEquals(
-            listOf("Envoyer le contrat de bail aux parties", "Les parties", "Conditions du bail"),
+            listOf(
+                "Envoyer le contrat de bail aux parties",
+                "Les parties",
+                "Conditions du bail",
+                "Annuler le contrat de bail",
+            ),
             page.select("main h2").map { it.text() },
         )
 
@@ -515,8 +520,8 @@ class LeaseAgreementTemplateTest {
         assertEquals("Désactivé", renewal.text())
         assertFalse(renewal.hasClass("status-tag--success"))
 
-        // The draft's panel offers Modifier and the plain POST form sending to the parties; no signed, resend
-        // or cancellation surface exists (#935 / #936).
+        // The draft's panel offers Modifier and the plain POST form sending to the parties; the danger zone at the
+        // bottom offers the cancellation (#936).
         val panel = page.selectFirst("[data-agreement-panel=draft]")!!
         assertEquals("Envoyer le contrat de bail aux parties", panel.selectFirst("h2")?.text())
         assertEquals(
@@ -534,10 +539,20 @@ class LeaseAgreementTemplateTest {
         assertNull(page.selectFirst("[data-agreement-panel=expired]"))
         assertNull(page.selectFirst("[data-agreement-panel=cancelled]"))
         assertNull(page.selectFirst("[data-lease-signed]"))
-        assertNull(page.selectFirst("[data-lease-cancel]"))
-        assertNull(page.selectFirst(".btn--danger"))
         assertFalse(page.text().contains("Renvoyer aux parties"))
-        assertFalse(page.text().contains("Annuler le contrat de bail"))
+
+        val danger = page.selectFirst("[data-lease-cancel]")!!
+        assertEquals("Annuler le contrat de bail", danger.selectFirst("#cancel-title")?.text())
+        assertEquals("-1", danger.selectFirst("#cancel-title")?.attr("tabindex"))
+        assertEquals(
+            "Les parties ne pourront plus signer le contrat de bail. Cette action est définitive.",
+            text(danger.selectFirst("p")),
+        )
+        val cancelLink = danger.selectFirst("a[data-lease-cancel-link]")!!
+        assertEquals("Annuler le contrat de bail", cancelLink.text())
+        assertTrue(cancelLink.hasClass("btn--danger"))
+        assertEquals("/mandates/3014/lease-agreement/ctr-lease-3014?cancel=1#cancel-title", cancelLink.attr("href"))
+        assertNull(danger.selectFirst("form[data-lease-cancel-form]"))
 
         ScriptFixtures.write("lease-agreement", page)
     }
@@ -908,10 +923,108 @@ class LeaseAgreementTemplateTest {
     }
 
     @Test
+    fun `AC2 AC8 - the danger zone renders on every unsigned state and the confirmation posts without JavaScript`() {
+        for (contract in listOf(
+            contractOf(ContractStatus.DRAFT),
+            contractOf(ContractStatus.PENDING_SIGNATURE, deadline = "2027-01-03T00:00:00Z"),
+            contractOf(ContractStatus.PENDING_SIGNATURE, ownerSigned = true),
+        )) {
+            stubContract(contract)
+            val page = render(get("/mandates/3014/lease-agreement/ctr-lease-3014"))
+            assertEquals("lease-agreement", page.body().attr("data-page"))
+            val danger = page.selectFirst("[data-lease-cancel]")!!
+            assertEquals("Annuler le contrat de bail", danger.selectFirst("#cancel-title")?.text())
+            assertEquals(
+                "Les parties ne pourront plus signer le contrat de bail. Cette action est définitive.",
+                text(danger.selectFirst("p")),
+            )
+            val link = danger.selectFirst("a[data-lease-cancel-link]")!!
+            assertEquals("Annuler le contrat de bail", link.text())
+            assertTrue(link.hasClass("btn--danger"))
+            assertEquals(
+                "/mandates/3014/lease-agreement/ctr-lease-3014?cancel=1#cancel-title",
+                link.attr("href"),
+            )
+            assertNull(page.selectFirst("form[data-lease-cancel-form]"))
+
+            val confirming = render(get("/mandates/3014/lease-agreement/ctr-lease-3014").param("cancel", "1"))
+            assertNull(confirming.selectFirst("a[data-lease-cancel-link]"))
+            val form = confirming.selectFirst("form[data-lease-cancel-form]")!!
+            assertTrue(form.hasClass("alert--warning"))
+            assertEquals("post", form.attr("method"))
+            assertEquals("/mandates/3014/lease-agreement/ctr-lease-3014/cancel", form.attr("action"))
+            assertEquals(
+                "Le contrat de bail sera annulé et les parties ne pourront plus le signer.",
+                text(form.selectFirst("p")),
+            )
+            val actions = form.select(".form__actions a, .form__actions button")
+            assertEquals(listOf("Retour", "Confirmer l'annulation"), actions.map { it.text() })
+            assertTrue(actions[0].hasClass("btn--outline"))
+            assertEquals("/mandates/3014/lease-agreement/ctr-lease-3014", actions[0].attr("href"))
+            assertTrue(actions[1].hasClass("btn--danger"))
+            assertEquals("submit", actions[1].attr("type"))
+        }
+    }
+
+    @Test
+    fun `AC2 - a signed, expired or cancelled agreement shows no danger zone and ignores cancel=1`() {
+        for (contract in listOf(
+            contractOf(
+                ContractStatus.SIGNED,
+                ownerSigned = true,
+                renterSigned = true,
+                signedAt = "2026-12-22T10:00:00Z",
+                validUntil = "2027-12-22T10:00:00Z",
+            ),
+            contractOf(ContractStatus.EXPIRED, deadline = "2020-06-01T00:00:00Z"),
+            contractOf(ContractStatus.CANCELLED),
+        )) {
+            stubContract(contract)
+            assertNull(
+                render(get("/mandates/3014/lease-agreement/ctr-lease-3014")).selectFirst("[data-lease-cancel]"),
+                contract.status.name,
+            )
+            val withCancel = render(get("/mandates/3014/lease-agreement/ctr-lease-3014").param("cancel", "1"))
+            assertNull(withCancel.selectFirst("[data-lease-cancel]"), contract.status.name)
+            assertNull(withCancel.selectFirst("form[data-lease-cancel-form]"), contract.status.name)
+        }
+    }
+
+    @Test
+    fun `AC3 - the cancelled page shows Annulé, the cancelled panel and no action`() {
+        stubContract(contractOf(ContractStatus.CANCELLED))
+
+        val page = render(get("/mandates/3014/lease-agreement/ctr-lease-3014").flashAttr("cancelled", true))
+
+        assertEquals("lease-agreement", page.body().attr("data-page"))
+        val tag = page.selectFirst("[data-lease-tag]")!!
+        assertEquals("Annulé", tag.text())
+        assertTrue(tag.hasClass("status-tag--neutral"))
+        val panel = page.selectFirst("[data-agreement-panel=cancelled]")!!
+        assertEquals("Contrat de bail annulé", panel.selectFirst("h2")?.text())
+        assertEquals("Les parties ne peuvent plus le signer.", text(panel.selectFirst("p")))
+        val rankTags = page.selectFirst("section[aria-labelledby=parties-title]")!!.select(".status-tag")
+        assertTrue(rankTags.take(2).all { it.text() == "Non signé" && it.hasClass("status-tag--neutral") })
+        val flash = page.selectFirst("[data-lease-flash=cancelled]")!!
+        assertEquals("Contrat de bail annulé.", flash.selectFirst("p")?.text())
+        assertTrue(flash.hasClass("alert--success"))
+        assertNull(page.selectFirst("[data-lease-edit]"))
+        assertNull(page.selectFirst("[data-lease-send]"))
+        assertNull(page.selectFirst("[data-lease-signed]"))
+        assertNull(page.selectFirst("[data-lease-signed-copy]"))
+        assertNull(page.selectFirst("[data-lease-cancel]"))
+        assertNull(page.selectFirst(".btn--danger"))
+        assertNull(page.selectFirst("main form"))
+        assertNull(page.selectFirst("[data-agreement-panel=expired]"))
+        ScriptFixtures.write("lease-agreement-cancelled", page)
+    }
+
+    @Test
     fun `AC9 - each outcome flash renders with its text and tone`() {
         for ((key, text) in listOf(
             LeaseAgreementOutcomes.SENT to LeaseAgreementOutcomes.SENT_TEXT,
             LeaseAgreementOutcomes.RESENT to LeaseAgreementOutcomes.RESENT_TEXT,
+            LeaseAgreementOutcomes.CANCELLED to LeaseAgreementOutcomes.CANCELLED_TEXT,
             LeaseAgreementOutcomes.UPDATED to LeaseAgreementOutcomes.UPDATED_TEXT,
             LeaseAgreementOutcomes.CHANGED to LeaseAgreementOutcomes.CHANGED_TEXT,
             LeaseAgreementOutcomes.ERROR to LeaseAgreementOutcomes.ERROR_TEXT,
