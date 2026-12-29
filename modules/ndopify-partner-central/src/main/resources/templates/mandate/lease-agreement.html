@@ -74,9 +74,10 @@
 
                 <div class="alert lease-flash" role="status" tabindex="-1" th:if="${v.flash != null}"
                      th:classappend="|alert--${v.flash.style}|" th:attr="data-lease-flash=${v.flash.outcome}">
-                    <svg th:if="${v.flash.style == 'success'}" th:replace="~{fragments/icon :: check('icon')}"></svg>
-                    <svg th:if="${v.flash.style == 'warning'}" th:replace="~{fragments/icon :: warning}"></svg>
-                    <svg th:if="${v.flash.style == 'error'}" th:replace="~{fragments/icon :: close}"></svg>
+                    <!--/* Each condition wraps its icon: on one <svg>, th:replace (100) runs before th:if (300), so the condition would be lost and every icon would render (#956). */-->
+                    <th:block th:if="${v.flash.style == 'success'}"><svg th:replace="~{fragments/icon :: check('icon')}"></svg></th:block>
+                    <th:block th:if="${v.flash.style == 'warning'}"><svg th:replace="~{fragments/icon :: warning}"></svg></th:block>
+                    <th:block th:if="${v.flash.style == 'error'}"><svg th:replace="~{fragments/icon :: close}"></svg></th:block>
                     <p th:text="${v.flash.text}">Contrat de bail envoyé au propriétaire et au locataire pour signature.</p>
                 </div>
 
