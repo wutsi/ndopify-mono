@@ -471,7 +471,7 @@ Product-wide terms live in `GLOSSARY.md`.
 
 ## 11. Handoff to design
 
-- **Story:** #748 · PRD-004
+- **Story:** #944 · PRD-004
 - **Module(s):** `ndopify-server` (conversation flow, channel adapter, mandate/customer/listing creation,
   position capture, photo upload), `ndopify-dto` if needed; existing `ndopify-partner-central` mandate page,
   listing photos and GPS checklist as handoff/fallback
