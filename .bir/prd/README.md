@@ -20,4 +20,4 @@ The number is allocated from the table below, never reused, and cited as `PRD-NN
 | PRD-007 | contract-auto-renewal | ready | #888 | 007-contract-auto-renewal/prototype/ |
 | PRD-008 | lease-agreement | ready | #933 | 008-lease-agreement/prototype/ |
 | PRD-009 | closing-commission-email | ready | #939 | 009-closing-commission-email/prototype/ |
-| PRD-010 | test-environment-verification | ready | — | - |
+| PRD-010 | test-environment-verification | ready | #951 | - |

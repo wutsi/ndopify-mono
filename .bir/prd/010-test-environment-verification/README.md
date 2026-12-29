@@ -217,7 +217,7 @@ The canonical terms are in [`GLOSSARY.md`](https://github.com/wutsi/ndopify-mono
 
 N/A: UI: no.
 
-- **Story:** not filed yet · PRD-010
+- **Story:** [#951](https://github.com/wutsi/ndopify-mono/issues/951) · PRD-010
 - **Module(s):** the server, the repository's scripts and agent instructions; the web apps are unchanged
 - **Prototype directory:** N/A
 - **Plans:** `.bir/stories/<id>/plan.md`, one per story
