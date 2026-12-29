@@ -1,0 +1,7 @@
+PROBE changed style=warning icons=3
+PROBE error style=error icons=3
+PROBE resent style=success icons=3
+PROBE saved style=success icons=3
+PROBE sent style=success icons=3
+PROBE updated style=success icons=3
+PROBE form class=alert alert--error icons=2

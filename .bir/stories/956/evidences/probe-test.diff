@@ -1,0 +1,27 @@
+diff --git a/modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/LeaseAgreementTemplateTest.kt b/modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/LeaseAgreementTemplateTest.kt
+index 80aaaa732..2d8cc0c31 100644
+--- a/modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/LeaseAgreementTemplateTest.kt
++++ b/modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/LeaseAgreementTemplateTest.kt
+@@ -924,4 +924,22 @@ class LeaseAgreementTemplateTest {
+             assertEquals(1, page.select("[data-lease-flash]").size)
+         }
+     }
++
++    @Test
++    fun `investigate icons`() {
++        LeaseAgreementOutcomes.OUTCOMES.forEach { key ->
++            val page = render(get("/mandates/3014/lease-agreement/ctr-lease-3014").flashAttr(key, true))
++            val flash = page.selectFirst("[data-lease-flash]")!!
++            println("PROBE $key style=${LeaseAgreementOutcomes.style(key)} icons=${flash.select("svg").size}")
++            if (key == "sent") println("PROBE-HTML " + flash.outerHtml().replace("\n", "\nPROBE-HTML "))
++        }
++    }
++
++    @Test
++    fun `investigate form icons`() {
++        doReturn(EMPTY).whenever(leaseClient).getForMandate(3014)
++        doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR)).whenever(leaseClient).create(any(), any())
++        val alert = render(createForm()).selectFirst("[data-lease-form-error]")
++        println("PROBE form class=${alert?.className()} icons=${alert?.select("svg")?.size}")
++    }
+ }

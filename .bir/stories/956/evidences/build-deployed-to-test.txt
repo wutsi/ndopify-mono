@@ -1,0 +1,18 @@
+Run 52630977369 of ndopify-partner-central-main.yml, head 731bb6085886d4762e25098880044f2a663e2e90
+lookup success 2026-12-29T22:50:33Z
+reuse success 2026-12-29T22:51:07Z
+build skipped 2026-12-29T22:50:33Z
+deploy-test success 2026-12-29T22:51:57Z
+
+ndopify-partner-central.jar, artifact 'appbundle' of that run:
+BOOT-INF/classes/templates/mandate/lease-agreement-form.html
+BOOT-INF/classes/templates/mandate/lease-agreement.html
+BOOT-INF/lib/thymeleaf-3.1.7.RELEASE.jar
+
+lease-agreement.html:
+75:                    <svg th:if="${v.flash.style == 'success'}" th:replace="~{fragments/icon :: check('icon')}"></svg>
+76:                    <svg th:if="${v.flash.style == 'warning'}" th:replace="~{fragments/icon :: warning}"></svg>
+77:                    <svg th:if="${v.flash.style == 'error'}" th:replace="~{fragments/icon :: close}"></svg>
+
+lease-agreement-form.html:
+73:                    <svg th:unless="${v.formErrorStyle == 'error'}" th:replace="~{fragments/icon :: warning}"></svg>

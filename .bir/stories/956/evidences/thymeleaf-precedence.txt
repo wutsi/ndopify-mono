@@ -1,0 +1,6 @@
+public final class org.thymeleaf.standard.processor.StandardReplaceTagProcessor extends org.thymeleaf.standard.processor.AbstractStandardFragmentInsertionTagProcessor {
+  public static final int PRECEDENCE = 100;
+public final class org.thymeleaf.standard.processor.StandardIfTagProcessor extends org.thymeleaf.standard.processor.AbstractStandardConditionalVisibilityTagProcessor {
+  public static final int PRECEDENCE = 300;
+public final class org.thymeleaf.standard.processor.StandardUnlessTagProcessor extends org.thymeleaf.standard.processor.AbstractStandardConditionalVisibilityTagProcessor {
+  public static final int PRECEDENCE = 400;
