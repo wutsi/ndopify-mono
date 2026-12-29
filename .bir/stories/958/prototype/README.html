@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype — story #958 — closed listing mandate</title>
+<style>
+    body { margin: 2rem auto; max-width: 62rem; padding: 0 1rem; font: 1rem/1.55 system-ui, sans-serif; color: #111; background: #fff; }
+    h1 { font-size: 1.6rem; line-height: 1.2; }
+    h2 { margin-top: 2.25rem; font-size: 1.2rem; }
+    a { color: #0b57a4; }
+    code { font-size: 0.92em; }
+    table { width: 100%; border-collapse: collapse; margin: 0.75rem 0 1rem; }
+    th, td { padding: 0.45rem 0.6rem; border: 1px solid #d0d0d0; text-align: left; vertical-align: top; }
+    th { background: #f5f5f5; }
+    ul { padding-left: 1.25rem; }
+    li { margin: 0.2rem 0; }
+    details { margin-top: 0.75rem; }
+    .meta { color: #444; }
+</style>
+</head>
+<body>
+<h1>Closed listing mandate — no separate <em>Offres reçues</em> section</h1>
+<p class="meta">Story #958 — <code>npc: a closed listing mandate repeats its offers in Offres reçues</code> · Component: Partner Central · Baseline: <code>docs/prototype/partner-central/v2/</code></p>
+
+<h2>Summary</h2>
+<p>On a <code>CLOSED</code> listing mandate, Partner Central now reads received Offers only on their Buyers' cards in <em>Suivi des correspondances</em>, as on every other listing mandate status, and the received-offer page's default back link reaches that section instead of the removed heading.</p>
+<ul>
+    <li>The separate <em>Offres reçues</em> section (heading, list, empty sentence, unavailable copy and its template) is removed from <code>mandate.html</code>, along with <code>renderOffers</code> in <code>assets/js/partner-central.js</code> and the unused <code>.offer-row__answer</code> rule in <code>assets/css/offers.css</code>.</li>
+    <li><em>Suivi des correspondances</em> stays the one place received Offers are read: the main Offer line above the contact card and the read-only cards keep their existing content and have no Offer action.</li>
+    <li>A failed received-offers read on the closed listing keeps its <em>Offres indisponibles</em> warning on <em>Suivi des correspondances</em> and leaves the cards without Offer lines.</li>
+    <li>The received-offer page's default back link and <code>offer/show.html</code>'s listing-side default back target <code>#proposals-title</code>; the labels « ← Offres reçues » and « ← Mandat » are unchanged.</li>
+</ul>
+
+<h2>Pages in scope</h2>
+<table>
+    <thead>
+        <tr><th>Page</th><th>Status</th><th>What changed</th><th>States</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><a href="mandate.html?id=314">mandate.html</a></td>
+            <td>Changed</td>
+            <td>The <code>CLOSED</code> listing mandate no longer renders the <em>Offres reçues</em> section; its read-only cards in <em>Suivi des correspondances</em> carry each Match's newest Offer and the main Offer stays above the contact card. A failed offers read shows the <em>Offres indisponibles</em> warning and cards without Offer lines.</td>
+            <td>
+                <a href="mandate.html?id=314">Default, closed listing mandate</a> ·
+                <a href="mandate.html?id=314#proposal-4026-title">Refused Match card</a> ·
+                <a href="mandate.html?id=314&amp;proposals=none">No proposal (ended empty sentence)</a> ·
+                <a href="mandate.html?id=314&amp;state=closed-offer-unavailable">Failed offers read</a>
+            </td>
+        </tr>
+        <tr>
+            <td><a href="offer/received.html?id=8011">offer/received.html</a></td>
+            <td>Changed</td>
+            <td>The default back link (absent or invalid <code>back</code>) targets the listing mandate's <em>Suivi des correspondances</em> <code>#proposals-title</code>, closed listing included; the static fallback targets <code>#proposals-title</code>; the home origin and a card's own origin are unchanged.</td>
+            <td>
+                <a href="offer/received.html?id=8011">Default back, published listing</a> ·
+                <a href="offer/received.html?id=8007&amp;state=closed">Default back, closed listing</a> ·
+                <a href="offer/received.html?id=8011&amp;back=https%3A%2F%2Fevil.example%2Fx">Foreign back ignored</a> ·
+                <a href="offer/received.html?state=to-send&amp;back=index.html%23home-offers-title">Home origin</a> ·
+                <a href="offer/received.html?state=to-send&amp;back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposal-2131-title">Card origin</a> ·
+                <a href="offer/received.html?id=999">Unknown offer</a> ·
+                <a href="offer/received.html?id=8051&amp;mandate=203">Denied</a> ·
+                <a href="offer/received.html?id=8051&amp;state=to-send&amp;listing=unavailable&amp;back=mandate.html%3Fid%3D319%23proposals-title">Unavailable listing</a>
+            </td>
+        </tr>
+        <tr>
+            <td><a href="offer/show.html?id=8010">offer/show.html</a></td>
+            <td>Changed</td>
+            <td>The listing-side default back (no valid origin) targets <code>&amp;listing=published#proposals-title</code> instead of the removed <code>#offers-title</code>; the label « ← Mandat » and the search-side default are unchanged.</td>
+            <td>
+                <a href="offer/show.html?id=8010">Listing-side default back</a> ·
+                <a href="offer/show.html?id=8002">Search-side default back</a>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Flow</h2>
+<ol>
+    <li><a href="mandate.html?id=314">A <code>CLOSED</code> listing mandate</a> — the Agent reads the deal Offer above the contact card and the read-only cards in <em>Suivi des correspondances</em>.</li>
+    <li><a href="mandate.html?id=314#proposal-4026-title">The refused Match's card</a> — no Offer line, no action.</li>
+    <li><a href="mandate.html?id=314&amp;proposals=none">A closed listing mandate with no accepted or refused Match</a> — the ended empty sentence.</li>
+    <li><a href="mandate.html?id=314&amp;state=closed-offer-unavailable">The failed offers read</a> — the warning and cards without Offer lines.</li>
+    <li><a href="offer/received.html?id=8007&amp;state=closed">The deal Offer's page</a> — its default back link « ← Offres reçues » returns to the mandate's <code>#proposals-title</code>.</li>
+    <li><a href="offer/received.html?id=8011">A received Offer without an origin</a> — default back to the listing's mandate <code>#proposals-title</code>.</li>
+    <li><a href="offer/show.html?id=8010">A listing-side Offer page</a> — default « ← Mandat » to the listing mandate <code>#proposals-title</code>.</li>
+</ol>
+
+<h2>Design decisions</h2>
+<ul>
+    <li><strong>Reuse <code>?id=314&amp;proposals=none</code> for the closed mandate with no accepted or refused Match</strong> — it already shows the ended empty sentence without adding a new sample, section or copy.</li>
+    <li><strong>Drive the failed received-offers read from <code>?state=closed-offer-unavailable</code></strong> — the same <code>offersUnavailable</code> flag as <code>?offers=unavailable</code> shows the existing <em>Offres indisponibles</em> warning and clears the Offer lines; its <em>Recharger</em> link keeps that state so the sample stays reviewable (DEC-2: easier to undo, no new state).</li>
+    <li><strong>Keep the received-offer default label « ← Offres reçues » for every listing mandate</strong> — only its destination changes to <code>#proposals-title</code>, with no <code>listing=published</code> for the closed listing; the home and card origins keep their labels.</li>
+    <li><strong>Keep <code>offer/show.html</code>'s listing-side label « ← Mandat »</strong> — only the anchor changes to <code>#proposals-title</code>.</li>
+    <li><strong>Remove <code>.offer-row__answer</code></strong> — only the removed list template used it; the home's <code>.offer-row</code> children stay.</li>
+    <li><strong>No new component, variant, token or CSS</strong> — the delta reuses <code>.section</code>, <code>.section-empty</code>, <code>.alert</code>, <code>.match__offer</code>, <code>.match-fragment</code>, <code>.status-tag</code>, <code>.back-link</code> and the existing copy.</li>
+</ul>
+
+<h2>Unchanged pages</h2>
+<details>
+    <summary>Every other page of this prototype folder (38)</summary>
+    <ul>
+        <li><a href="agent-own.html">agent-own.html</a></li>
+        <li><a href="agent.html">agent.html</a></li>
+        <li><a href="find-property.html">find-property.html</a></li>
+        <li><a href="index.html">index.html</a></li>
+        <li><a href="kyc.html">kyc.html</a></li>
+        <li><a href="kyc/confirmation.html">kyc/confirmation.html</a></li>
+        <li><a href="kyc/index.html">kyc/index.html</a></li>
+        <li><a href="kyc/revue.html">kyc/revue.html</a></li>
+        <li><a href="listing.html">listing.html</a></li>
+        <li><a href="listing/bien.html">listing/bien.html</a></li>
+        <li><a href="listing/conditions.html">listing/conditions.html</a></li>
+        <li><a href="listing/emplacement.html">listing/emplacement.html</a></li>
+        <li><a href="listing/equipements.html">listing/equipements.html</a></li>
+        <li><a href="listing/photos.html">listing/photos.html</a></li>
+        <li><a href="listing/position.html">listing/position.html</a></li>
+        <li><a href="listing/remarques.html">listing/remarques.html</a></li>
+        <li><a href="login.html">login.html</a></li>
+        <li><a href="mandate/close.html">mandate/close.html</a></li>
+        <li><a href="mandate/co-brokerage.html">mandate/co-brokerage.html</a></li>
+        <li><a href="mandate/contract.html">mandate/contract.html</a></li>
+        <li><a href="mandate/customer-edit.html">mandate/customer-edit.html</a></li>
+        <li><a href="mandate/document-new.html">mandate/document-new.html</a></li>
+        <li><a href="mandate/document-preview.html">mandate/document-preview.html</a></li>
+        <li><a href="mandate/document.html">mandate/document.html</a></li>
+        <li><a href="mandate/edit.html">mandate/edit.html</a></li>
+        <li><a href="mandate/lease-agreement-form.html">mandate/lease-agreement-form.html</a></li>
+        <li><a href="mandate/lease-agreement.html">mandate/lease-agreement.html</a></li>
+        <li><a href="mandate/visit-fee.html">mandate/visit-fee.html</a></li>
+        <li><a href="mandate/visit.html">mandate/visit.html</a></li>
+        <li><a href="offer-property.html">offer-property.html</a></li>
+        <li><a href="offer/new.html">offer/new.html</a></li>
+        <li><a href="offline.html">offline.html</a></li>
+        <li><a href="performance.html">performance.html</a></li>
+        <li><a href="profile/edit.html">profile/edit.html</a></li>
+        <li><a href="profile/photo.html">profile/photo.html</a></li>
+        <li><a href="rejoindre.html">rejoindre.html</a></li>
+        <li><a href="telegram.html">telegram.html</a></li>
+        <li><a href="visit.html">visit.html</a></li>
+    </ul>
+</details>
+</body>
+</html>

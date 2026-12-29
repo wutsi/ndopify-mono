@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Contrat de bail — Ndopify Partner Central</title>
+    <meta name="description" content="Contrat de bail d'un mandat de mise en location sous offre : conditions, parties et signatures.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="../assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="../assets/css/partner-central.css">
+    <link rel="stylesheet" href="../assets/css/find-property.css">
+    <link rel="stylesheet" href="../assets/css/home.css">
+    <link rel="stylesheet" href="../assets/css/lease.css">
+    <script src="../assets/js/partner-central.js" defer></script>
+    <script src="../assets/js/lease.js" defer></script>
+</head>
+<!--
+    #934/#935: the Lease agreement page, folded from the approved PRD-008 prototype's draft, awaiting, one-signed,
+    signed and expired states (the cancelled state and cancellation belong to #936 and are not folded here).
+    ?state=awaiting / awaiting-one / signed / expired switch the panel; ?flash=sent / resent / saved / updated /
+    changed / error show the outcome flashes. *Modifier* sits in the page toolbar while the agreement is editable;
+    *Envoyer aux parties* and *Renvoyer aux parties* are plain forms on the page. No contract-text preview.
+-->
+<body data-page="lease-agreement" data-lease-agreement>
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="../assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu"
+                        data-user-menu-toggle>
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true" data-user-initials>NP</span>
+                </button>
+                <ul id="user-menu" class="user-menu__list" hidden data-user-menu-list>
+                    <li>
+                        <a class="user-menu__account" href="../agent.html">
+                            <span class="user-menu__account-photo" aria-hidden="true" data-user-initials>SN</span>
+                            <span class="user-menu__account-text">
+                                <span class="user-menu__account-name">Serge Ngono</span>
+                                <span class="user-menu__account-email" data-user-email>serge@gmail.com</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li><a class="user-menu__item" href="../profile/edit.html">Modifier mon profil</a></li>
+                    <li><a class="user-menu__item" href="../login.html" data-logout>Déconnexion</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column">
+            <div class="page-toolbar">
+                <p class="back-link">
+                    <a href="../mandate.html?id=203&amp;offers=under-offer&amp;lease=draft" data-back-link>← Mandat</a>
+                </p>
+                <a class="btn btn--secondary btn--compact" href="lease-agreement-form.html?state=edit"
+                   data-lease-edit>Modifier</a>
+            </div>
+
+            <div class="page-intro">
+                <div class="lease-page-head">
+                    <h1>Contrat de bail</h1>
+                    <span class="status-tag status-tag--info" data-lease-tag>Brouillon</span>
+                </div>
+                <p class="mandate__meta"><span class="nowrap">BAIL-2026-000001</span> · Offre&nbsp;n°&nbsp;<span
+                        class="nowrap">OFF-2026-008010</span></p>
+            </div>
+
+            <div class="alert alert--success lease-flash" role="status" tabindex="-1" data-lease-flash="sent" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <p>Contrat de bail envoyé au propriétaire et au locataire pour signature.</p>
+            </div>
+            <div class="alert alert--success lease-flash" role="status" tabindex="-1" data-lease-flash="resent" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <p>Contrat de bail renvoyé au propriétaire et au locataire pour signature.</p>
+            </div>
+            <div class="alert alert--success lease-flash" role="status" tabindex="-1" data-lease-flash="saved" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <p>Brouillon enregistré.</p>
+            </div>
+            <div class="alert alert--success lease-flash" role="status" tabindex="-1" data-lease-flash="updated" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <p>Modifications enregistrées.</p>
+            </div>
+
+            <div class="section-list">
+                <section class="section alert alert--warning" aria-labelledby="draft-panel-title"
+                         data-agreement-panel="draft">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="mandate-panel__title" id="draft-panel-title">Envoyer le contrat de bail aux parties</h2>
+                        <p>Le propriétaire et le locataire recevront chacun un lien de signature par e-mail. Le contrat
+                            de bail est figé dès la première signature.</p>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" href="lease-agreement-form.html?state=edit">Modifier</a>
+                            <a class="btn btn--primary" href="lease-agreement.html?state=awaiting&amp;flash=sent">Envoyer
+                                aux parties</a>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="section mandate-panel" aria-labelledby="awaiting-panel-title"
+                         data-agreement-panel="awaiting" hidden>
+                    <h2 class="mandate-panel__title" id="awaiting-panel-title">En attente de signature</h2>
+                    <p>Le propriétaire et le locataire ont chacun reçu un lien de signature par e-mail, valable
+                        jusqu'au 3 janvier 2027.</p>
+                    <div class="mandate-panel__actions">
+                        <a class="btn btn--outline" href="lease-agreement-form.html?state=edit-awaiting">Modifier</a>
+                        <a class="btn btn--secondary" href="lease-agreement.html?state=awaiting&amp;flash=resent">Renvoyer
+                            aux parties</a>
+                    </div>
+                </section>
+
+                <section class="section mandate-panel" aria-labelledby="awaiting-one-panel-title"
+                         data-agreement-panel="awaiting-one" hidden>
+                    <h2 class="mandate-panel__title" id="awaiting-one-panel-title">En attente de signature</h2>
+                    <p>Le locataire doit encore signer. Le contrat de bail ne peut plus être modifié.</p>
+                </section>
+
+                <section class="section mandate-panel" aria-labelledby="expired-panel-title"
+                         data-agreement-panel="expired" hidden>
+                    <h2 class="mandate-panel__title" id="expired-panel-title">Délai de signature dépassé</h2>
+                    <p>Le contrat de bail a expiré : les parties ne peuvent plus le signer.</p>
+                </section>
+
+                <section class="section" aria-labelledby="parties-title">
+                    <h2 id="parties-title">Les parties</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Propriétaire</dt>
+                            <dd class="review__value">
+                                <span class="lease-party"><span>Emmanuel Tchoua</span><span class="status-tag"
+                                        data-lease-owner-tag>Non envoyé</span></span>
+                                <span class="lease-contact field__hint">Tél&nbsp;: <a class="nowrap"
+                                        href="tel:+237677001122">+237&nbsp;6&nbsp;77&nbsp;00&nbsp;11&nbsp;22</a>
+                                    · Carte nationale d'identité — <span class="nowrap">FICTIF-000001</span></span>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Locataire</dt>
+                            <dd class="review__value">
+                                <span class="lease-party"><span>Ariane Tchouta</span><span class="status-tag"
+                                        data-lease-renter-tag>Non envoyé</span></span>
+                                <span class="lease-contact field__hint">Tél&nbsp;: <a class="nowrap"
+                                        href="tel:+237655002233">+237&nbsp;6&nbsp;55&nbsp;00&nbsp;22&nbsp;33</a>
+                                    · Passeport — <span class="nowrap">FICTIF-000002</span></span>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Agent</dt>
+                            <dd class="review__value">
+                                <span class="lease-party"><span>Serge Ngono</span><span class="field__hint">(ne signe pas)</span></span>
+                                <span class="lease-contact field__hint">Tél&nbsp;: <a class="nowrap"
+                                        href="tel:+237699887766">+237&nbsp;6&nbsp;99&nbsp;88&nbsp;77&nbsp;66</a>
+                                    · E-mail&nbsp;: serge@gmail.com</span>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="lease-terms-title">
+                    <h2 id="lease-terms-title">Conditions du bail</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Bien</dt>
+                            <dd class="review__value">Appartement · 3 chambres · 120&nbsp;m² · Non meublé</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Localisation</dt>
+                            <dd class="review__value">Bonapriso, Douala</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Équipements</dt>
+                            <dd class="review__value">Compteur d'eau, forage, compteur d'électricité dédié, groupe
+                                électrogène, route goudronnée, gardien, vidéosurveillance</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Loyer mensuel</dt>
+                            <dd class="review__value">295&nbsp;000&nbsp;FCFA / mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Avance sur loyer</dt>
+                            <dd class="review__value">2 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caution</dt>
+                            <dd class="review__value">3 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du bail</dt>
+                            <dd class="review__value">12 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Date de début du bail</dt>
+                            <dd class="review__value">1er&nbsp;janvier&nbsp;2027</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Usage autorisé</dt>
+                            <dd class="review__value">Habitation principale</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Restrictions</dt>
+                            <dd class="review__value">Aucun commerce ni activité professionnelle dans le bien.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Taxes et droits d'enregistrement</dt>
+                            <dd class="review__value">Locataire</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Entretien courant et petites réparations</dt>
+                            <dd class="review__value">Locataire</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Gros travaux de structure</dt>
+                            <dd class="review__value">Propriétaire</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Transformations</dt>
+                            <dd class="review__value">Locataire</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Énergies et charges</dt>
+                            <dd class="review__value">Locataire</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Conditions particulières</dt>
+                            <dd class="review__value review__multiline">Le locataire pourra installer un climatiseur
+                                dans le séjour, à ses frais.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Renouvellement automatique</dt>
+                            <dd class="review__value"><span class="status-tag" data-lease-renewal>Désactivé</span></dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="signed-title" data-lease-signed hidden>
+                    <h2 id="signed-title">Contrat signé</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Signé le</dt>
+                            <dd class="review__value">24 décembre 2026</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">31 décembre 2027</dd>
+                        </div>
+                    </dl>
+                    <p><a class="btn btn--primary" href="#" download>Télécharger le contrat signé</a></p>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
