@@ -3,9 +3,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { transform } from "esbuild";
 
 const CSS = ["partner-central", "join", "find-property", "offer-property", "home",
-             "listing", "visit", "profile", "agent", "performance", "telegram", "document", "offers", "ownership"];
+             "listing", "visit", "profile", "agent", "performance", "telegram", "document", "offers", "ownership",
+             "lease"];
 const JS = ["util", "direct-upload", "partner-central", "visit-schedule", "home", "join", "kyc",
-            "listing", "mandate", "mandate-document", "visit", "find-property", "offer-property"];
+            "listing", "mandate", "mandate-document", "visit", "find-property", "offer-property", "lease"];
 const out = process.argv[2] || "target/classes";
 
 const read = (p) => readFile(p, "utf8");

@@ -5,6 +5,7 @@ import com.wutsi.ndopify.customer.dto.Customer
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
+import com.wutsi.ndopify.npc.ui.common.PhoneNumbers
 import com.wutsi.ndopify.npc.ui.listing.ListingCards
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Tenant
@@ -22,8 +23,6 @@ import java.util.Date
  * not shown because the API doesn't expose it.
  */
 object VisitViews {
-    private val CAMEROON_PHONE = Regex("""^\+237(\d)(\d{2})(\d{2})(\d{2})(\d{2})$""")
-
     fun of(
         visit: Visit,
         customer: Customer?,
@@ -84,7 +83,7 @@ object VisitViews {
             null
         }
         val agentNumber = agent?.whatsappNumber?.trim()?.ifEmpty { null }
-        val agentPhone = agentNumber?.let { displayPhone(it) }
+        val agentPhone = agentNumber?.let { PhoneNumbers.display(it) }
         val noShowFrom = VisitRules.noShowFrom(visit)?.let { VisitSlots.dateTimeLabel(Date(it), tenant, formatter) }
         val listingUrl = "/listings/${visit.listingId}?match=${visit.matchId}"
         val listingCard = if (listing != null) {
@@ -101,7 +100,7 @@ object VisitViews {
             typeLabel = VisitRules.typeLabel(visit.type),
             customerName = name,
             customerFirstName = customerFirstName,
-            phone = phone?.let { displayPhone(it) },
+            phone = phone?.let { PhoneNumbers.display(it) },
             phoneDigits = phone?.filter { it.isDigit() },
             mandateId = visit.mandateId,
             listingId = visit.listingId,
@@ -252,8 +251,4 @@ object VisitViews {
 
     private fun date(at: Date, tenant: Tenant, formatter: TenantFormatter): String =
         VisitSlots.dateTimeLabel(at, tenant, formatter)
-
-    /** "+237699123456" → "+237 6 99 12 34 56" (Cameroon numbers; others are shown as they are). */
-    private fun displayPhone(e164: String): String =
-        CAMEROON_PHONE.matchEntire(e164)?.groupValues?.drop(1)?.joinToString(" ", prefix = "+237 ") ?: e164
 }

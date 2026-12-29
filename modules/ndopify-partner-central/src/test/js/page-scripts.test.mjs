@@ -181,7 +181,9 @@ const ALL_FIXTURES = [
     /* #860: the Espace agent home's requested visit card with its inline form. */
     "home-visit",
     /* #887: the confirmed visit page whose danger zone opens its cancel confirmation in place. */
-    "visit-confirm"
+    "visit-confirm",
+    /* #934: the Lease agreement form (create, edit, error) and the draft agreement page. */
+    "lease-agreement-form-create", "lease-agreement-form-edit", "lease-agreement-form-error", "lease-agreement"
 ];
 
 for (const name of ALL_FIXTURES) {
@@ -1287,6 +1289,56 @@ test("join-area: the switch off still takes the native path with a SlimSelect pr
     await eventually(() => calls.includes("CITY:0"), "the city list was not fetched");
     assert.ok(page.document.querySelector(`#cityId option[value="${YAOUNDE}"]`));
     assert.deepEqual(page.errors, []);
+});
+
+test("lease agreement form: an invalid proof number blocks submit and shows its error (#934)", async () => {
+    for (const name of ["lease-agreement-form-create", "lease-agreement-form-edit"]) {
+        const page = await load(name);
+        assert.deepEqual(page.errors, []);
+        page.window.HTMLFormElement.prototype.submit = () => assert.fail(`${name} must not be posted`);
+        const form = page.document.querySelector("form[data-lease-form]");
+        const input = form.querySelector("#ownerIdNumber");
+        input.value = "FICTIF 000001 !";
+
+        const submitted = form.dispatchEvent(new page.window.Event("submit", { bubbles: true, cancelable: true }));
+
+        assert.equal(submitted, false, `${name}: the browser must not post the form`);
+        const error = form.querySelector("#ownerIdNumber-error");
+        assert.equal(error.hidden, false, name);
+        assert.equal(
+            error.querySelector("[data-error-text]").textContent,
+            "Saisissez un numéro valide (lettres, chiffres et tirets).",
+            name
+        );
+        assert.equal(input.getAttribute("aria-invalid"), "true", name);
+        assert.equal(page.document.querySelector("[data-lease-busy]").hidden, true, name);
+        assert.equal(page.document.querySelector("[data-lease-form-view]").hidden, false, name);
+        assert.deepEqual(page.errors, []);
+    }
+});
+
+test("lease agreement form: a valid submit shows the busy panel (#934)", async () => {
+    for (const name of ["lease-agreement-form-create", "lease-agreement-form-edit"]) {
+        const page = await load(name);
+        assert.deepEqual(page.errors, []);
+        page.window.HTMLFormElement.prototype.submit = () => {};
+        const form = page.document.querySelector("form[data-lease-form]");
+
+        form.dispatchEvent(new page.window.Event("submit", { bubbles: true, cancelable: true }));
+
+        assert.equal(page.document.querySelector("[data-lease-busy]").hidden, false, name);
+        assert.equal(page.document.querySelector("[data-lease-form-view]").hidden, true, name);
+        assert.equal(form.getAttribute("data-submitting"), "true", name);
+        assert.deepEqual(page.errors, []);
+    }
+});
+
+test("lease agreement: the draft agreement page loads with no script error (#934)", async () => {
+    const page = await load("lease-agreement");
+
+    assert.deepEqual(page.errors, []);
+    assert.equal(page.document.body.getAttribute("data-page"), "lease-agreement");
+    assert.equal(page.document.querySelector("[data-lease-edit]").textContent.trim(), "Modifier");
 });
 
 test("find-area: the switch on keeps the combobox and fetches no city", async () => {

@@ -37,6 +37,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdAssignmentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdContractClient
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
+import com.wutsi.ndopify.npc.client.ndopify.NdLeaseAgreementClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
@@ -126,6 +127,7 @@ class MandateControllerTest {
     private val visitClient = mock<NdVisitClient>()
     private val documentClient = mock<NdMandateDocumentClient>()
     private val offerClient = mock<NdOfferClient>()
+    private val leaseClient = mock<NdLeaseAgreementClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
     private val clock = mock<Clock>()
@@ -160,6 +162,7 @@ class MandateControllerTest {
             visitClient,
             documentClient,
             offerClient,
+            leaseClient,
             locationClient,
             tenantContext,
             clock,
@@ -2620,5 +2623,98 @@ class MandateControllerTest {
 
         doReturn(CONTRACT.copy(autoRenewal = false)).whenever(contractClient).get("c-201")
         assertEquals(false, model(mvc.perform(get("/mandates/201?stop=1")).andReturn())["stopOpen"])
+    }
+
+    @Test
+    fun `AC1 - a rental listing mandate under offer reads its lease agreement once and sets leaseSection`() {
+        doReturn(
+            APPROVED.copy(
+                mandateType = MandateType.LISTING,
+                listingType = ListingType.RENTAL,
+                status = MandateStatus.UNDER_OFFER,
+            ),
+        ).whenever(mandateClient).get(201)
+        doReturn(LeaseAgreementViewsTest.EMPTY).whenever(leaseClient).getForMandate(201)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        val section = model(result)["leaseSection"] as LeaseSectionView
+        assertNull(section.id)
+        assertEquals("/mandates/201/lease-agreement/new", section.createUrl)
+        assertEquals("Emmanuel Tchoua", section.ownerName)
+        assertEquals("Ariane Tchouta", section.renterName)
+        verify(leaseClient).getForMandate(201)
+    }
+
+    @Test
+    fun `AC1 - the draft lease section points at the agreement page`() {
+        doReturn(
+            APPROVED.copy(
+                mandateType = MandateType.LISTING,
+                listingType = ListingType.RENTAL,
+                status = MandateStatus.UNDER_OFFER,
+            ),
+        ).whenever(mandateClient).get(201)
+        doReturn(LeaseAgreementViewsTest.DRAFT).whenever(leaseClient).getForMandate(201)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        val section = model(result)["leaseSection"] as LeaseSectionView
+        assertEquals("ctr-lease-3014", section.id)
+        assertEquals("/mandates/201/lease-agreement/ctr-lease-3014", section.openUrl)
+        assertEquals("BAIL-2026-000001", section.number)
+        assertEquals(LeaseAgreementViews.DRAFT_TAG, section.tag)
+        assertEquals(LeaseAgreementViews.UNSENT_TAG, section.ownerTag)
+        assertEquals(LeaseAgreementViews.UNSENT_TAG, section.renterTag)
+    }
+
+    @Test
+    fun `AC1 - no other mandate type or status reads the lease agreement`() {
+        val cases = listOf(
+            APPROVED.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE, status = MandateStatus.UNDER_OFFER),
+            APPROVED.copy(mandateType = MandateType.LISTING, listingType = ListingType.RENTAL, status = MandateStatus.APPROVED),
+            APPROVED.copy(
+                mandateType = MandateType.LISTING,
+                listingType = ListingType.RENTAL,
+                status = MandateStatus.CLOSED,
+                closedAt = date("2026-12-22T10:00:00Z"),
+            ),
+            APPROVED.copy(
+                mandateType = MandateType.LISTING,
+                listingType = ListingType.RENTAL,
+                status = MandateStatus.CANCELLED,
+                closedAt = date("2026-12-22T10:00:00Z"),
+            ),
+            APPROVED.copy(mandateType = MandateType.SEARCH, listingType = ListingType.RENTAL, status = MandateStatus.UNDER_OFFER),
+        )
+        for (mandate in cases) {
+            doReturn(mandate).whenever(mandateClient).get(201)
+
+            val result = mvc.perform(get("/mandates/201")).andReturn()
+
+            assertEquals("mandate", result.modelAndView?.viewName, mandate.toString())
+            assertNull(model(result)["leaseSection"], mandate.toString())
+        }
+        verify(leaseClient, never()).getForMandate(anyLong())
+    }
+
+    @Test
+    fun `AC1 - a failed lease agreement read leaves its section out and the page otherwise intact`() {
+        doReturn(
+            APPROVED.copy(
+                mandateType = MandateType.LISTING,
+                listingType = ListingType.RENTAL,
+                status = MandateStatus.UNDER_OFFER,
+            ),
+        ).whenever(mandateClient).get(201)
+        doThrow(ResourceAccessException("down")).whenever(leaseClient).getForMandate(201)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertEquals("mandate", result.modelAndView?.viewName)
+        assertNull(model(result)["leaseSection"])
+        assertNotNull(model(result)["mandate"])
+        assertEquals(201L, mandate(result).id)
+        verify(documentClient).search(201)
     }
 }

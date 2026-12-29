@@ -38,6 +38,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdAssignmentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdContractClient
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
+import com.wutsi.ndopify.npc.client.ndopify.NdLeaseAgreementClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
@@ -100,6 +101,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.HttpServerErrorException
 import org.springframework.web.client.ResourceAccessException
 import org.springframework.web.client.RestClientException
 import org.thymeleaf.spring6.SpringTemplateEngine
@@ -129,6 +131,7 @@ class MandateTemplateTest {
     private val visitClient = mock<NdVisitClient>()
     private val documentClient = mock<NdMandateDocumentClient>()
     private val offerClient = mock<NdOfferClient>()
+    private val leaseClient = mock<NdLeaseAgreementClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
     private val clock = mock<Clock>()
@@ -176,6 +179,7 @@ class MandateTemplateTest {
                     visitClient,
                     documentClient,
                     offerClient,
+                    leaseClient,
                     locationClient,
                     tenantContext,
                     clock,
@@ -4992,5 +4996,109 @@ class MandateTemplateTest {
 
         doReturn(CONTRACT.copy(autoRenewal = true, renewalEnded = true)).whenever(contractClient).get("c-201")
         assertNull(render(APPROVED.copy(status = MandateStatus.CLOSED), "/mandates/201").selectFirst("[data-renewal-stop]"))
+    }
+
+    // #934: the Contrat de bail section
+
+    private fun rentalUnderOffer() =
+        APPROVED.copy(mandateType = MandateType.LISTING, listingType = ListingType.RENTAL, status = MandateStatus.UNDER_OFFER)
+
+    @Test
+    fun `AC1 - the empty Contrat de bail section offers the creation action`() {
+        doReturn(LeaseAgreementViewsTest.EMPTY).whenever(leaseClient).getForMandate(201)
+
+        val page = render(rentalUnderOffer())
+        val section = page.selectFirst("[data-lease-section]")!!
+
+        assertEquals("Contrat de bail", section.selectFirst("h2")?.text())
+        assertEquals("Contrat de bail", section.selectFirst("#lease-title")?.text())
+        val empty = section.selectFirst("[data-lease-empty]")!!
+        assertTrue(empty.hasClass("section-empty"))
+        val copy = plain(empty)!!
+        assertTrue(copy.contains("Aucun contrat de bail."), copy)
+        assertTrue(copy.contains("Créez le contrat de bail pour le faire signer au propriétaire et au locataire."), copy)
+        val create = section.selectFirst("[data-lease-create]")!!
+        assertEquals("/mandates/201/lease-agreement/new", create.attr("href"))
+        assertEquals("Créer le contrat de bail", create.text())
+        assertEquals("btn btn--secondary btn--compact", create.className())
+        assertNull(section.selectFirst("[data-lease-open]"))
+        assertNull(section.selectFirst("[data-lease-tag]"))
+        assertNull(section.selectFirst("[data-lease-details]"))
+        verify(leaseClient).getForMandate(201)
+    }
+
+    @Test
+    fun `AC1 - the draft Contrat de bail section shows its number, Brouillon and both unsent parties`() {
+        doReturn(LeaseAgreementViewsTest.DRAFT).whenever(leaseClient).getForMandate(201)
+
+        val page = render(rentalUnderOffer())
+        val section = page.selectFirst("[data-lease-section]")!!
+
+        val tag = section.selectFirst("[data-lease-tag]")!!
+        assertEquals("Brouillon", tag.text())
+        assertTrue(tag.hasClass("status-tag--info"))
+        assertEquals(
+            listOf("Contrat", "Propriétaire", "Locataire"),
+            section.select(".review__term").map { it.text() },
+        )
+        val values = section.select(".review__value").map { plain(it)!! }
+        assertEquals("BAIL-2026-000001", values[0])
+        assertTrue(values[1].contains("Emmanuel Tchoua"), values[1])
+        assertTrue(values[1].contains("Non envoyé"), values[1])
+        assertTrue(values[2].contains("Ariane Tchouta"), values[2])
+        assertTrue(values[2].contains("Non envoyé"), values[2])
+        assertFalse(section.text().contains("Contrat de bail n°"))
+        val open = section.selectFirst("[data-lease-open]")!!
+        assertEquals("/mandates/201/lease-agreement/ctr-lease-3014", open.attr("href"))
+        assertEquals("Ouvrir le contrat de bail", open.text())
+        assertEquals("btn btn--secondary btn--compact", open.className())
+        assertNull(section.selectFirst("[data-lease-create]"))
+        assertNull(section.selectFirst("[data-lease-empty]"))
+    }
+
+    @Test
+    fun `AC1 - the section sits after the progress and before Suivi des correspondances`() {
+        publishedListing()
+        doReturn(LeaseAgreementViewsTest.EMPTY).whenever(leaseClient).getForMandate(201)
+
+        val page = render(rentalUnderOffer())
+        val progress = page.selectFirst(".mandate-progress")!!
+        val lease = page.selectFirst("[data-lease-section]")!!
+        val proposals = page.selectFirst("[data-listing-proposals]")!!
+
+        assertTrue(progress.elementSiblingIndex() < lease.elementSiblingIndex())
+        assertTrue(lease.elementSiblingIndex() < proposals.elementSiblingIndex())
+    }
+
+    @Test
+    fun `AC1 - no Contrat de bail section on a sale, a search or another status`() {
+        val rental = APPROVED.copy(mandateType = MandateType.LISTING, listingType = ListingType.RENTAL)
+        val cases = listOf(
+            rental.copy(listingType = ListingType.SALE, status = MandateStatus.UNDER_OFFER),
+            rental.copy(status = MandateStatus.APPROVED),
+            rental.copy(status = MandateStatus.CLOSED, closedAt = date("2026-12-22T10:00:00Z")),
+            rental.copy(status = MandateStatus.CANCELLED, closedAt = date("2026-12-22T10:00:00Z")),
+            APPROVED.copy(mandateType = MandateType.SEARCH, listingType = ListingType.RENTAL, status = MandateStatus.UNDER_OFFER),
+        )
+        for (mandate in cases) {
+            val page = render(mandate)
+            assertNull(page.selectFirst("[data-lease-section]"), mandate.toString())
+        }
+        verify(leaseClient, never()).getForMandate(anyLong())
+    }
+
+    @Test
+    fun `AC1 - a failed lease agreement read leaves the section out and the rest of the page unchanged`() {
+        for (failure in listOf(ResourceAccessException("down"), HttpServerErrorException(HttpStatus.BAD_GATEWAY))) {
+            doThrow(failure).whenever(leaseClient).getForMandate(201)
+
+            val page = render(rentalUnderOffer())
+
+            assertNull(page.selectFirst("[data-lease-section]"))
+            assertNotNull(page.selectFirst("[data-mandate]"))
+            assertNotNull(page.selectFirst("#terms-title"))
+            assertNotNull(page.selectFirst("nav.user-menu"))
+            assertEquals("← Accueil", page.selectFirst(".page-toolbar .back-link a")?.text())
+        }
     }
 }
