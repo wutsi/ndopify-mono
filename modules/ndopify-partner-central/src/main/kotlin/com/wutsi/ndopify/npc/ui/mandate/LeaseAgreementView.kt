@@ -86,8 +86,9 @@ data class LeaseAgreementFormView(
 
 /**
  * The Lease agreement page: its status and party tags, its state panel (`draft`, `awaiting`, `awaiting-one`,
- * `signed`, `expired`), the parties, the lease terms, the automatic renewal, the signed section and the outcome
- * flash. [sendUrl] posts the send or resend; [editable] and [sendable] mark the states where an action is offered.
+ * `signed`, `expired`, `cancelled`), the parties, the lease terms, the automatic renewal, the signed section, the
+ * danger zone's state and the outcome flash. [sendUrl] posts the send or resend; [editable] and [sendable] mark the
+ * states where an action is offered; [cancellable] shows the danger zone and [cancelOpen] opens its confirmation.
  */
 data class LeaseAgreementView(
     val mandateId: Long,
@@ -112,5 +113,7 @@ data class LeaseAgreementView(
     val signedAt: String?,
     val validUntil: String?,
     val signedCopyUrl: String?,
+    val cancellable: Boolean,
+    val cancelOpen: Boolean,
     val flash: LeaseFlashView?,
 )

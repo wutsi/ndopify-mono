@@ -72,6 +72,9 @@ class SandboxVisitsAndOffers(
         const val LEASE_SIGNED_OFFER = 9007L
         const val LEASE_EXPIRED_OFFER = 9008L
 
+        /** The accepted rental Offer of the cancelled Lease agreement's mandate (3025). */
+        const val LEASE_CANCELLED_OFFER = 9009L
+
         /** The sent offer's e-signature link id: UUID-shaped, as the server makes one at sending. */
         const val SENT_OFFER_LINK = "00000000-0000-4000-8000-000000009002"
 
@@ -121,6 +124,7 @@ class SandboxVisitsAndOffers(
         private const val LEASE_ONE_SIGNED_OFFER_SEQUENCE = 6
         private const val LEASE_SIGNED_OFFER_SEQUENCE = 7
         private const val LEASE_EXPIRED_OFFER_SEQUENCE = 8
+        private const val LEASE_CANCELLED_OFFER_SEQUENCE = 9
 
         /** The offers a listing's agent received (OfferStatuses.RECEIVED on the server). */
         private val RECEIVED = setOf(
@@ -227,6 +231,14 @@ class SandboxVisitsAndOffers(
             listingId = SandboxListings.LEASE_EXPIRED_LISTING,
             createdDaysAgo = 5,
             acceptedDaysAgo = 3,
+        ),
+        acceptedLeaseOffer(
+            id = LEASE_CANCELLED_OFFER,
+            sequence = LEASE_CANCELLED_OFFER_SEQUENCE,
+            searchMandateId = SandboxMandates.LEASE_CANCELLED_SEARCH,
+            listingId = SandboxListings.LEASE_CANCELLED_LISTING,
+            createdDaysAgo = 3,
+            acceptedDaysAgo = 1,
         ),
     )
 

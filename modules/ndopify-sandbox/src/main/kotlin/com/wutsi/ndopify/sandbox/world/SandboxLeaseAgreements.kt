@@ -12,10 +12,11 @@ import org.springframework.stereotype.Component
 /**
  * The Lease agreement fixtures of the busy agent's book: the accepted Offer [SandboxMandates.LEASE_EMPTY_MANDATE] has
  * no Lease agreement yet, [SandboxMandates.LEASE_DRAFT_MANDATE]'s accepted Offer has the draft
- * [SandboxMandates.LEASE_CONTRACT], and the four [SandboxMandates.LEASE_SIGNING_MANDATES] hold the awaiting,
- * one-signed, signed and expired agreements ([SandboxMandates.LEASE_AWAITING_CONTRACT] to
- * [SandboxMandates.LEASE_EXPIRED_CONTRACT]). Holds the source facts builder and the lookups by mandate and by lease
- * Contract; no write changes the world.
+ * [SandboxMandates.LEASE_CONTRACT], the four [SandboxMandates.LEASE_SIGNING_MANDATES] hold the awaiting, one-signed,
+ * signed and expired agreements ([SandboxMandates.LEASE_AWAITING_CONTRACT] to
+ * [SandboxMandates.LEASE_EXPIRED_CONTRACT]), and [SandboxMandates.LEASE_CANCELLED_MANDATE] holds the cancelled one
+ * ([SandboxMandates.LEASE_CANCELLED_CONTRACT]). Holds the source facts builder and the lookups by mandate and by
+ * lease Contract; no write changes the world.
  */
 @Component
 class SandboxLeaseAgreements(
@@ -31,12 +32,14 @@ class SandboxLeaseAgreements(
         const val LEASE_ONE_SIGNED_CONTRACT = SandboxMandates.LEASE_ONE_SIGNED_CONTRACT
         const val LEASE_SIGNED_CONTRACT = SandboxMandates.LEASE_SIGNED_CONTRACT
         const val LEASE_EXPIRED_CONTRACT = SandboxMandates.LEASE_EXPIRED_CONTRACT
+        const val LEASE_CANCELLED_CONTRACT = SandboxMandates.LEASE_CANCELLED_CONTRACT
         val LEASE_CONTRACT_IDS = setOf(
             SandboxMandates.LEASE_CONTRACT,
             SandboxMandates.LEASE_AWAITING_CONTRACT,
             SandboxMandates.LEASE_ONE_SIGNED_CONTRACT,
             SandboxMandates.LEASE_SIGNED_CONTRACT,
             SandboxMandates.LEASE_EXPIRED_CONTRACT,
+            SandboxMandates.LEASE_CANCELLED_CONTRACT,
         )
 
         /** The static contract files served under `/sandbox/contracts/` (new lease texts and the signed copy). */

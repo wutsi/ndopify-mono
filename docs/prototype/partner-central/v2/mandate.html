@@ -433,11 +433,13 @@
                 </section>
 
                 <!--
-                    #934: the rental listing mandate Under offer's *Contrat de bail* section (the approved PRD-008
-                    prototype's empty and draft states only). ?lease=empty shows "Aucun contrat de bail." and
-                    *Créer le contrat de bail*; ?lease=draft shows *Brouillon*, the BAIL number alone, the Owner and
-                    Renter tagged *Non envoyé* and *Ouvrir le contrat de bail*. Absent on a search, a sale listing or
-                    another status; sending and the later states belong to #935/#936.
+                    #934/#935/#936: the rental listing mandate Under offer's *Contrat de bail* section (the approved
+                    PRD-008 prototype's empty, draft, awaiting, one-signed, signed, cancelled and expired states).
+                    ?lease=empty shows "Aucun contrat de bail." and *Créer le contrat de bail*; the other states show
+                    their tag, the BAIL number alone, the Owner and Renter tagged by their signature state and
+                    *Ouvrir le contrat de bail*; a cancelled or expired agreement also offers *Créer le contrat de
+                    bail* (a cancelled one reads ?lease=cancelled). Absent on a search, a sale listing or another
+                    status; no cancellation action here (the danger zone lives on the agreement page).
                 -->
                 <section class="section" aria-labelledby="lease-title" data-lease-section hidden>
                     <div class="section-head lease-head">

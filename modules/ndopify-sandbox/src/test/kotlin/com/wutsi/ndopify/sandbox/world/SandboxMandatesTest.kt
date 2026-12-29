@@ -505,6 +505,56 @@ class SandboxMandatesTest {
     }
 
     @Test
+    fun `AC7 - the cancelled Lease agreement fixture is synthetic and reads CANCELLED`() {
+        val year = world.startedAt.atZone(java.time.ZoneId.of("Africa/Douala")).year
+        val mandate = mandates.mandates.single { it.id == SandboxMandates.LEASE_CANCELLED_MANDATE }
+        assertEquals(MandateStatus.UNDER_OFFER, mandate.status)
+        assertEquals(MandateType.LISTING, mandate.mandateType)
+        assertEquals(ListingType.RENTAL, mandate.listingType)
+        assertEquals(Personas.BUSY_AGENT_ID, mandate.agentId)
+        assertEquals(SandboxMandates.LANDLORD_CUSTOMER, mandate.customerId)
+        assertEquals(SandboxMandates.LEASE_CANCELLED_MANDATE_CONTRACT, mandate.contractId)
+        val mandateContract = mandates.contracts.single { it.id == SandboxMandates.LEASE_CANCELLED_MANDATE_CONTRACT }
+        assertEquals(ContractStatus.SIGNED, mandateContract.status)
+        assertNotNull(mandateContract.signedAt)
+        assertEquals(
+            AssignmentStatus.ACCEPTED,
+            mandates.assignments.single { it.id == SandboxMandates.LEASE_CANCELLED_ASSIGNMENT }.status,
+        )
+        val search = mandates.mandates.single { it.id == SandboxMandates.LEASE_CANCELLED_SEARCH }
+        assertEquals(MandateStatus.UNDER_OFFER, search.status)
+        assertEquals(SandboxMandates.TENANT_CUSTOMER, search.customerId)
+        assertEquals(SandboxListings.OTHER_AGENT_ID, search.agentId)
+        assertEquals(SandboxMandates.LEASE_RENT, search.price.amount)
+
+        val contract = mandates.contracts.single { it.id == SandboxMandates.LEASE_CANCELLED_CONTRACT }
+        assertEquals(ContractType.LEASE_AGREEMENT, contract.type)
+        assertEquals(ContractStatus.CANCELLED, contract.status)
+        assertEquals("BAIL-$year-000006", contract.number)
+        assertEquals(SandboxMandates.LEASE_CANCELLED_MANDATE, contract.mandateId)
+        assertEquals(SandboxVisitsAndOffers.LEASE_CANCELLED_OFFER, contract.offerId)
+        assertEquals(12, contract.durationMonths)
+        assertFalse(contract.autoRenewal)
+        assertNull(contract.contentUrl)
+        val parties = contract.parties.associateBy { it.role }
+        assertEquals(setOf(ContractPartyRole.OWNER, ContractPartyRole.RENTER, ContractPartyRole.AGENT), parties.keys)
+        assertEquals("ctr-lease-3025-owner", parties.getValue(ContractPartyRole.OWNER).id)
+        assertEquals("ctr-lease-3025-renter", parties.getValue(ContractPartyRole.RENTER).id)
+        assertEquals("ctr-lease-3025-agent", parties.getValue(ContractPartyRole.AGENT).id)
+        assertTrue(parties.getValue(ContractPartyRole.OWNER).signatureRequired)
+        assertFalse(parties.getValue(ContractPartyRole.OWNER).signed)
+        assertTrue(parties.getValue(ContractPartyRole.RENTER).signatureRequired)
+        assertFalse(parties.getValue(ContractPartyRole.RENTER).signed)
+        assertFalse(parties.getValue(ContractPartyRole.AGENT).signatureRequired)
+        val agreement = contract.leaseAgreement!!
+        assertEquals("FICTIF-000201", agreement.ownerIdNumber)
+        assertEquals("FICTIF-000202", agreement.renterIdNumber)
+        assertEquals("Habitation principale", agreement.permittedUse)
+        assertTrue(agreement.restrictions!!.contains("activité professionnelle"))
+        assertEquals(LeaseChargeBearer.RENTER, agreement.taxesBearer)
+    }
+
+    @Test
     fun `AC9 - the lease contract texts and signed copy are synthetic and hashed from their bytes`() {
         val files = mapOf(
             "ctr-lease-3017" to "ctr-lease-3017.html",

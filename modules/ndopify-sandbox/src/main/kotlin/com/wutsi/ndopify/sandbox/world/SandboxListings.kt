@@ -93,6 +93,9 @@ class SandboxListings(private val world: SandboxWorld, private val mandates: San
         const val LEASE_SIGNED_LISTING = 5119L
         const val LEASE_EXPIRED_LISTING = 5120L
 
+        /** The published rental listing of the cancelled Lease agreement's mandate. */
+        const val LEASE_CANCELLED_LISTING = 5121L
+
         const val PUBLISHED_SALE_LISTING = 5107L
         const val UNDER_OFFER_LISTING = 5108L
         const val SOLD_LISTING = 5109L
@@ -390,6 +393,20 @@ class SandboxListings(private val world: SandboxWorld, private val mandates: San
             title = "Appartement meublé de 3 chambres avec terrasse à Bonanjo",
             description = "Appartement meublé de trois chambres avec terrasse, compteurs individuels, groupe électrogène et gardiennage.",
             publishedDaysAgo = 10,
+        ),
+        // #936: the cancelled Lease agreement's rental, before the visit listings that must stay last
+        published(
+            id = LEASE_CANCELLED_LISTING,
+            mandateId = SandboxMandates.LEASE_CANCELLED_MANDATE,
+            agentId = Personas.BUSY_AGENT_ID,
+            neighborhoodId = SandboxLocations.BONANJO,
+            quartier = "bonanjo",
+            rooms = 3,
+            price = SandboxMandates.LEASE_RENT,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Appartement meublé de 3 chambres avec balcon et parking à Bonanjo",
+            description = "Appartement meublé de trois chambres avec balcon et parking, compteurs individuels, groupe électrogène et gardiennage.",
+            publishedDaysAgo = 9,
         ),
         // Last: the photos rotate by position in this list, so an entry added earlier would change the others' photos.
         published(

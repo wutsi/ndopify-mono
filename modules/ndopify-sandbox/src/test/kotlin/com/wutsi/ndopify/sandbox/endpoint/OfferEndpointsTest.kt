@@ -70,8 +70,8 @@ class OfferEndpointsTest : SandboxTest() {
         val draft = get("/v1/offers?listing-mandate-id=3014&limit=100", token, SearchOfferResponse::class.java).body!!
         assertEquals(listOf(9004L), draft.offers.map { it.id })
         assertEquals(OfferStatus.OWNER_APPROVED, draft.offers.single().status)
-        // #935: the four lease states' mandates received their accepted Offer
-        listOf(3017L to 9005L, 3018L to 9006L, 3019L to 9007L, 3020L to 9008L).forEach { (mandateId, offerId) ->
+        // #935/#936: the four lease states' mandates and the cancelled one received their accepted Offer
+        listOf(3017L to 9005L, 3018L to 9006L, 3019L to 9007L, 3020L to 9008L, 3025L to 9009L).forEach { (mandateId, offerId) ->
             val response = get("/v1/offers?listing-mandate-id=$mandateId&limit=100", token, SearchOfferResponse::class.java).body!!
             assertEquals(listOf(offerId), response.offers.map { it.id }, "mandate $mandateId")
             assertEquals(OfferStatus.OWNER_APPROVED, response.offers.single().status)

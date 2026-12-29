@@ -292,6 +292,25 @@ class LeaseAgreementService(
         }
     }
 
+    /**
+     * Cancels an unsigned Lease agreement [leaseId]: a `DRAFT` or `PENDING_SIGNATURE` one, with none or one party
+     * signed, becomes `CANCELLED`; a `SIGNED`, `EXPIRED` or `CANCELLED` one is refused and nothing is written. Unlike
+     * `send` and `update`, it never calls [ContractService.ensureLeaseEditable]: an awaiting agreement with one party
+     * signed is still cancellable.
+     *
+     * Errors, in order: 404 [ErrorCode.LEASE_AGREEMENT_NOT_FOUND], 403 [ErrorCode.MANDATE_ACCESS_DENIED], 400
+     * [ErrorCode.MANDATE_NOT_LISTING], 409 [ErrorCode.LEASE_AGREEMENT_NOT_ALLOWED] (a sale listing mandate), 409
+     * [ErrorCode.MANDATE_NOT_UNDER_OFFER], 409 [ErrorCode.LEASE_AGREEMENT_NOT_ALLOWED] (no lease term), closed
+     * [ErrorCode.CONTRACT_CANCELLED] / [ErrorCode.CONTRACT_EXPIRED] / [ErrorCode.CONTRACT_ALREADY_SIGNED]. Locks the
+     * Contract, then the listing mandate; nothing is written on a refusal.
+     */
+    @Transactional
+    fun cancel(leaseId: String): ContractEntity {
+        val ctx = loadEligible(leaseId)
+        lockLease(targetOf(ctx))
+        return contractService.cancelLeaseAgreement(leaseId)
+    }
+
     // The listing Agent's Lease agreement on a listing mandate Under offer with a rental accepted Offer carrying a term
     private fun loadEligible(leaseId: String): EligibleLease {
         val (contract, lease) = findLease(leaseId)

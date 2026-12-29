@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.offer.server.service
 
+import com.wutsi.ndopify.contract.server.service.ContractService
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.Parameter
@@ -22,16 +23,18 @@ import java.util.Date
 
 /**
  * The deal's fall-through: A declares that an offer the owner accepted ended *Sans suite*. Both mandates of the deal
- * return to `APPROVED` and the listing takes offers again; the offer keeps `OWNER_APPROVED` and records the end in its
- * [OfferEntity.closedAt], its [OfferCloseReason.FALL_THROUGH] reason, the declared reason and the optional
- * *Précisions*. It is A's declaration, not the buyer's or the owner's answer: no signature row is added, and no event
- * is published.
+ * return to `APPROVED`, the accepted Offer's unsigned (`DRAFT`/`PENDING_SIGNATURE`) Lease agreements are cancelled and
+ * the listing takes offers again; the offer keeps `OWNER_APPROVED` and records the end in its [OfferEntity.closedAt],
+ * its [OfferCloseReason.FALL_THROUGH] reason, the declared reason and the optional *Précisions*. A `SIGNED`,
+ * `EXPIRED` or `CANCELLED` Lease agreement is untouched. It is A's declaration, not the buyer's or the owner's answer:
+ * no signature row is added, no e-mail is sent, and no event is published.
  */
 @Service
 class OfferFallThroughService(
     private val dao: OfferRepository,
     private val mandateService: MandateService,
     private val access: OfferAccessService,
+    private val contractService: ContractService,
     private val em: EntityManager,
     private val clock: Clock,
 ) {
@@ -50,11 +53,12 @@ class OfferFallThroughService(
      * ([OfferFallThroughReason.UNKNOWN]) and on `comment` (over [MAX_COMMENT]), then [MandateService.returnToApproved]'s
      * 404 [ErrorCode.MANDATE_NOT_FOUND] / 409 [ErrorCode.MANDATE_NOT_UNDER_OFFER].
      *
-     * Locks the offer first, then both mandate ids in ascending order (the order the close takes, so the two endings
-     * serialize instead of deadlocking), re-reading each mandate under its lock
-     * ([EntityManager.refresh]: the offer's eager associations loaded them before the lock, and Hibernate does not
-     * refresh an entity it already holds). One transaction: a mandate refusal writes neither the offer nor the other
-     * mandate.
+     * Locks the offer first, then each of its unsigned (`DRAFT`/`PENDING_SIGNATURE`) Lease agreements and cancels it,
+     * then both mandate ids in ascending order (the order the close takes, so the two endings serialize instead of
+     * deadlocking), re-reading each mandate under its lock ([EntityManager.refresh]: the offer's eager associations
+     * loaded them before the lock, and Hibernate does not refresh an entity it already holds). One transaction: a
+     * mandate refusal writes neither the offer, the other mandate nor the Lease agreement. A `SIGNED`, `EXPIRED` or
+     * `CANCELLED` Lease agreement is untouched.
      */
     @Transactional
     fun fallThrough(id: Long, request: FallThroughOfferRequest): OfferEntity {
@@ -73,6 +77,11 @@ class OfferFallThroughService(
         if ((request.comment?.length ?: 0) > MAX_COMMENT) {
             throw invalid("comment")
         }
+
+        // Before the mandates: the lock order is Offer -> Lease contract -> mandates, as the cancel route locks its
+        // contract then its mandate
+        contractService.findUnsignedLeaseAgreementIdsForOffer(offer.id!!)
+            .forEach { contractService.cancelLeaseAgreement(it) }
 
         val searchMandateId = offer.mandate.id
             ?: throw NotFoundException(Error(code = ErrorCode.MANDATE_NOT_FOUND))

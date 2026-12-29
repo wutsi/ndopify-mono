@@ -154,6 +154,19 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
         const val LEASE_SIGNED_CONTRACT = "ctr-lease-3019"
         const val LEASE_EXPIRED_CONTRACT = "ctr-lease-3020"
 
+        /** The rental listing mandate under offer that shows the cancelled Lease agreement state. */
+        const val LEASE_CANCELLED_MANDATE = 3025L
+
+        /** The Renter's search mandate of [LEASE_CANCELLED_MANDATE]'s accepted Offer (agent [SandboxListings.OTHER_AGENT_ID]). */
+        const val LEASE_CANCELLED_SEARCH = 3026L
+
+        const val LEASE_CANCELLED_ASSIGNMENT = 4025L
+
+        const val LEASE_CANCELLED_MANDATE_CONTRACT = "ctr-3025"
+
+        /** The cancelled Lease agreement Contract of [LEASE_CANCELLED_MANDATE]'s accepted Offer. */
+        const val LEASE_CANCELLED_CONTRACT = "ctr-lease-3025"
+
         /** The static contract files served under `/sandbox/contracts/` (the new lease agreements and the signed copy). */
         const val LEASE_AWAITING_CONTENT_FILE = "ctr-lease-3017.html"
         const val LEASE_ONE_SIGNED_CONTENT_FILE = "ctr-lease-3018.html"
@@ -644,6 +657,19 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
             approvedDaysAgo = 7,
             modifiedDaysAgo = 2,
         ),
+        leaseMandate(
+            id = LEASE_CANCELLED_MANDATE,
+            contractId = LEASE_CANCELLED_MANDATE_CONTRACT,
+            createdDaysAgo = 12,
+            approvedDaysAgo = 10,
+            modifiedDaysAgo = 1,
+        ),
+        leaseSearch(
+            id = LEASE_CANCELLED_SEARCH,
+            createdDaysAgo = 11,
+            approvedDaysAgo = 9,
+            modifiedDaysAgo = 1,
+        ),
     )
 
     val assignments: List<Assignment> = listOf(
@@ -674,6 +700,7 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
         accepted(LEASE_ONE_SIGNED_ASSIGNMENT, LEASE_ONE_SIGNED_MANDATE, offeredDaysAgo = 8),
         accepted(LEASE_SIGNED_ASSIGNMENT, LEASE_SIGNED_MANDATE, offeredDaysAgo = 7),
         accepted(LEASE_EXPIRED_ASSIGNMENT, LEASE_EXPIRED_MANDATE, offeredDaysAgo = 10),
+        accepted(LEASE_CANCELLED_ASSIGNMENT, LEASE_CANCELLED_MANDATE, offeredDaysAgo = 12),
     )
 
     /** The SHA-256 (lowercase hex) of [CONTRACT_CONTENT_PATH]'s bytes, as the e-signature portal hashes what it shows. */
@@ -826,6 +853,14 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
             commissionRate = LETTING_COMMISSION_RATE,
             signedDaysAgo = 8,
         ),
+        contract(
+            id = LEASE_CANCELLED_MANDATE_CONTRACT,
+            sequence = LEASE_CANCELLED_MANDATE,
+            type = ContractType.LISTING,
+            customerId = LANDLORD_CUSTOMER,
+            commissionRate = LETTING_COMMISSION_RATE,
+            signedDaysAgo = 10,
+        ),
         signingLeaseContract(
             id = LEASE_AWAITING_CONTRACT,
             sequence = 2,
@@ -887,6 +922,7 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
             ownerIdNumber = "FICTIF-000107",
             renterIdNumber = "FICTIF-000108",
         ),
+        cancelledLeaseContract(),
     )
 
     private val ownerships: Map<Long, OwnershipVerification> = listOf(APPROVED_SALE, APPROVED_LETTING).associateWith {
@@ -1309,6 +1345,69 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
                 ownerIdNumber = ownerIdNumber,
                 renterIdType = ProofOfIdentityType.PASSPORT,
                 renterIdNumber = renterIdNumber,
+                permittedUse = "Habitation principale",
+                restrictions = "Aucun commerce ni activité professionnelle dans le bien.",
+                taxesBearer = LeaseChargeBearer.RENTER,
+                upkeepBearer = LeaseChargeBearer.RENTER,
+                structureBearer = LeaseChargeBearer.OWNER,
+                alterationsBearer = LeaseChargeBearer.RENTER,
+                utilitiesBearer = LeaseChargeBearer.RENTER,
+                specialConditions = "Entretien du jardin à la charge du locataire (démo).",
+            ),
+        )
+    }
+
+    /** The cancelled Lease agreement of [LEASE_CANCELLED_MANDATE]'s accepted Offer (9009): unsigned, no stored text. */
+    private fun cancelledLeaseContract(): Contract {
+        val year = world.startedAt.atZone(TIME_ZONE).year
+        val owner = customers.single { it.id == LANDLORD_CUSTOMER }.party
+        val renter = customers.single { it.id == TENANT_CUSTOMER }.party
+        val startDate = world.startedAt.atZone(TIME_ZONE).toLocalDate().plusDays(LEASE_START_DAYS)
+        return Contract(
+            id = LEASE_CANCELLED_CONTRACT,
+            number = "BAIL-%d-%06d".format(year, 6),
+            type = ContractType.LEASE_AGREEMENT,
+            status = ContractStatus.CANCELLED,
+            parties = listOf(
+                ContractParty(
+                    id = "$LEASE_CANCELLED_CONTRACT-owner",
+                    role = ContractPartyRole.OWNER,
+                    partyId = owner.id,
+                    legalName = "${owner.firstName} ${owner.lastName}",
+                    legalEmail = owner.email,
+                    signatureRequired = true,
+                    signed = false,
+                ),
+                ContractParty(
+                    id = "$LEASE_CANCELLED_CONTRACT-renter",
+                    role = ContractPartyRole.RENTER,
+                    partyId = renter.id,
+                    legalName = "${renter.firstName} ${renter.lastName}",
+                    legalEmail = renter.email,
+                    signatureRequired = true,
+                    signed = false,
+                ),
+                ContractParty(
+                    id = "$LEASE_CANCELLED_CONTRACT-agent",
+                    role = ContractPartyRole.AGENT,
+                    partyId = agentParty.id,
+                    legalName = "${agentParty.firstName} ${agentParty.lastName}",
+                    legalEmail = agentParty.email,
+                    signatureRequired = false,
+                    signed = false,
+                ),
+            ),
+            createdAt = world.daysAgo(1),
+            durationMonths = LETTING_LEASE_TERM,
+            autoRenewal = false,
+            mandateId = LEASE_CANCELLED_MANDATE,
+            offerId = SandboxVisitsAndOffers.LEASE_CANCELLED_OFFER,
+            leaseAgreement = LeaseAgreement(
+                leaseStartDate = startDate,
+                ownerIdType = ProofOfIdentityType.NATIONAL_ID,
+                ownerIdNumber = "FICTIF-000201",
+                renterIdType = ProofOfIdentityType.PASSPORT,
+                renterIdNumber = "FICTIF-000202",
                 permittedUse = "Habitation principale",
                 restrictions = "Aucun commerce ni activité professionnelle dans le bien.",
                 taxesBearer = LeaseChargeBearer.RENTER,

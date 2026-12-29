@@ -39,7 +39,10 @@ import org.springframework.web.bind.annotation.RestController
  *   field in the send order;
  * - the update answers the server's checks and changes nothing: a draft or an awaiting agreement with no signature is
  *   editable, a closed one its contract code, an awaiting one with a signature `409 LEASE_AGREEMENT_NOT_EDITABLE`, a
- *   stale version `409 CONTRACT_VERSION_CONFLICT`.
+ *   stale version `409 CONTRACT_VERSION_CONFLICT`;
+ * - the cancellation (`POST /v1/lease-agreements/{id}/cancel`) answers the server's checks and changes nothing: 200
+ *   for a draft or an awaiting agreement with none or one signature, `409 CONTRACT_ALREADY_SIGNED` /
+ *   `CONTRACT_EXPIRED` / `CONTRACT_CANCELLED` for a signed, expired or cancelled one.
  * An anonymous call is `401 AUTH_UNAUTHORIZED` through [com.wutsi.ndopify.sandbox.security.SandboxAuthenticationFilter].
  */
 @RestController
@@ -89,6 +92,18 @@ class LeaseAgreementEndpoints(
         val contract = leaseContractForAgent(id)
         ensureEditable(contract)
         ensureComplete(contract.leaseAgreement)
+    }
+
+    @PostMapping("/lease-agreements/{id}/cancel")
+    fun cancel(@PathVariable id: String) {
+        val contract = leaseContractForAgent(id)
+        when (contract.status) {
+            ContractStatus.DRAFT, ContractStatus.PENDING_SIGNATURE -> {}
+            ContractStatus.SIGNED -> throw ConflictException(ErrorCode.CONTRACT_ALREADY_SIGNED)
+            ContractStatus.EXPIRED -> throw ConflictException(ErrorCode.CONTRACT_EXPIRED)
+            ContractStatus.CANCELLED -> throw ConflictException(ErrorCode.CONTRACT_CANCELLED)
+            else -> throw ConflictException(ErrorCode.CONTRACT_ALREADY_SIGNED)
+        }
     }
 
     @PostMapping("/lease-agreements/{id}")
