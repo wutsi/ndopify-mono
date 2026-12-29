@@ -4,8 +4,9 @@
 
 **PRD:** PRD-008
 **Story:** [#956](https://github.com/wutsi/ndopify-mono/issues/956) (bug, `UI: yes`)
-**Base:** 731bb6085886d4762e25098880044f2a663e2e90
-**Builds on:** #936 ([its plan](../936/plan.md))
+**Base:** 436b8b2aa0ee7eadabfe64935fb59f5180ab436a
+**Builds on:** none
+**Stands on:** merged #936 (the cancelled panel, the danger zone and the `cancelled` success flash on the same page and its tests), whose merged markup, tests and copy this plan builds on; no open blocker remains.
 **Prototype (approved with PRD-008, reused unchanged; delta: none):** [`.bir/prd/008-lease-agreement/prototype/partner-central/mandate/lease-agreement.html`](../../prd/008-lease-agreement/prototype/partner-central/mandate/lease-agreement.html), [`.bir/prd/008-lease-agreement/prototype/partner-central/mandate/lease-agreement-form.html`](../../prd/008-lease-agreement/prototype/partner-central/mandate/lease-agreement-form.html)
 
 **Goal:** Every alert on the Lease agreement page and its form shows exactly one icon — the check for a success, the warning triangle for a warning, the cross for an error — as the approved prototype shows it.
@@ -40,7 +41,7 @@ Paths are relative to `modules/ndopify-partner-central/`.
 - **Any other `<svg>` that combines `th:replace` with a condition.** The investigation scanned every module's templates and found none; re-check the three web apps' templates with the grep of Step 5.
 - **The icon fragment's class.** The success icon stays `fragments/icon :: check('icon')`, so it keeps `class="icon"` like the other two.
 - **The form's two tones.** A stale edit keeps the warning triangle; a failed save keeps the cross; neither renders the other.
-- **#936 lands first on the page.** It adds the cancelled panel, the danger zone and a `cancelled` success flash, and leaves the flash block's three icons to this story; keep its markup untouched.
+- **#936's markup is landed and untouched.** It added the cancelled panel, the danger zone and the `cancelled` success flash, which shares the flash block; this story changes only the flash block's three `<svg>` lines and the form's two icon lines, leaving #936's markup alone.
 
 ---
 
@@ -87,6 +88,7 @@ The three tests, after `AC9 - each outcome flash renders with its text and tone`
             LeaseAgreementOutcomes.UPDATED to checkIcon,
             LeaseAgreementOutcomes.SENT to checkIcon,
             LeaseAgreementOutcomes.RESENT to checkIcon,
+            LeaseAgreementOutcomes.CANCELLED to checkIcon,
             LeaseAgreementOutcomes.CHANGED to warningIcon,
             LeaseAgreementOutcomes.ERROR to errorIcon,
         )) {
@@ -207,7 +209,7 @@ git commit -m "fix(npc): show each Lease agreement alert with one icon of its to
 - ac: AC2
   type: covered
   title: Every flash of the Lease agreement page shows only its tone's icon
-  note: LeaseAgreementTemplateTest renders the six outcome flashes (saved, updated, sent, resent, changed, error) through the controller and counts one icon matching each tone (check, warning triangle, cross); TEST changes nothing in the rendered template.
+  note: LeaseAgreementTemplateTest renders every outcome flash (saved, updated, sent, resent, cancelled, changed, error) through the controller and counts one icon matching each tone (check, warning triangle, cross); TEST changes nothing in the rendered template.
 - ac: AC3
   type: covered
   title: The Lease agreement form's error alert shows only its tone's icon
