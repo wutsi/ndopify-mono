@@ -150,7 +150,7 @@ Assumptions: closing always records the accepted offer on both mandates (#520); 
 
 ## 11. Handoff to design
 
-- **Story:** — (not yet sliced) · PRD-009
+- **Story:** #939 · PRD-009
 - **Module(s):** `ndopify-server`, `ndopify-dto`, `ndopify-mail`, `ndopify-partner-central`
 - **Prototype directory:** `prototype/` in this PRD's folder
 - **Plans:** `.bir/stories/<id>/plan.md`, one per story
