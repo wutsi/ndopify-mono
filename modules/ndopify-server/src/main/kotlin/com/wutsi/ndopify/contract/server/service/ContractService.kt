@@ -1,18 +1,23 @@
 package com.wutsi.ndopify.contract.server.service
 
+import com.wutsi.ndopify.contract.dto.Contract
 import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.ContractType
+import com.wutsi.ndopify.contract.dto.CreateContractParty
 import com.wutsi.ndopify.contract.dto.CreateContractRequest
+import com.wutsi.ndopify.contract.dto.LeaseAgreement
 import com.wutsi.ndopify.contract.dto.SearchContractRequest
 import com.wutsi.ndopify.contract.dto.SetContractRequest
 import com.wutsi.ndopify.contract.dto.SignContractRequest
 import com.wutsi.ndopify.contract.server.dao.ContractPartyRepository
 import com.wutsi.ndopify.contract.server.dao.ContractRenewalRepository
 import com.wutsi.ndopify.contract.server.dao.ContractRepository
+import com.wutsi.ndopify.contract.server.dao.LeaseAgreementRepository
 import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
 import com.wutsi.ndopify.contract.server.domain.ContractRenewalEntity
+import com.wutsi.ndopify.contract.server.domain.LeaseAgreementEntity
 import com.wutsi.ndopify.contract.server.event.ContractExpiredEvent
 import com.wutsi.ndopify.contract.server.event.ContractRenewalReminderEvent
 import com.wutsi.ndopify.contract.server.event.ContractRenewalStoppedEvent
@@ -24,6 +29,7 @@ import com.wutsi.ndopify.contract.server.mail.ContractRenewalMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignatureMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignedMailet
 import com.wutsi.ndopify.contract.server.mail.ContractStopMailet
+import com.wutsi.ndopify.contract.server.mapper.ContractMapper
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.Parameter
@@ -36,6 +42,8 @@ import com.wutsi.ndopify.platform.mail.EmailAttachment
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
+import jakarta.persistence.EntityManager
+import jakarta.persistence.LockModeType
 import jakarta.persistence.criteria.Predicate
 import jakarta.transaction.Transactional
 import org.apache.commons.validator.routines.InetAddressValidator
@@ -64,6 +72,10 @@ class ContractService(
     private val signatureMailet: ContractSignatureMailet,
     private val signedMailet: ContractSignedMailet,
     private val renewalDao: ContractRenewalRepository,
+    private val leaseDao: LeaseAgreementRepository,
+    private val leaseRules: LeaseAgreementRules,
+    private val mapper: ContractMapper,
+    private val em: EntityManager,
     private val mandateStatus: MandateStatusProvider,
     private val renewalMailet: ContractRenewalMailet,
     private val stopMailet: ContractStopMailet,
@@ -218,6 +230,133 @@ class ContractService(
         }
         return contract
     }
+
+    /**
+     * Creates a draft Lease agreement on the listing mandate [mandateId]'s accepted Offer [offerId]: a `LEASE_AGREEMENT`
+     * Contract (no commission rate, the accepted Offer's [durationMonths], the chosen [autoRenewal], the given
+     * [parties]) and its lease row with the normalized [agreement] in the same transaction. Returns the Contract.
+     */
+    @Transactional
+    fun createLeaseAgreement(
+        mandateId: Long,
+        offerId: Long,
+        durationMonths: Int,
+        autoRenewal: Boolean,
+        parties: List<CreateContractParty>,
+        agreement: LeaseAgreement,
+    ): ContractEntity {
+        val normalized = leaseRules.normalize(agreement)
+        val contract = create(
+            CreateContractRequest(
+                type = ContractType.LEASE_AGREEMENT,
+                parties = parties,
+                durationMonths = durationMonths,
+                autoRenewal = autoRenewal,
+            )
+        )
+        leaseDao.save(
+            LeaseAgreementEntity(
+                contractId = contract.id,
+                mandateId = mandateId,
+                offerId = offerId,
+                leaseStartDate = normalized.leaseStartDate,
+                ownerIdType = normalized.ownerIdType,
+                ownerIdNumber = normalized.ownerIdNumber,
+                renterIdType = normalized.renterIdType,
+                renterIdNumber = normalized.renterIdNumber,
+                permittedUse = normalized.permittedUse,
+                restrictions = normalized.restrictions,
+                taxesBearer = normalized.taxesBearer,
+                upkeepBearer = normalized.upkeepBearer,
+                structureBearer = normalized.structureBearer,
+                alterationsBearer = normalized.alterationsBearer,
+                utilitiesBearer = normalized.utilitiesBearer,
+                specialConditions = normalized.specialConditions,
+            )
+        )
+        return contract
+    }
+
+    /**
+     * Replaces the editable fields of a draft Lease agreement under its Contract lock.
+     *
+     * Errors, in order: 404 [ErrorCode.LEASE_AGREEMENT_NOT_FOUND] (unknown, or not a Lease agreement), 409
+     * [ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE] (not a draft), 409 [ErrorCode.CONTRACT_VERSION_CONFLICT] (a stale
+     * [version]), 400 [ErrorCode.HTTP_INVALID_PARAMETER] on each invalid field. Nothing is written on a refusal.
+     */
+    @Transactional
+    fun updateLeaseAgreement(
+        contractId: String,
+        version: Long,
+        agreement: LeaseAgreement,
+        autoRenewal: Boolean,
+    ): ContractEntity {
+        val contract = dao.findByIdForUpdate(contractId) ?: throw leaseNotFound()
+        if (contract.type != ContractType.LEASE_AGREEMENT) {
+            throw leaseNotFound()
+        }
+        if (contract.status != ContractStatus.DRAFT) {
+            throw ConflictException(error = Error(code = ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE))
+        }
+        if (version != (contract.version ?: 0)) {
+            throw ConflictException(error = Error(code = ErrorCode.CONTRACT_VERSION_CONFLICT))
+        }
+        val lease = leaseDao.findById(contractId).orElse(null) ?: throw leaseNotFound()
+        val normalized = leaseRules.normalize(agreement)
+        leaseDao.save(
+            lease.copy(
+                leaseStartDate = normalized.leaseStartDate,
+                ownerIdType = normalized.ownerIdType,
+                ownerIdNumber = normalized.ownerIdNumber,
+                renterIdType = normalized.renterIdType,
+                renterIdNumber = normalized.renterIdNumber,
+                permittedUse = normalized.permittedUse,
+                restrictions = normalized.restrictions,
+                taxesBearer = normalized.taxesBearer,
+                upkeepBearer = normalized.upkeepBearer,
+                structureBearer = normalized.structureBearer,
+                alterationsBearer = normalized.alterationsBearer,
+                utilitiesBearer = normalized.utilitiesBearer,
+                specialConditions = normalized.specialConditions,
+            )
+        )
+        // Any write bumps the version, even when only the lease row changed: a stale edit is refused, never overwrites
+        if (contract.autoRenewal == autoRenewal) {
+            em.lock(contract, LockModeType.PESSIMISTIC_FORCE_INCREMENT)
+            return contract
+        }
+        return dao.save(contract.copy(autoRenewal = autoRenewal))
+    }
+
+    fun findLeaseAgreement(contractId: String): LeaseAgreementEntity? = leaseDao.findByContractId(contractId)
+
+    /** The newest Lease agreement Contract of an accepted Offer, or null when the Offer has none. */
+    fun leaseAgreementForOffer(offerId: Long): ContractEntity? {
+        val lease = leaseDao.findByOfferIdNewestFirst(offerId).firstOrNull() ?: return null
+        return dao.findById(lease.contractId).orElse(null)
+    }
+
+    /** True when an accepted Offer has an active Lease agreement: a draft, awaiting signature or signed one. */
+    fun hasActiveLeaseAgreementForOffer(offerId: Long): Boolean =
+        leaseDao.findContractIdsByOfferIdAndStatusIn(
+            offerId,
+            listOf(ContractStatus.DRAFT, ContractStatus.PENDING_SIGNATURE, ContractStatus.SIGNED),
+        ).isNotEmpty()
+
+    /** The Contract read, with its parties, renewals and lease row when it is a Lease agreement. */
+    fun toContract(contract: ContractEntity, redactEvidence: Boolean = false): Contract {
+        return mapper.toContract(
+            contract,
+            findParties(contract),
+            redactEvidence = redactEvidence,
+            renewalHistory = findRenewals(contract),
+            renewalEnded = isRenewalEnded(contract),
+            leaseAgreement = contract.takeIf { entity -> entity.type == ContractType.LEASE_AGREEMENT }
+                ?.let { entity -> findLeaseAgreement(entity.id) },
+        )
+    }
+
+    private fun leaseNotFound() = NotFoundException(error = Error(code = ErrorCode.LEASE_AGREEMENT_NOT_FOUND))
 
     /**
      * Sets the URL of the contract's document, while it can still be signed: DRAFT or PENDING_SIGNATURE. Locked like a

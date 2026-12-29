@@ -116,13 +116,7 @@ class ContractEndpoints(
 
     private fun toResponse(contract: ContractEntity, caller: JwtPrincipal): GetContractResponse {
         return GetContractResponse(
-            contract = mapper.toContract(
-                contract,
-                service.findParties(contract),
-                redactEvidence = callerService.isReadOnly(caller),
-                renewalHistory = service.findRenewals(contract),
-                renewalEnded = service.isRenewalEnded(contract),
-            ),
+            contract = service.toContract(contract, redactEvidence = callerService.isReadOnly(caller)),
         )
     }
 }

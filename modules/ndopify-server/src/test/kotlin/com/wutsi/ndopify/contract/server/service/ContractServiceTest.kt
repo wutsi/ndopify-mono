@@ -30,6 +30,7 @@ import com.wutsi.ndopify.contract.server.mail.ContractRenewalMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignatureMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignedMailet
 import com.wutsi.ndopify.contract.server.mail.ContractStopMailet
+import com.wutsi.ndopify.contract.server.mapper.ContractMapper
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.ConflictException
@@ -83,6 +84,10 @@ class ContractServiceTest {
         signatureMailet = mock<ContractSignatureMailet>(),
         signedMailet = signedMailet,
         renewalDao = renewalDao,
+        leaseDao = mock(),
+        leaseRules = LeaseAgreementRules(),
+        mapper = ContractMapper(),
+        em = mock(),
         mandateStatus = mandateStatus,
         renewalMailet = renewalMailet,
         stopMailet = stopMailet,

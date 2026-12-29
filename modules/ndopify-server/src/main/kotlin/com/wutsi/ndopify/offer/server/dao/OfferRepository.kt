@@ -119,6 +119,19 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
     /** A listing's offers in [statuses], no page: the acceptance closes its other open offers. */
     fun findByListingIdAndStatusIn(listingId: Long, statuses: Collection<OfferStatus>): List<OfferEntity>
 
+    /**
+     * A listing mandate's current accepted Offer: approved by the Owner, with no `closedAt`, on one of its listings;
+     * newest first. A Lease agreement derives it from this query, never from the client.
+     */
+    @Query(
+        """
+        SELECT o FROM OfferEntity o
+        WHERE o.listing.mandate.id = :mandateId AND o.status = :status AND o.closedAt IS NULL
+        ORDER BY o.id DESC
+        """
+    )
+    fun findAcceptedByListingMandateId(mandateId: Long, status: OfferStatus, page: Pageable): List<OfferEntity>
+
     /** A mandate's offers in [statuses], no page: the acceptance closes the buyer's other open offers. */
     fun findByMandateIdAndStatusIn(mandateId: Long, statuses: Collection<OfferStatus>): List<OfferEntity>
 

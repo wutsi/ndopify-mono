@@ -23,6 +23,7 @@ GET /v1/identifications/{id}
 GET /v1/kyc/cases
 GET /v1/kyc/cases/images/{id}/url
 GET /v1/kyc/cases/{id}
+GET /v1/lease-agreements/{id}
 GET /v1/listings
 GET /v1/listings/co-brokerage
 GET /v1/listings/stats
@@ -40,6 +41,7 @@ GET /v1/mandates/{id}/co-brokerage
 GET /v1/mandates/{id}/documents
 GET /v1/mandates/{id}/documents/{documentId}
 GET /v1/mandates/{id}/documents/{documentId}/pages/{pageId}/preview
+GET /v1/mandates/{id}/lease-agreement
 GET /v1/mandates/{id}/ownership
 GET /v1/matches
 GET /v1/matches/{id}
@@ -80,6 +82,7 @@ POST /v1/kyc/cases/{id}/images/presign
 POST /v1/kyc/cases/{id}/images/upload
 POST /v1/kyc/cases/{id}/submit
 POST /v1/kyc/cases/{id}/verify
+POST /v1/lease-agreements/{id}
 POST /v1/listings
 POST /v1/listings/{id}
 POST /v1/listings/{id}/images/attach
@@ -104,6 +107,7 @@ POST /v1/mandates/{id}/documents/{documentId}/pages
 POST /v1/mandates/{id}/documents/{documentId}/pages/upload
 POST /v1/mandates/{id}/documents/{documentId}/pages/{pageId}
 POST /v1/mandates/{id}/documents/{documentId}/pages/{pageId}/upload
+POST /v1/mandates/{id}/lease-agreement
 POST /v1/mandates/{id}/ownership/override
 POST /v1/mandates/{id}/ownership/override/clear
 POST /v1/mandates/{id}/request-approval
