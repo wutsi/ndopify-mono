@@ -309,3 +309,8 @@ _Avoid_: area, zone, place, address
 **Operator key** · *Clé d'opérateur*:
 A read-only access key an Admin creates for the investigation CLI, limited to one Tenant.
 _Avoid_: API key, token, password
+
+**QA persona** · *Profil de test*:
+A fictitious account that plays one role, such as an Agent or a Contract party, so that a story can be verified without
+a real person's account. It has the rights of its role and nothing more.
+_Avoid_: test user, dummy account, demo user, bot
