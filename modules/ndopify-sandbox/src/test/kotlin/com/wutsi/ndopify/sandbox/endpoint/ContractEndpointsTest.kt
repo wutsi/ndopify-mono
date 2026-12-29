@@ -125,7 +125,7 @@ class ContractEndpointsTest : SandboxTest() {
 
         assertError(get("/v1/contracts?party-id=1003", token, String::class.java), 403, ErrorCode.CONTRACT_ACCESS_DENIED)
         assertEquals(
-            listOf("ctr-3005", "ctr-3011", "ctr-3010", "ctr-3003"),
+            listOf("ctr-lease-3014", "ctr-3005", "ctr-3011", "ctr-3010", "ctr-3003"),
             get("/v1/contracts?party-id=2003", token, SearchContractResponse::class.java).body!!.contracts.map { it.id },
         )
         assertEquals(

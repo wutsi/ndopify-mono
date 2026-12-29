@@ -185,6 +185,36 @@ class MandatePageReadsTest : SandboxTest() {
         (home + purchase + rental + offer).forEach { path -> assertAnswered(path, token) }
     }
 
+    @Test
+    fun `AC8 - every read of the two lease mandates' pages answers`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        // MandateController.render and the Lease agreement pages for the rental listings 3013 (empty) and 3014 (draft)
+        val reads = listOf(3013L to 5113L, 3014L to 5114L).flatMap { (mandateId, listingId) ->
+            val contractId = "ctr-$mandateId"
+            listOf(
+                "/v1/mandates/$mandateId", // NdMandateClient.get
+                "/v1/mandates/$mandateId/documents", // NdMandateDocumentClient.search
+                "/v1/mandates/$mandateId/ownership", // NdMandateClient.ownership
+                "/v1/offers?listing-mandate-id=$mandateId&limit=100", // NdOfferClient.searchByListingMandate
+                "/v1/listings?mandate-id=$mandateId&agent-id=1003&limit=1", // NdListingClient.findIdByMandate
+                "/v1/mandates/$mandateId/co-brokerage", // NdMandateClient.coBrokerage
+                "/v1/contracts/$contractId", // NdContractClient.get
+                "/v1/customers/2004", // NdCustomerClient.get
+                "/v1/assignments?mandate-id=$mandateId&status=ACCEPTED", // NdAssignmentClient.accepted
+                "/v1/mandates/$mandateId/lease-agreement", // NdLeaseAgreementClient.getForMandate
+                "/v1/listings/$listingId", // NdListingClient.get
+                "/v1/listings/$listingId/images", // NdListingClient.images
+                "/v1/listings/stats?listing-id=$listingId", // NdListingClient.stats
+                "/v1/mandates/stats?mandate-id=$mandateId", // NdMandateClient.stats
+                "/v1/locations?id=$DOUALA&id=$BONANJO", // NdLocationClient
+            )
+        }
+        (reads + listOf("/v1/lease-agreements/ctr-lease-3014")).forEach { path ->
+            assertAnswered(path, token)
+        }
+    }
+
     private fun assertAnswered(path: String, token: String) {
         val status = get(path, token, String::class.java).statusCode.value()
         assertTrue(status != 501 && status < 500, "$path answered $status")

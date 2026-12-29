@@ -72,7 +72,12 @@ class SandboxListingsTest {
         assertEquals(
             (
                 listOf(SandboxListings.LETTING_LISTING) + SandboxListings.OTHER_LISTINGS +
-                    listOf(SandboxListings.PUBLISHED_SALE_LISTING, SandboxListings.UNDER_OFFER_LISTING)
+                    listOf(
+                        SandboxListings.PUBLISHED_SALE_LISTING,
+                        SandboxListings.UNDER_OFFER_LISTING,
+                        SandboxListings.LEASE_EMPTY_LISTING,
+                        SandboxListings.LEASE_DRAFT_LISTING,
+                    )
             ).sorted(),
             published.map { it.id }.sorted(),
         )

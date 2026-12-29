@@ -50,8 +50,8 @@ import java.util.HexFormat
 @Component
 class SandboxVisitsAndOffers(
     private val world: SandboxWorld,
-    mandates: SandboxMandates,
-    listings: SandboxListings,
+    private val mandates: SandboxMandates,
+    private val listings: SandboxListings,
 ) {
     companion object {
         const val UPCOMING_VISIT = 8001L
@@ -61,6 +61,10 @@ class SandboxVisitsAndOffers(
         const val OWN_REQUESTED_VISIT = 8005L
         const val DRAFT_OFFER = 9001L
         const val SENT_OFFER = 9002L
+
+        /** The accepted rental Offers of the two lease mandates: 3013's and 3014's. */
+        const val LEASE_EMPTY_OFFER = 9003L
+        const val LEASE_DRAFT_OFFER = 9004L
 
         /** The sent offer's e-signature link id: UUID-shaped, as the server makes one at sending. */
         const val SENT_OFFER_LINK = "00000000-0000-4000-8000-000000009002"
@@ -105,6 +109,17 @@ class SandboxVisitsAndOffers(
         private const val NUMBER_FORMAT = "OFF-%d-%06d"
         private const val OFFER_SEQUENCE = 1
         private const val SENT_OFFER_SEQUENCE = 2
+        private const val LEASE_EMPTY_OFFER_SEQUENCE = 3
+        private const val LEASE_DRAFT_OFFER_SEQUENCE = 4
+
+        /** The offers a listing's agent received (OfferStatuses.RECEIVED on the server). */
+        private val RECEIVED = setOf(
+            OfferStatus.WITH_AGENT,
+            OfferStatus.WITH_OWNER,
+            OfferStatus.OWNER_APPROVED,
+            OfferStatus.OWNER_REFUSED,
+            OfferStatus.CLOSED_BY_ACCEPTANCE,
+        )
     }
 
     private val zone: ZoneId = ZoneId.of(SandboxTenant.tenant().timeZone)
@@ -152,7 +167,41 @@ class SandboxVisitsAndOffers(
         ),
     )
 
-    val offers: List<Offer> = listOf(draftOffer(), sentOffer(listings))
+    val offers: List<Offer> = listOf(
+        draftOffer(),
+        sentOffer(listings),
+        acceptedLeaseOffer(
+            id = LEASE_EMPTY_OFFER,
+            sequence = LEASE_EMPTY_OFFER_SEQUENCE,
+            searchMandateId = SandboxMandates.LEASE_EMPTY_SEARCH,
+            listingId = SandboxListings.LEASE_EMPTY_LISTING,
+            createdDaysAgo = 3,
+            acceptedDaysAgo = 2,
+        ),
+        acceptedLeaseOffer(
+            id = LEASE_DRAFT_OFFER,
+            sequence = LEASE_DRAFT_OFFER_SEQUENCE,
+            searchMandateId = SandboxMandates.LEASE_DRAFT_SEARCH,
+            listingId = SandboxListings.LEASE_DRAFT_LISTING,
+            createdDaysAgo = 2,
+            acceptedDaysAgo = 1,
+        ),
+    )
+
+    /**
+     * The offers a listing mandate received, newest first: the offers of its listing in [RECEIVED]. The two lease
+     * mandates get their accepted Offer; any other listing mandate has none.
+     */
+    fun searchByListingMandate(listingMandateId: Long): List<Offer> {
+        val listingIds = listings.listings.filter { it.mandateId == listingMandateId }.map { it.id }.toSet()
+        return offers.filter { it.listingId in listingIds && it.status in RECEIVED }.sortedByDescending { it.id }
+    }
+
+    /** The current accepted Offer of a listing mandate: the owner-approved one with no `closedAt`. */
+    fun currentAcceptedOffer(listingMandateId: Long): Offer? =
+        searchByListingMandate(listingMandateId)
+            .filter { it.status == OfferStatus.OWNER_APPROVED && it.closedAt == null }
+            .maxByOrNull { it.id }
 
     /** The e-signature link of each sent offer; a draft has none. */
     private val links: Map<String, Long> = mapOf(SENT_OFFER_LINK to SENT_OFFER)
@@ -301,6 +350,46 @@ class SandboxVisitsAndOffers(
 
     private fun hash(text: String): String =
         HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8)))
+
+    /** An accepted rental Offer of a listing of the busy agent, received from [SandboxListings.OTHER_AGENT_ID]'s buyer. */
+    private fun acceptedLeaseOffer(
+        id: Long,
+        sequence: Int,
+        searchMandateId: Long,
+        listingId: Long,
+        createdDaysAgo: Long,
+        acceptedDaysAgo: Long,
+    ): Offer {
+        val search = mandatesById.getValue(searchMandateId)
+        val listing = listings.listing(listingId)!!
+        val customer = mandates.customers.single { it.id == search.customerId }.party
+        val owner = mandates.customers.single { it.id == SandboxMandates.LANDLORD_CUSTOMER }.party
+        val year = world.startedAt.atZone(zone).year
+        val acceptedAt = world.daysAgo(acceptedDaysAgo)
+        return Offer(
+            id = id,
+            number = NUMBER_FORMAT.format(year, sequence),
+            mandateId = searchMandateId,
+            listingId = listingId,
+            status = OfferStatus.OWNER_APPROVED,
+            listingType = ListingType.RENTAL,
+            price = Money(listing.price, listing.currencyCode, listing.pricePeriodicityType),
+            advanceRent = 2,
+            securityDeposit = 3,
+            leaseTerm = LEASE_TERM,
+            comment = "Offre acceptée par le propriétaire (démo).",
+            customerName = "${customer.firstName} ${customer.lastName}",
+            sellerName = "${owner.firstName} ${owner.lastName}",
+            sellerAgentId = listing.agentId,
+            buyerAgentId = search.agentId!!,
+            sentAt = world.daysAgo(createdDaysAgo + 1),
+            forwardedAt = world.daysAgo(createdDaysAgo),
+            transmittedAt = world.daysAgo(createdDaysAgo),
+            createdAt = world.daysAgo(createdDaysAgo),
+            modifiedAt = acceptedAt,
+            version = 3,
+        )
+    }
 
     private fun draftOffer(): Offer {
         val year = world.startedAt.atZone(zone).year

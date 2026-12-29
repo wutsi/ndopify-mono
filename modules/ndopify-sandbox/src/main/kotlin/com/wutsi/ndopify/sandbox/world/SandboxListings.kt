@@ -83,6 +83,10 @@ class SandboxListings(private val world: SandboxWorld, private val mandates: San
             UNBOOKABLE_VISIT_LISTING,
         )
 
+        /** The two published rental listings of [SandboxMandates.LEASE_EMPTY_MANDATE] and [SandboxMandates.LEASE_DRAFT_MANDATE]. */
+        const val LEASE_EMPTY_LISTING = 5113L
+        const val LEASE_DRAFT_LISTING = 5114L
+
         const val PUBLISHED_SALE_LISTING = 5107L
         const val UNDER_OFFER_LISTING = 5108L
         const val SOLD_LISTING = 5109L
@@ -300,6 +304,33 @@ class SandboxListings(private val world: SandboxWorld, private val mandates: San
             description = "Appartement meublé avec terrasse, compteurs individuels, groupe électrogène et gardiennage.",
             publishedDaysAgo = 40,
             closedDaysAgo = SandboxMandates.RENTED_DAYS_AGO,
+        ),
+        // #934: the two lease mandates' published rentals, before the visit listings that must stay last
+        published(
+            id = LEASE_EMPTY_LISTING,
+            mandateId = SandboxMandates.LEASE_EMPTY_MANDATE,
+            agentId = Personas.BUSY_AGENT_ID,
+            neighborhoodId = SandboxLocations.BONANJO,
+            quartier = "bonanjo",
+            rooms = 3,
+            price = SandboxMandates.LEASE_RENT,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Appartement meublé de 3 chambres à Bonanjo",
+            description = "Appartement meublé de trois chambres avec séjour, compteurs individuels, groupe électrogène et gardiennage.",
+            publishedDaysAgo = 7,
+        ),
+        published(
+            id = LEASE_DRAFT_LISTING,
+            mandateId = SandboxMandates.LEASE_DRAFT_MANDATE,
+            agentId = Personas.BUSY_AGENT_ID,
+            neighborhoodId = SandboxLocations.BONANJO,
+            quartier = "bonanjo",
+            rooms = 3,
+            price = SandboxMandates.LEASE_RENT,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Appartement meublé de 3 chambres avec balcon à Bonanjo",
+            description = "Appartement meublé de trois chambres avec balcon, compteurs individuels, groupe électrogène et gardiennage.",
+            publishedDaysAgo = 6,
         ),
         // Last: the photos rotate by position in this list, so an entry added earlier would change the others' photos.
         published(

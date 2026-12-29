@@ -34,6 +34,8 @@ class SandboxPublicListingEndpointsTest : SandboxTest() {
                 5110L to "rented",
                 5111L to "rental",
                 5112L to "rental",
+                5113L to "under-offer",
+                5114L to "under-offer",
             ),
             states,
         )

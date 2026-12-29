@@ -254,6 +254,55 @@ class SandboxMandatesTest {
     }
 
     @Test
+    fun `AC8 - the two lease mandates are under offer with a draft Lease agreement on the second`() {
+        val empty = mandates.mandates.single { it.id == SandboxMandates.LEASE_EMPTY_MANDATE }
+        val draft = mandates.mandates.single { it.id == SandboxMandates.LEASE_DRAFT_MANDATE }
+        listOf(empty, draft).forEach { mandate ->
+            assertEquals(MandateStatus.UNDER_OFFER, mandate.status)
+            assertEquals(MandateType.LISTING, mandate.mandateType)
+            assertEquals(ListingType.RENTAL, mandate.listingType)
+            assertEquals(SandboxMandates.LANDLORD_CUSTOMER, mandate.customerId)
+            assertEquals(Personas.BUSY_AGENT_ID, mandate.agentId)
+            assertEquals(12, mandate.leaseTerm)
+            assertEquals(Money(SandboxMandates.LEASE_RENT, "XAF", PeriodicityType.MONTHLY), mandate.price)
+            assertTrue(mandate.createdAt.after(mandates.customers.single { it.id == SandboxMandates.LANDLORD_CUSTOMER }.createdAt))
+        }
+        assertEquals(SandboxMandates.LEASE_EMPTY_CONTRACT, empty.contractId)
+        assertEquals(SandboxMandates.LEASE_DRAFT_CONTRACT, draft.contractId)
+        listOf(SandboxMandates.LEASE_EMPTY_CONTRACT, SandboxMandates.LEASE_DRAFT_CONTRACT).forEach { id ->
+            val contract = mandates.contracts.single { it.id == id }
+            assertEquals(ContractType.LISTING, contract.type)
+            assertEquals(ContractStatus.SIGNED, contract.status)
+            assertNotNull(contract.signedAt)
+        }
+        val lease = mandates.contracts.single { it.id == SandboxMandates.LEASE_CONTRACT }
+        assertEquals(ContractType.LEASE_AGREEMENT, lease.type)
+        assertEquals(ContractStatus.DRAFT, lease.status)
+        assertTrue(Regex("^BAIL-\\d{4}-000001$").matches(lease.number), lease.number)
+        assertEquals(SandboxMandates.LEASE_DRAFT_MANDATE, lease.mandateId)
+        assertEquals(SandboxVisitsAndOffers.LEASE_DRAFT_OFFER, lease.offerId)
+        assertEquals(12, lease.durationMonths)
+        assertFalse(lease.autoRenewal)
+        assertNull(lease.commissionRate)
+        assertEquals(
+            setOf(ContractPartyRole.OWNER, ContractPartyRole.RENTER, ContractPartyRole.AGENT),
+            lease.parties.map { it.role }.toSet(),
+        )
+        assertTrue(lease.parties.single { it.role == ContractPartyRole.OWNER }.signatureRequired)
+        assertTrue(lease.parties.single { it.role == ContractPartyRole.RENTER }.signatureRequired)
+        assertFalse(lease.parties.single { it.role == ContractPartyRole.AGENT }.signatureRequired)
+        val agreement = lease.leaseAgreement!!
+        assertEquals(
+            world.startedAt.atZone(java.time.ZoneId.of("Africa/Douala")).toLocalDate().plusDays(SandboxMandates.LEASE_START_DAYS),
+            agreement.leaseStartDate,
+        )
+        assertEquals("FICTIF-000001", agreement.ownerIdNumber)
+        assertEquals("FICTIF-000002", agreement.renterIdNumber)
+        assertTrue(agreement.restrictions!!.contains("activité professionnelle"))
+        assertEquals(1003L, lease.parties.single { it.role == ContractPartyRole.AGENT }.partyId)
+    }
+
+    @Test
     fun `AC4 - the two new searches are signed and older than the busy agent's other mandates`() {
         val searches = mandates.mandates.filter { it.id in SandboxMandates.OWN_LISTING_SEARCHES }
         assertEquals(SandboxMandates.OWN_LISTING_SEARCHES, searches.map { it.id })
@@ -333,6 +382,7 @@ class SandboxMandatesTest {
         val contractStatuses = mapOf(
             MandateStatus.PENDING_APPROVAL to ContractStatus.PENDING_SIGNATURE,
             MandateStatus.APPROVED to ContractStatus.SIGNED,
+            MandateStatus.UNDER_OFFER to ContractStatus.SIGNED,
             MandateStatus.CANCELLED to ContractStatus.CANCELLED,
         )
         listOf(
