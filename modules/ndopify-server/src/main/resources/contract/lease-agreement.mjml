@@ -74,7 +74,7 @@
                     <h3>3. Loyer, avance et caution</h3>
                 </mj-text>
                 <mj-text>
-                    Le loyer mensuel est fixé à {{rent}}.{{#advance_rent}} Le Locataire verse une avance sur loyer de {{advance_rent}}{{#security_deposit}} et une caution de {{security_deposit}}{{/security_deposit}}.{{/advance_rent}}
+                    Le loyer mensuel est fixé à {{rent}}.{{#advance_rent}} Le Locataire verse une avance sur loyer de {{advance_rent}}{{#security_deposit}} et une caution de {{security_deposit}}{{/security_deposit}}.{{/advance_rent}}{{^advance_rent}}{{#security_deposit}} Le Locataire verse une caution de {{security_deposit}}.{{/security_deposit}}{{/advance_rent}}
                 </mj-text>
 
                 {{#permitted_use}}

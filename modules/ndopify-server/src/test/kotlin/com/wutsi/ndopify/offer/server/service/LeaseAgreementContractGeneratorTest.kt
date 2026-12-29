@@ -218,4 +218,22 @@ class LeaseAgreementContractGeneratorTest {
             "7. Entretien et modifications",
         ).forEach { text -> assertTrue(html.contains(text), "missing: $text") }
     }
+
+    @Test
+    fun `AC3 - prints the security deposit even when there is no advance rent`() {
+        val html = generator.generate(mandate, contract, agreement, source.copy(advanceRent = null, securityDeposit = 3))
+
+        assertTrue(html.contains("3. Loyer, avance et caution"))
+        assertTrue(html.contains("Le Locataire verse une caution de 3 mois."))
+        assertFalse(html.contains("avance sur loyer"))
+    }
+
+    @Test
+    fun `AC3 - prints the advance rent even when there is no security deposit`() {
+        val html = generator.generate(mandate, contract, agreement, source.copy(advanceRent = 2, securityDeposit = null))
+
+        assertTrue(html.contains("3. Loyer, avance et caution"))
+        assertTrue(html.contains("Le Locataire verse une avance sur loyer de 2 mois."))
+        assertFalse(html.contains("caution de"))
+    }
 }
