@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Fails when an agent instructions file outgrows the byte budget it states (`Budget: N B`, DOC-7), or when MEMORY.md
-# holds more than the 100 lessons AGENTS.md allows. Run from the repository root; the agent-docs workflow runs it on
-# every pull request that touches one of these files.
+# Fails when an agent instructions file or ARCHITECTURE.md outgrows the byte budget it states (`Budget: N B`, DOC-7),
+# or when MEMORY.md holds more than the 100 lessons AGENTS.md allows. Run from the repository root; the
+# agent-docs workflow runs it on every pull request that touches one of these files.
 set -euo pipefail
 
 status=0
-for file in AGENTS.md modules/*/AGENTS.md; do
+for file in AGENTS.md ARCHITECTURE.md modules/*/AGENTS.md; do
   budget=$(grep -oE 'Budget: [0-9,]+ B' "$file" | head -1 | grep -oE '[0-9,]+' | tr -d ',' || true)
   if [[ -z "$budget" ]]; then
     echo "::error file=$file::no 'Budget: N B' line"

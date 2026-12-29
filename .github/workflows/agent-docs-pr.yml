@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - 'AGENTS.md'
+      - 'ARCHITECTURE.md'
       - 'MEMORY.md'
       - 'modules/*/AGENTS.md'
       - '.github/scripts/check-agent-docs.sh'

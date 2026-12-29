@@ -37,8 +37,8 @@ to Heroku, and each module has its own `AGENTS.md`. No SDK, admin console or tra
 - `pom.xml` — parent POM and reactor; `settings.xml` — the Maven settings CI uses (`-s settings.xml`).
 - `.github/workflows/` — per module `<module>-pr.yml` (build + tests on a pull request) and `<module>-main.yml` (build,
   coverage badge, deploy on `main`); `_pr.yml` / `_main.yml` build everything when the root POM or settings change;
-  `.github/badges/` holds the JaCoCo badges; `agent-docs-pr.yml` runs `.github/scripts/check-agent-docs.sh` (each
-  `AGENTS.md` within its stated byte budget, `MEMORY.md` within 100 lessons).
+  `.github/badges/` holds the JaCoCo badges; `agent-docs-pr.yml` runs `.github/scripts/check-agent-docs.sh`
+  (`ARCHITECTURE.md` and each `AGENTS.md` within its stated byte budget, `MEMORY.md` within 100 lessons).
 - `.bir/` (gitignored) — bir's records, on the orphan `bir` branch only, never on `main`: PRDs and their index
   (`.bir/prd/<NNN>-<slug>/`: `README.md`, `prototype/`, `images/`, `plans/`), plans (`.bir/plans/`: a story with no PRD
   files `<id>-<title>.md`, an agent change `<YYYY-MM-DD>-<topic>.md`), a story's own prototype
@@ -99,16 +99,10 @@ No RabbitMQ or messaging broker is wired in `ndopify-server` — don't assume on
 
 ## Architecture Overview
 
-### Module Dependency
+Read [ARCHITECTURE.md](ARCHITECTURE.md) (module graph, server domains, key flows, deployment) before a change that
+crosses modules or server domains; a PR that changes what it describes updates it.
 
-```
-ndopify-dto, ndopify-mail  →  ndopify-server
-ndopify-dto  →  ndopify-web-core
-ndopify-dto, ndopify-mail  →  ndopify-sandbox   (never a dependency of another module)
-ndopify-dto, ndopify-web-core  →  ndopify-partner-central  ──(REST, runtime)──▶  ndopify-server
-ndopify-dto, ndopify-web-core  →  ndopify-esignature       ──(REST, runtime)──▶  ndopify-server
-ndopify-dto, ndopify-web-core  →  ndopify-web              ──(REST, runtime)──▶  ndopify-server
-```
+### Module Dependency
 
 `ndopify-dto` holds the contracts shared by the server and its clients. It must never depend on another module of the
 repo, and the three web apps must not depend on `ndopify-server` nor each other at build time — only call the server

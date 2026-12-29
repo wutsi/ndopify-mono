@@ -60,8 +60,8 @@ A non-domain **`platform`** package holds infrastructure shared across domains:
 
 The Spring `@Configuration` classes wiring them are in `config/platform/`.
 
-See the root [AGENTS.md](../../AGENTS.md) for architecture notes aimed at AI-assisted development, and this
-module's [AGENTS.md](AGENTS.md#multi-tenancy) for the tenancy model in detail.
+See the root [ARCHITECTURE.md](../../ARCHITECTURE.md) for the architecture, [AGENTS.md](../../AGENTS.md) for the
+rules, and this module's [AGENTS.md](AGENTS.md#multi-tenancy) for the tenancy model in detail.
 
 ## API Documentation
 
