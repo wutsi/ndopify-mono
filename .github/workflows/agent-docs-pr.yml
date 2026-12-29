@@ -6,7 +6,6 @@ on:
     paths:
       - 'AGENTS.md'
       - 'ARCHITECTURE.md'
-      - 'MEMORY.md'
       - 'modules/*/AGENTS.md'
       - '.github/scripts/check-agent-docs.sh'
       - '.github/workflows/agent-docs-pr.yml'
