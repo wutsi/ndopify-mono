@@ -4,7 +4,7 @@
 
 **PRD:** PRD-010
 **Story:** [#952](https://github.com/wutsi/ndopify-mono/issues/952) (`UI: no`)
-**Base:** b50f980fabb699c6c6618ca234b25ced8172792a
+**Base:** 9e0c40f807e1f2becc75469d1adfb4d2a88fafde
 **Builds on:** none
 
 **Stands on:** merged PR #949 (the `QA persona` term in `GLOSSARY.md`), the TEST tenant seed
