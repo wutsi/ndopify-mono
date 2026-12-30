@@ -7,8 +7,9 @@ platform: github
 
 kit:
   # The oldest bir the agents may run on; older, they stop and ask for `bir.py update`. 0.4.24 is the first with the
-  # `bir` and `investigator` agents.
-  min_version: "0.4.24"
+  # `bir` and `investigator` agents; 0.4.28 is the first that runs `environment.test.before`/`after` once per story,
+  # honours a story's `**Environment:** sandbox` (wutsi/bir#190) and has `bir-demo`.
+  min_version: "0.4.28"
 
 repository:
   default_branch: main
@@ -58,7 +59,8 @@ deployment:
 environment:
   # Each environment has its own URLs, origins, personas and screenshot settings.
   # `bir-verify` and `bir-investigate` read them, and so does the `tester`, which `bir-ship` runs on each story it
-  # deploys: on `test` when it is configured here, otherwise in `sandbox`.
+  # deploys: on `test` when it is usable, otherwise in `sandbox`. A story whose `## QA` names the sandbox
+  # (`**Environment:** sandbox`) is checked only there. `bir-demo` records on `test` too, otherwise in `sandbox`.
   sandbox:
     # The web apps on this machine, against the ndopify-sandbox mock (~/.bir/kit/playbooks/environment/app.md).
     mocked: true                 # the backend is a mock: a result that depends on it is never verified here
@@ -96,6 +98,63 @@ environment:
     viewports:
       mobile: { device: "iPhone 13" }
       desktop: { width: 1440, height: 900 }
+  test:
+    # The TEST deployment (Heroku apps), the real backend: a story's check creates its data through the product, signs
+    # in as a QA persona with no e-mail code and cleans up. The server URL is private and read from the environment;
+    # the QA scripts read the sign-in secret and the e-mail domain from it too, so the profile does not name them.
+    mocked: false
+    urls: # by component name; a plan's QA `start:` and the QA scripts name one of these
+      server: ${NDOPIFY_SERVER_URL}
+      partner-central: https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com
+      esignature: https://ndopify-esignature-test-5e4fb3a7b0eb.herokuapp.com
+      web: https://ndopify-web-test-97e7bcf0539c.herokuapp.com
+    origins: # what the TEST pages load besides their own components: originals, logo, resized photos, fonts, widgets
+      - https://com-wutsi-ndopify-test.s3.amazonaws.com
+      - https://com-wutsi-ndopify-test.s3.us-east-1.amazonaws.com
+      - https://ik.imagekit.io
+      - https://fonts.googleapis.com
+      - https://fonts.gstatic.com
+      - https://cdn.jsdelivr.net
+    before: # once per story before its checks: removes earlier QA leftovers, then creates the story's Mandate
+      - run: python3 scripts/qa-setup.py {story} ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com
+    after: # once per story, whatever the result
+      - run: python3 scripts/qa-cleanup.py {story} ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com
+    personas:
+      # TEST's QA personas (PRD-010 §7): the same keys as the sandbox's and as the QA plans' `as:` values. Sign-in is
+      # the command of #952/#953; no persona has a `fresh` command on TEST (only the sandbox makes users).
+      busy-agent:
+        description: A verified agent who receives the checks' mandates, alone in Ville Test Occupée (Partner Central)
+        auth:
+          type: command
+          run: python3 scripts/qa-sign-in.py busy-agent ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com {state}
+      new-agent:
+        description: A verified agent who owns nothing, alone in Ville Test Nouvelle (Partner Central)
+        auth:
+          type: command
+          run: python3 scripts/qa-sign-in.py new-agent ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com {state}
+      rejected-agent:
+        description: An agent whose KYC was rejected (Partner Central)
+        auth:
+          type: command
+          run: python3 scripts/qa-sign-in.py rejected-agent ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com {state}
+      contract-party:
+        description: The Customer who signs, whose address counts as confirmed (E-signature portal)
+        auth:
+          type: command
+          run: python3 scripts/qa-sign-in.py contract-party ${NDOPIFY_SERVER_URL} https://ndopify-esignature-test-5e4fb3a7b0eb.herokuapp.com {state}
+      visitor:
+        description: An anonymous visitor of the public site or Partner Central's public wizards
+        auth: { type: none }
+    default_viewports: [ mobile, desktop ]
+    viewports:
+      mobile: { device: "iPhone 13" }
+      desktop: { width: 1440, height: 900 }
+
+demo:
+  # The videos `bir-demo` records; `--viewport` and `--publish` change these for one run.
+  viewport: mobile             # a key of the environment's `viewports`
+  publish:
+    type: local                # local (stays in .bir/demos/) | github (this repository is public) | command
 
 branch:
   pattern: "<type>/<story-id>-<scope>-<topic>"
