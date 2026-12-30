@@ -9,7 +9,7 @@
  ],
  "lanes": null,
  "begun": true,
- "ended": false,
+ "ended": true,
  "stopped": null,
  "resumes": 0,
  "early": [],
@@ -178,27 +178,17 @@
    "priority": null,
    "plan": "https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/945/plan.md",
    "blockers": [],
-   "status": "Ready",
-   "place": "lane",
+   "status": "In Testing",
+   "place": "shipped",
    "components": [
     "server"
    ],
    "added": false,
    "assigned": true,
-   "lane": "A",
+   "lane": null,
    "locks": [],
    "waits": [],
-   "phase": {
-    "agent": "developer",
-    "prompt": "implement 945",
-    "text": "",
-    "session": "",
-    "resume": false,
-    "state": "todo",
-    "drift": "check",
-    "lost": false,
-    "answer": false
-   },
+   "phase": null,
    "next": null,
    "awaiting": null,
    "held": [],
@@ -206,24 +196,104 @@
    "asked": null,
    "revised": false,
    "carry": null,
-   "rounds": 0,
-   "pr": null,
-   "branch": "",
-   "worktree": "",
-   "last": "",
-   "outcome": "",
-   "verified": "",
-   "qa_left": "",
-   "reason": "",
+   "rounds": 1,
+   "pr": "985",
+   "branch": "feat/945-server-cancel-bot-menu",
+   "worktree": "/Users/herve/Projects/ndopify-mono-worktrees/feat/945-server-cancel-bot-menu",
+   "last": "verify",
+   "outcome": "done",
+   "verified": "test: 0 pass, 0 fail, 3 not verified",
+   "qa_left": "AC1, AC2, AC3, 2 Decided",
+   "reason": "verified on test: 0 pass, 0 fail, 3 not verified; 1 criterion covered by tests (AC4, not rerun); QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/945/plan.md#qa; comment: https://github.com/wutsi/ndopify-mono/issues/945#issuecomment-8237767701; set-up and clean-up succeeded (mandate …",
    "given_up": "",
-   "at": ""
+   "at": "2026-12-30T23:16:13Z"
   }
  },
  "merges": [],
  "verifies": [],
  "failed": [],
  "gates": 0,
- "alarm": null,
- "alarms": 0,
- "since": 1798670637.719457
+ "alarm": 1798673489.6324842,
+ "alarms": 4,
+ "since": 1798670637.719457,
+ "unread": {},
+ "usage": {
+  "ses_d36dfa0cdffeyoVOoxDzjqlhsh": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 80392,
+     "out": 15330,
+     "cache_write": 0,
+     "cache_read": 1532544,
+     "cost": 0.025854431999999997,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d36e1aa90ffeiPTVSu6VNt0Nif"
+  },
+  "ses_d36dd5778ffeBKscc2dMAbH0VE": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 258990,
+     "out": 61721,
+     "cache_write": 0,
+     "cache_read": 18304896,
+     "cost": 0.13079578800000005,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d36e1aa90ffeiPTVSu6VNt0Nif"
+  },
+  "ses_d36c9a62dffev308ZLtXocU4PA": {
+   "seen": {
+    "deepseek-v4-pro": {
+     "in": 111805,
+     "out": 17579,
+     "cache_write": 0,
+     "cache_read": 3010560,
+     "cost": 0.17483004000000002,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d36e1aa90ffeiPTVSu6VNt0Nif"
+  },
+  "ses_d36c61d35ffeHjH3JqG8m4i7Mb": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 39104,
+     "out": 6143,
+     "cache_write": 0,
+     "cache_read": 977792,
+     "cost": 0.012484776000000001,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d36e1aa90ffeiPTVSu6VNt0Nif"
+  },
+  "ses_d36c262b5ffecBOmATzQpLe47B": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 67597,
+     "out": 17899,
+     "cache_write": 0,
+     "cache_read": 1822208,
+     "cost": 0.026345574,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d36e1aa90ffeiPTVSu6VNt0Nif"
+  },
+  "ses_d36e1aa90ffeiPTVSu6VNt0Nif": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 11366,
+     "out": 9184,
+     "cache_write": 0,
+     "cache_read": 3724416,
+     "cost": 0.018388547999999998,
+     "source": "harness"
+    }
+   }
+  }
+ }
 }
