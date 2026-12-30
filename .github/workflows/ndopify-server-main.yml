@@ -199,6 +199,9 @@ jobs:
                     SMTP_PORT: ${{secrets.SMTP_PORT}}
                     JWT_SECRET: ${{secrets.JWT_SECRET}}
                     SERVER_URL: ${{secrets.SERVER_URL}}
+                    QA_SIGN_IN_ENABLED: "true"
+                    QA_SIGN_IN_SECRET: ${{secrets.QA_SIGN_IN_SECRET}}
+                    QA_EMAIL_DOMAIN: ${{secrets.QA_EMAIL_DOMAIN}}
                     TELEGRAM_TOKEN: ${{secrets.TELEGRAM_TOKEN}}
                     TELEGRAM_BOT_USERNAME: ${{secrets.TELEGRAM_BOT_USERNAME}}
                     TELEGRAM_WEBHOOK_SECRET: ${{secrets.TELEGRAM_WEBHOOK_SECRET}}
@@ -220,6 +223,7 @@ jobs:
                     heroku config:set --app "$HEROKU_APP" SMTP_PORT="$SMTP_PORT"
                     heroku config:set --app "$HEROKU_APP" JWT_SECRET="$JWT_SECRET"
                     heroku config:set --app "$HEROKU_APP" SERVER_URL="$SERVER_URL"
+                    heroku config:set --app "$HEROKU_APP" QA_SIGN_IN_ENABLED="$QA_SIGN_IN_ENABLED" QA_SIGN_IN_SECRET="$QA_SIGN_IN_SECRET" QA_EMAIL_DOMAIN="$QA_EMAIL_DOMAIN"
                     heroku config:set --app "$HEROKU_APP" TELEGRAM_TOKEN="$TELEGRAM_TOKEN"
                     heroku config:set --app "$HEROKU_APP" TELEGRAM_BOT_USERNAME="$TELEGRAM_BOT_USERNAME"
                     heroku config:set --app "$HEROKU_APP" TELEGRAM_WEBHOOK_SECRET="$TELEGRAM_WEBHOOK_SECRET"
