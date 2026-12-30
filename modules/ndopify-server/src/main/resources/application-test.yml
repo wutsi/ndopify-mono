@@ -17,6 +17,8 @@ spring:
     flyway:
         clean-disabled: false
         locations: "classpath:db/migration/common,classpath:db/migration/test,classpath:db/migration/seed"
+        placeholders:
+            qaEmailDomain: ${QA_EMAIL_DOMAIN}
     jpa:
         show-sql: false
     datasource:
@@ -45,6 +47,11 @@ logging:
 ndopify:
     endpoints:
         ops: true                          # Kept on in TEST: admin-only (platform/endpoint)
+    qa:
+        sign-in:
+            enabled: ${QA_SIGN_IN_ENABLED:false}
+            secret: ${QA_SIGN_IN_SECRET:}
+            email-domain: ${QA_EMAIL_DOMAIN:}
     database:
         pool-size: 16
     image:
