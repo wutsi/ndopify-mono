@@ -63,17 +63,19 @@ To drive the story workflow you also need the agent runtime, not only the app:
 2. Sign in to GitHub with an account that can read this repository and edit the `ndopify` project board:
    `gh auth login`. The agents create branches, pull requests and board updates through `gh`.
 3. Export the key the agents use:
-   - `DEEPSEEK_API_KEY` (above) for all nine agents, on `deepseek-flash` and `deepseek-v4-pro` — the application only
-     needs it for its AI features.
+   - `DEEPSEEK_API_KEY` (above) for every agent — `bir` and its nine subagents — on `deepseek-flash` and
+     `deepseek-v4-pro`; the application only needs it for its AI features.
 4. Install the design skills the `designer` agent loads, under `~/.config/opencode/skills/` (or `~/.claude/skills/`):
    [`ux-journey-architect`](https://github.com/Cornjebus/neo-user-journey),
    [`power-design`](https://github.com/ItsssssJack/power-design) and
    [`impeccable`](https://github.com/pbakaus/impeccable).
 5. Check the rest with `python3 ~/.bir/tools/bir.py doctor .`, once the kit is installed (below): the `product` agent
-   also needs the [`grilling`](https://github.com/mattpocock/skills) skill, and the `designer`, `tester` and
-   `investigator` need `playwright-cli` and a browser.
-6. For the `tester`'s checks on TEST, export the variables the profile's `environment.test` and the QA scripts
-   read:
+   also needs the [`grilling`](https://github.com/mattpocock/skills) skill, the `designer`, `tester`, `investigator`
+   and `presenter` need `playwright-cli` and a browser, and the `presenter` records its demo videos with `ffmpeg`
+   (installed by `bir update` when missing; without it the video is WebM).
+6. For the `tester`'s checks on TEST, export the variables the profile's `environment.test` requires (`requires.env`
+   and the `${NDOPIFY_SERVER_URL}` it stamps in) and the QA scripts read; `bir doctor .` reports any missing or empty
+   one:
    - `NDOPIFY_SERVER_URL`: the TEST server base URL (the same variable the three web apps' `test` profile reads);
    - `QA_SIGN_IN_SECRET`: the TEST QA sign-in secret (the `ndopify-server-test` Heroku config var);
    - `QA_EMAIL_DOMAIN`: the owner-controlled e-mail domain of the QA persona addresses;

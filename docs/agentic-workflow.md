@@ -1,7 +1,8 @@
 # How we build
 
-Every change is a story on the `ndopify` GitHub board, taken from its PRD to Done by nine agents. `bir` is the one
-you talk to; it dispatches the other eight, and you check what its `tester` could not. The agents, skills and rule sets
+Every change is a story on the `ndopify` GitHub board, taken from its PRD to Done by ten agents. `bir` is the one
+you talk to; it dispatches the other nine, and you check what its `tester` could not. On request, `bir` also dispatches
+the `presenter` to record a demo video, published per the profile's `demo.publish`. The agents, skills and rule sets
 are the [bir](https://github.com/wutsi/bir) kit, installed once per machine at
 `~/.bir` and shared by every repository — none of it is copied here; **how the workflow runs — the board, the
 commands, the review loop, attribution, what you still do yourself — is
@@ -29,6 +30,7 @@ cannot drift. Only the models are ndopify's:
 | `reviewer` | `deepseek/deepseek-v4-pro#high` |
 | `deployer` | `deepseek/deepseek-flash` |
 | `tester` | `deepseek/deepseek-flash#high` |
+| `presenter` | `deepseek/deepseek-flash` |
 | `investigator` | `deepseek/deepseek-v4-pro#high` |
 | `bir` | `deepseek/deepseek-flash` |
 
