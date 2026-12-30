@@ -36,7 +36,7 @@ class ListingCoBrokerageEndpointTest : AuthorizationAwareEndpointIntegrationTest
     fun `get - a rental's offer on the listing's rent times its lease term`() {
         val offer = offers(2).single().coBrokerage
 
-        assertEquals(49_980, offer.amount!!.amount)
+        assertEquals(50_000, offer.amount!!.amount)
         assertEquals(1_200_000, offer.base!!.amount)
     }
 

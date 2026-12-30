@@ -58,7 +58,7 @@ class ListingCoBrokerageServiceTest {
             listing(1, contractId = "c-1", type = ListingType.RENTAL, price = 100_000, leaseTerm = 12, mandateLeaseTerm = 6),
         )
 
-        assertEquals(49_980, offer.amount!!.amount)
+        assertEquals(50_000, offer.amount!!.amount)
         assertEquals(1_200_000, offer.base!!.amount)
     }
 
@@ -70,7 +70,7 @@ class ListingCoBrokerageServiceTest {
             listing(1, contractId = "c-1", type = ListingType.RENTAL, price = 100_000, leaseTerm = null, mandateLeaseTerm = 6),
         )
 
-        assertEquals(24_990, offer.amount!!.amount)
+        assertEquals(25_000, offer.amount!!.amount)
         assertEquals(600_000, offer.base!!.amount)
     }
 

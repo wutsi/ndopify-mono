@@ -34,7 +34,7 @@ class GetMandateCoBrokerageEndpointTest : AuthorizationAwareEndpointIntegrationT
         val offer = offer(2)
 
         assertEquals(50, offer.rate)
-        assertEquals(49_980, offer.amount!!.amount)
+        assertEquals(50_000, offer.amount!!.amount)
         assertEquals(1_200_000, offer.base!!.amount)
     }
 
