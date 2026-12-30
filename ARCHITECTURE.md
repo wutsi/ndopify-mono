@@ -34,7 +34,7 @@ flowchart TB
     s3[(Amazon S3)]
     imagekit[ImageKit]
     smtp[SMTP server]
-    ses[Amazon SES<br/>address checks]
+    mailpit[Mailpit<br/>QA e-mail, TEST]
     llm[DeepSeek]
     telegram[Telegram]
     momo[MTN Mobile Money]
@@ -52,7 +52,7 @@ flowchart TB
     server --> db
     server --> s3
     server --> smtp
-    server --> ses
+    server --> mailpit
     server --> llm
     server <--> telegram
     server --> momo
@@ -68,7 +68,7 @@ flowchart TB
 | Module | Kind | Role |
 |---|---|---|
 | `ndopify-dto` | library | The REST contracts, shared by the server and its clients |
-| `ndopify-mail` | library | E-mail templates, their renderer and the SMTP sender |
+| `ndopify-mail` | library | E-mail templates, their renderer and the sender (SMTP, or Mailpit on TEST) |
 | `ndopify-web-core` | library | What the three web apps share: tenant resolution and formatting, token cookie, REST interceptors |
 | `ndopify-server` | app, 8080 | The REST API |
 | `ndopify-partner-central` | app, 8081 | The agents' app, plus the public mandate wizards |
@@ -114,7 +114,7 @@ endpoint  →  service  →  dao  →  domain     HTTP → rules, locks, transac
 | Domain | Owns |
 |---|---|
 | `refdata` | Tenants, locations, applications, roles; global, not per tenant |
-| `security` | Global users, their membership of each tenant, sign-in (password, e-mailed code), tokens, operator API keys |
+| `security` | Global users, their membership of each tenant, sign-in (password, e-mailed code, and the TEST-only QA persona sign-in), tokens, operator API keys |
 | `party` | People and their identity documents, KYC cases, payment methods |
 | `agent` | The agents, their registration and Telegram link |
 | `customer` | The people behind the mandates |
