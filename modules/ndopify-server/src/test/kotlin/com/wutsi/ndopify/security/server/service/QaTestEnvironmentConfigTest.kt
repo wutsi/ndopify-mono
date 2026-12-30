@@ -73,7 +73,7 @@ class QaTestEnvironmentConfigTest {
         assertNull(cleanUp["background"])
         assertNull(cleanUp["ready"])
 
-        assertEquals(listOf("mobile", "desktop"), test["default_viewports"])
+        assertEquals(listOf("mobile"), test["default_viewports"])
         assertEquals(map(sandbox["viewports"]), map(test["viewports"]))
     }
 
@@ -122,7 +122,7 @@ class QaTestEnvironmentConfigTest {
             assertEquals("http://localhost:8090/sandbox/sign-in?persona=$name", auth["url"], name)
         }
         assertEquals(mapOf("type" to "none"), map(map(personas["visitor"])["auth"]))
-        assertEquals(listOf("mobile", "desktop"), sandbox["default_viewports"])
+        assertEquals(listOf("mobile"), sandbox["default_viewports"])
 
         val minVersion = map(profile["kit"])["min_version"] as String
         assertTrue(atLeast(minVersion, "0.4.28"), "kit.min_version $minVersion must carry wutsi/bir#190")

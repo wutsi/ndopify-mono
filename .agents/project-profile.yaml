@@ -94,7 +94,7 @@ environment:
       visitor:
         description: An anonymous visitor of the public site or Partner Central's public wizards
         auth: { type: none }
-    default_viewports: [ mobile, desktop ]
+    default_viewports: [ mobile ]
     viewports:
       mobile: { device: "iPhone 13" }
       desktop: { width: 1440, height: 900 }
@@ -156,7 +156,7 @@ environment:
       visitor:
         description: An anonymous visitor of the public site or Partner Central's public wizards
         auth: { type: none }
-    default_viewports: [ mobile, desktop ]
+    default_viewports: [ mobile ]
     viewports:
       mobile: { device: "iPhone 13" }
       desktop: { width: 1440, height: 900 }

@@ -36,6 +36,7 @@ import org.springframework.test.context.jdbc.Sql
 import java.io.File
 import java.net.InetSocketAddress
 import java.net.URI
+import java.net.URLDecoder
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
@@ -300,6 +301,17 @@ class QaSetUpScriptEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
                 assertFalse(renter.signed, state)
             }
         }
+    }
+
+    @Test
+    fun `AC3 - story 936 stops the set-up with Mailpit's message when its search is refused`() {
+        mailpit.searchError = 400 to "Error: no search query"
+
+        val run = runSetup(STORY_UNDER_OFFER)
+
+        assertNotEquals(0, run.exitCode, run.output)
+        assertNoSecretOrToken(run)
+        assertTrue(run.output.contains("HTTP 400 mailpit request failed: Error: no search query"), run.output)
     }
 
     @Test
@@ -1200,6 +1212,8 @@ class QaSetUpScriptEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         data class StoredMessage(val id: String, val subject: String, val html: String, val recipients: List<String>)
 
+        var searchError: Pair<Int, String>? = null
+
         val port: Int get() = server.address.port
 
         init {
@@ -1210,6 +1224,7 @@ class QaSetUpScriptEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         }
 
         fun clear() {
+            searchError = null
             synchronized(messages) { messages.clear() }
         }
 
@@ -1244,13 +1259,25 @@ class QaSetUpScriptEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         }
 
         private fun search(exchange: HttpExchange) {
-            val listed = synchronized(messages) { messages.values.toList() }.reversed().map { message ->
-                mapOf(
-                    "ID" to message.id,
-                    "Subject" to message.subject,
-                    "To" to message.recipients.map { email -> mapOf("Email" to email) },
-                )
+            searchError?.let { (status, body) ->
+                respond(exchange, status, body, "text/plain")
+                return
             }
+            val query = queryParam(exchange, "query")
+            if (query.isNullOrBlank()) {
+                respond(exchange, 400, "Error: no search query", "text/plain")
+                return
+            }
+            val listed = synchronized(messages) { messages.values.toList() }
+                .filter { message -> message.subject.contains(query, ignoreCase = true) || message.html.contains(query, ignoreCase = true) }
+                .reversed()
+                .map { message ->
+                    mapOf(
+                        "ID" to message.id,
+                        "Subject" to message.subject,
+                        "To" to message.recipients.map { email -> mapOf("Email" to email) },
+                    )
+                }
             respond(exchange, 200, mapper.writeValueAsString(mapOf("messages" to listed, "total" to listed.size)))
         }
 
@@ -1275,9 +1302,19 @@ class QaSetUpScriptEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
             )
         }
 
-        private fun respond(exchange: HttpExchange, status: Int, body: String) {
+        private fun queryParam(exchange: HttpExchange, name: String): String? {
+            exchange.requestURI.rawQuery.orEmpty().split("&").forEach { pair ->
+                val parts = pair.split("=", limit = 2)
+                if (parts.size == 2 && URLDecoder.decode(parts[0], Charsets.UTF_8) == name) {
+                    return URLDecoder.decode(parts[1], Charsets.UTF_8)
+                }
+            }
+            return null
+        }
+
+        private fun respond(exchange: HttpExchange, status: Int, body: String, contentType: String = "application/json") {
             val bytes = body.toByteArray(Charsets.UTF_8)
-            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.responseHeaders.add("Content-Type", contentType)
             exchange.sendResponseHeaders(status, bytes.size.toLong())
             exchange.responseBody.use { it.write(bytes) }
         }
