@@ -41,6 +41,7 @@
     "developer": { "mode": "subagent", "model": "deepseek/deepseek-flash#high" },
     "deployer": { "mode": "subagent", "model": "deepseek/deepseek-flash" },
     "tester": { "mode": "subagent", "model": "deepseek/deepseek-flash#high" },
+    "presenter": { "mode": "subagent", "model": "deepseek/deepseek-flash" },
     "bir": { "mode": "primary", "model": "deepseek/deepseek-flash" },
 
     // The reviewer reads a whole PR, its story, plan and module rules across
