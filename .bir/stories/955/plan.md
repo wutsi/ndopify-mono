@@ -4,21 +4,25 @@
 
 **PRD:** PRD-010
 **Story:** [#955](https://github.com/wutsi/ndopify-mono/issues/955) (`UI: no`)
-**Base:** b50f980fabb699c6c6618ca234b25ced8172792a
-**Builds on:** #954 ([its plan](../954/plan.md))
+**Base:** ab4610b760eff903fdb99418e75fcfe7453c20cc
+**Builds on:** none
 
-**Stands on:** #954's plan and the plans it builds on — #952 ([its plan](../952/plan.md)) and #953
-([its plan](../953/plan.md)): the TEST-only QA sign-in `POST /v1/qa/sign-in` and its secret `QA_SIGN_IN_SECRET`, the
-five QA personas of TEST (three Agent personas in two reserved cities, `contract-party` with its confirmed address,
-`visitor` with no account) and the e-mail domain placeholder `QA_EMAIL_DOMAIN`, `scripts/qa-sign-in.py` (the portal
-argument and the cookie from the token's `application`), `scripts/qa-setup.py <story-id> <server-url>
-<partner-central-url>`, `scripts/qa-cleanup.py <story-id> <server-url> <partner-central-url>`, and the root
-`AGENTS.md` *Contract signing* exception (#953) and *TEST checks* bullet (#954). Merged: PR #949 (`QA persona` in
-`GLOSSARY.md`), the TEST tenant seed `modules/ndopify-server/src/main/resources/db/migration/test/V1_2_1__refdata-tenant.sql`
-with the three TEST web URLs, the TEST deploy jobs `<module>-main.yml` (`deploy-test`), the root `AGENTS.md` budget
-(`.github/scripts/check-agent-docs.sh`, 15,000 B; 13,579 B at base, #953 and #954 add to it first), and the same
-profile's `environment.sandbox` block and `TestEnvironmentTest` (which already loads `.agents/project-profile.yaml`
-with SnakeYAML in a `ndopify-server` unit test). Paths below are relative to the repository root.
+**Stands on:** the merged TEST QA work of #952 (PR #961), #953 (PR #962) and #954 (PR #963): the TEST-only QA
+sign-in `POST /v1/qa/sign-in` and its secret `QA_SIGN_IN_SECRET`, the five QA personas of TEST (three Agent personas in
+two reserved cities, `contract-party` with its confirmed address, `visitor` with no account) and the e-mail domain
+placeholder `QA_EMAIL_DOMAIN`, `scripts/qa-sign-in.py <persona> <server-url> <portal-url> <state-file>` (the portal
+refused when it is not the persona's application's, the cookie from the token's `application`), `scripts/qa-setup.py
+<story-id> <server-url> <partner-central-url>` (ends earlier QA leftovers, guards both reserved cities, creates and
+signs the story's Mandate `Vérification QA #<story> (fictif)`), `scripts/qa-cleanup.py <story-id> <server-url>
+<partner-central-url>` (ends the story's open QA-labelled Mandates), and the root `AGENTS.md` *Contract signing*
+exception (#953) and *TEST checks* bullet (#954). Also merged: PR #949 (`QA persona` in `GLOSSARY.md`), the TEST
+tenant seed `modules/ndopify-server/src/main/resources/db/migration/test/V1_2_1__refdata-tenant.sql` with the three
+TEST web URLs, the TEST deploy jobs `<module>-main.yml` (`deploy-test`), the root `AGENTS.md` budget
+(`.github/scripts/check-agent-docs.sh`, 15,000 B; 14,079 B now, so the new bullet fits without pruning), the same
+profile's unchanged `environment.sandbox` block, and `TestEnvironmentTest`
+(`modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/TestEnvironmentTest.kt`, which already loads
+`.agents/project-profile.yaml` with SnakeYAML in a `ndopify-server` unit test). Paths below are relative to the
+repository root.
 
 **Goal:** bir's `tester` checks a deployed story on TEST instead of the sandbox: the repository's bir profile
 `.agents/project-profile.yaml` gets an `environment.test` with the TEST URLs, what the TEST pages load, the five QA
@@ -29,7 +33,7 @@ kept for pre-merge and display-only stories) within its 15,000-byte budget; `CON
 variables; and a unit test pins all three files. No product code, UI, script, migration, DTO or route changes.
 
 **Architecture:** `.agents/project-profile.yaml` gains `environment.test` beside the unchanged `environment.sandbox`
-and raises `kit.min_version` to the bir release that carries
+and raises `kit.min_version` to `0.4.28`, the bir release that carries
 [wutsi/bir#190](https://github.com/wutsi/bir/pull/190) (which runs `environment.test.before`/`after` once per story
 with `{story}` filled and honours a story's `**Environment:** sandbox`). The server URL is private and never
 committed: the profile names `${NDOPIFY_SERVER_URL}`, the variable the three web apps' `application-test.yml` and the
@@ -39,8 +43,11 @@ resolves or echoes a credential. The root `AGENTS.md` gains one compact `- **Ver
 *Cross-module rules* right after #954's `- **TEST checks**` bullet; `CONTRIBUTING.md` *Agent runtime* names the three
 variables the checking machine exports. A plain unit test in `ndopify-server`
 (`QaTestEnvironmentConfigTest`, the `TestEnvironmentTest` / `QaTestDataInstructionsTest` pattern) parses the profile
-YAML and reads the two instruction files; it needs no MySQL, no network and no running server. The switch itself is
-proved on TEST by this story's own manual QA entries (AC4, AC5), which run through the new profile.
+YAML and reads the two instruction files; it needs no MySQL, no network and no running server. #954's set-up and
+clean-up commands are on the default branch with the arguments the profile calls them with; `scripts/qa_common.py`'s
+`busy_agent(server_url, token)` takes the server URL (it reads `GET /v1/agents/me`), an internal of #954's scripts
+this story does not call. The switch itself is proved on TEST by this story's own manual QA entries (AC4, AC5), which
+run through the new profile.
 
 **Tech Stack:** YAML (`.agents/project-profile.yaml`, the bir project profile schema), Markdown (`AGENTS.md`,
 `CONTRIBUTING.md`); Kotlin unit test with `kotlin.test` and SnakeYAML (`org.yaml.snakeyaml.Yaml`, already on the
@@ -122,12 +129,13 @@ No change to any module's `src/main`, no script, no migration, no DTO, no route,
   URLs, origins, `sandbox.sh all` before step, personas and viewports; `kit.min_version` is at least `0.4.28` — the
   release that first carries wutsi/bir#190 (0.4.27 does not: `environment.test.before`/`after` were ignored and a
   story could not name the sandbox). An older kit must stop and ask for `bir.py update` instead of checking without
-  set-up; the owner updates the kit to the release carrying bir#190 after the merge (the real TEST check, AC4, needs
-  it). Raise `kit.min_version` in the same PR: a developer whose run started on the old profile can finish and push,
-  and every later agent stops cleanly until the update.
+  set-up; the release carrying bir#190 is `0.4.28`, the kit already installed on the checking machine
+  (`~/.bir/kit/VERSION`), so the real TEST check (AC4) can run once the story is deployed. Raise `kit.min_version` in
+  the same PR: a developer whose run started on the old profile can finish and push, and every later agent on an
+  older kit stops cleanly.
 - **Instructions stay lean and inside budget.** The new `AGENTS.md` bullet changes only what a check on TEST needs
   (set-up/clean-up, the deployed commit, the machine variables, `visitor`, the sandbox kept for pre-merge and
-  `**Environment:** sandbox`); it repeats no #954 rule; `check-agent-docs.sh` prints `ok AGENTS.md: <size> / 15000 B`.
+  `**Environment:** sandbox`); it repeats no #954 rule; `check-agent-docs.sh` prints `ok   AGENTS.md: 14758 / 15000 B`.
   The machine setup (which variables, where their values come from) is in `CONTRIBUTING.md`, not repeated in full in
   `AGENTS.md`.
 - **The test pins behaviour the developer could break without noticing.** It fails if a persona key is dropped or
@@ -143,11 +151,13 @@ No change to any module's `src/main`, no script, no migration, no DTO, no route,
 - Modify: `.agents/project-profile.yaml`
 
 **Steps:**
-- [ ] **Step 1:** In `.agents/project-profile.yaml`, raise `kit.min_version` to the first bir release that carries
-  [wutsi/bir#190](https://github.com/wutsi/bir/pull/190): read `~/.bir/kit/CHANGELOG.md` after `bir.py update` and
-  take the release whose notes add `environment.test.before`/`after` and `**Environment:** sandbox` (`0.4.28` or
-  later; `0.4.27` is the latest release without them). Extend the comment above it with that fact instead of
-  replacing the sentence about `0.4.24`; for example, with the release named `0.4.28`:
+- [ ] **Step 1:** In `.agents/project-profile.yaml`, raise `kit.min_version` from `"0.4.24"` to `"0.4.28"` — the first
+  bir release that carries [wutsi/bir#190](https://github.com/wutsi/bir/pull/190) and runs
+  `environment.test.before`/`after` once per story and honours a story's `**Environment:** sandbox` (`0.4.27` is the
+  last release without them). The kit installed on this machine is already `0.4.28` (`~/.bir/kit/VERSION`), and its
+  `~/.bir/kit/PROFILE.md` documents `environment.<name>.before`/`after` (`{story}` filled once per story, `after`
+  always run) and the QA naming the sandbox. Extend the comment above `min_version` with that fact instead of
+  replacing the sentence about `0.4.24`:
 
   ```yaml
   kit:
@@ -158,8 +168,19 @@ No change to any module's `src/main`, no script, no migration, no DTO, no route,
   ```
 
 - [ ] **Step 2:** Add the `environment.test` block to the `environment:` mapping, after the `sandbox` block and before
-  `branch:` (keep the existing comment above `environment:`; add one line about the QA naming the sandbox). Keep
-  `environment.sandbox` exactly as it is. The new block, verbatim:
+  `branch:`. Keep `environment.sandbox` exactly as it is, and extend the existing `environment:` comment with one
+  line saying a story whose QA names `**Environment:** sandbox` is checked there only:
+
+  ```yaml
+  environment:
+    # Each environment has its own URLs, origins, personas and screenshot settings.
+    # `bir-verify` and `bir-investigate` read them, and so does the `tester`, which `bir-ship` runs on each story it
+    # deploys: on `test` when it is configured here, otherwise in `sandbox`; a story whose QA names
+    # `**Environment:** sandbox` is checked there only.
+    sandbox:
+  ```
+
+  The new `test` block, verbatim:
 
   ```yaml
     test:
@@ -179,7 +200,7 @@ No change to any module's `src/main`, no script, no migration, no DTO, no route,
         - https://fonts.googleapis.com
         - https://fonts.gstatic.com
         - https://cdn.jsdelivr.net
-      before: # once per story before its checks: removes earlier QA leftovers, then creates the story's Mandate
+      before: # once per story before its checks: ends earlier QA leftovers, guards the reserved cities, signs the Mandate
         - run: python3 scripts/qa-setup.py {story} ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com
       after: # once per story, whatever the result
         - run: python3 scripts/qa-cleanup.py {story} ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com
@@ -215,10 +236,10 @@ No change to any module's `src/main`, no script, no migration, no DTO, no route,
         desktop: { width: 1440, height: 900 }
   ```
 
-- [ ] **Step 3:** Check the block parses and matches the schema: `python3 ~/.bir/tools/bir.py doctor .` reports the
-  profile's `environment.test` without a schema error (its `requires bir 0.4.28` finding is the raised floor, expected
-  until the kit is updated; the pre-existing `plans.naming is no longer a setting` finding is out of scope here). The
-  Task 3 test parses the YAML with SnakeYAML and proves the block's values.
+- [ ] **Step 3:** Check the block parses and matches the schema: `python3 ~/.bir/tools/bir.py doctor .` reports no
+  schema error on `environment.test` (the installed kit is `0.4.28`, so no `requires bir` finding; the pre-existing
+  `plans.naming is no longer a setting` finding is out of scope here). The Task 3 test parses the YAML with SnakeYAML
+  and proves the block's values.
 
 ### Task 2: State how a check uses TEST in the instructions (AC3)
 
@@ -227,9 +248,8 @@ No change to any module's `src/main`, no script, no migration, no DTO, no route,
 - Modify: `CONTRIBUTING.md`
 
 **Steps:**
-- [ ] **Step 1:** In the root `AGENTS.md`, add this bullet to the end of *Cross-module rules*, immediately after #954's
-  `- **TEST checks**` bullet (`- **DTO changes**` stays last if #954 inserted its bullet before it; place this one
-  directly after `- **TEST checks**` in either case):
+- [ ] **Step 1:** In the root `AGENTS.md`, add this bullet in *Cross-module rules*, immediately after #954's
+  `- **TEST checks**` bullet and before `- **Formatting**` (`- **DTO changes**` stays last):
 
   ```markdown
   - **Verification on TEST**: bir's `tester` checks a deployed story on TEST — the profile's `environment.test` runs
@@ -241,10 +261,12 @@ No change to any module's `src/main`, no script, no migration, no DTO, no route,
     (`**Environment:** sandbox`).
   ```
 
-  Change nothing else in `AGENTS.md`. If `.github/scripts/check-agent-docs.sh` reports the file over 15,000 B, prune
-  only repetition this bullet and #954's make (do not remove a rule): drop `(`CONTRIBUTING.md`)` and
-  `(PRD-010)`-style pointers before any rule text, and keep the bullet's named facts (`environment.test`,
-  `qa-setup.py`, `qa-cleanup.py`, `visitor`, `deploy-test`, `**Environment:** sandbox`, the three variable names).
+  Change nothing else in `AGENTS.md`. The bullet is 679 B, so with `AGENTS.md` at 14,079 B on the default branch the
+  file becomes 14,758 B of its 15,000 B budget and needs no pruning (verified with
+  `.github/scripts/check-agent-docs.sh`). Should CI still report it over 15,000 B, prune only repetition this bullet
+  and #954's make (do not remove a rule): drop `(`CONTRIBUTING.md`)`-style pointers before any rule text, and keep
+  the bullet's named facts (`environment.test`, `qa-setup.py`, `qa-cleanup.py`, `visitor`, `deploy-test`,
+  `**Environment:** sandbox`, the three variable names).
 
 - [ ] **Step 2:** In `CONTRIBUTING.md`, *Agent runtime*, add a numbered item 6 after the current item 5
   (`doctor .`), without editing items 1–5 or the sections around them:
@@ -260,7 +282,7 @@ No change to any module's `src/main`, no script, no migration, no DTO, no route,
   ```
 
 - [ ] **Step 3:** Run `.github/scripts/check-agent-docs.sh` from the repository root. Expected: `ok   AGENTS.md:
-  <size> / 15000 B` (and the other budgets unchanged), and `ok   MEMORY.md: <lessons> / 100 lessons`.
+  14758 / 15000 B` and every other budget ok.
 
 ### Task 3: Pin the profile and the instructions with a unit test (AC1, AC2, AC3)
 
@@ -407,20 +429,21 @@ No change to any module's `src/main`, no script, no migration, no DTO, no route,
   ```
 
 - [ ] **Step 2:** Run it before Task 1 and Task 2 are done: it fails on `environment.test` being null; the unit test
-  turns green once the profile and both documents are in place.
+  turns green (3 tests) once the profile and both documents are in place.
 
 ### Task 4: Verification
 
 **Steps:**
 - [ ] **Step 1:** Check `git status --porcelain` lists only the four files of this plan (`.agents/project-profile.yaml`,
   `AGENTS.md`, `CONTRIBUTING.md`, `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/security/server/service/QaTestEnvironmentConfigTest.kt`).
-- [ ] **Step 2:** `python3 ~/.bir/tools/bir.py doctor .` reports no schema error on `environment.test` (only the
-  expected `requires bir 0.4.28` until `bir.py update`, and the pre-existing `plans.naming` finding), and
-  `.github/scripts/check-agent-docs.sh` prints `ok   AGENTS.md: <size> / 15000 B`.
-- [ ] **Step 3:** `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='QaTestEnvironmentConfigTest' -Dsurefire.failIfNoSpecifiedTests=false`.
-  Expected: green (3 tests). Then `python3 ~/.bir/kit/scripts/verify.py full server` (local MySQL as the repository's
-  instructions say). Expected: ktlint, every test (the new `Qa*` tests of #952/#953/#954 included) and the JaCoCo
-  coverage gate pass.
+- [ ] **Step 2:** `python3 ~/.bir/tools/bir.py doctor .` reports no schema error on `environment.test` and no
+  `requires bir` finding (the installed kit is `0.4.28`; only the pre-existing `plans.naming` finding remains), and
+  `.github/scripts/check-agent-docs.sh` prints `ok   AGENTS.md: 14758 / 15000 B`.
+- [ ] **Step 3:** Run the targeted tests and the compile check, not the full suite (bir-implement §3: CI runs the full
+  server verify on the pull request, and the pre-existing `Qa*` endpoint tests need MySQL and SMTP):
+  `python3 ~/.bir/kit/scripts/verify.py format server` (ktlint), then
+  `mvn -B -Pfast -pl modules/ndopify-server -am test -Dtest='QaTestEnvironmentConfigTest' -Dsurefire.failIfNoSpecifiedTests=false`
+  (green, 3 tests, no MySQL), then `python3 ~/.bir/kit/scripts/verify.py compile server` (compiles).
 - [ ] **Step 4:** Review the root `AGENTS.md` bullet and the `environment.test` block against the *Review Focus*: no
   secret name, `${NDOPIFY_SERVER_URL}` unchanged, five persona keys, right portals, `{story}` in `before`/`after`,
   sandbox untouched, budget ok. Stop once verified; do not run a real TEST check from the pull request.
