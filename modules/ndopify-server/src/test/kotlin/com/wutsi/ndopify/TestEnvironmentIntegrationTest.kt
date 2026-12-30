@@ -1,16 +1,13 @@
 package com.wutsi.ndopify
 
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.core.env.Environment
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.test.context.ActiveProfiles
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("qa")
+@ServerIntegrationTest
 class TestEnvironmentIntegrationTest {
     @Autowired
     private lateinit var jdbc: JdbcTemplate

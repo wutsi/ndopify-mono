@@ -1,13 +1,12 @@
 package com.wutsi.ndopify.mandate.server.dao
 
+import com.wutsi.ndopify.ServerIntegrationTest
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,8 +14,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-@SpringBootTest
-@ActiveProfiles("qa")
+@ServerIntegrationTest
 @Sql(value = ["/db/test/clean.sql", "/db/test/mandate/MandateDocumentRepositoryTest.sql"])
 class MandateDocumentRepositoryTest {
     @Autowired

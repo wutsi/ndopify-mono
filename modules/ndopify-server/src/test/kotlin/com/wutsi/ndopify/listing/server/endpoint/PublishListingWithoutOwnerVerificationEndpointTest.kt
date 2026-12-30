@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.listing.server.endpoint
 
+import com.wutsi.ndopify.AlternateConfiguration
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
@@ -10,7 +11,6 @@ import com.wutsi.ndopify.refdata.dto.RoleCode
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
  * The publication gate off: a PENDING or unusable verdict no longer refuses, a contradicted one still does, and the
  * listing status still does. Fixture: see PublishListingEndpointTest.
  */
-@TestPropertySource(properties = ["ndopify.listing.publish.require-owner-verification=false"])
+@AlternateConfiguration
 @Sql(value = ["/db/test/clean.sql", "/db/test/listing/PublishListingEndpoint.sql"])
 class PublishListingWithoutOwnerVerificationEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     override val roles = arrayOf(RoleCode.ADMIN) // The changes: see ListingAccessEndpointTest for the others

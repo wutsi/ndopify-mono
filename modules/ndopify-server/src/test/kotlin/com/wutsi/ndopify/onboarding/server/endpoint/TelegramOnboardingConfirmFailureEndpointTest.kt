@@ -6,12 +6,10 @@ import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
-import com.wutsi.ndopify.listing.server.service.ListingService
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,9 +19,6 @@ import kotlin.test.assertNull
 
 @Sql(value = ["/db/test/clean.sql", "/db/test/onboarding/OnboardingFlowEndpoint.sql"])
 class TelegramOnboardingConfirmFailureEndpointTest : AbstractTelegramOnboardingEndpointTest() {
-    @MockitoSpyBean
-    private lateinit var listingService: ListingService
-
     @Test
     fun `AC7 and AC8 - a failed confirmation rolls back, keeps the draft and Réessayer creates once`() {
         walkToRecap()

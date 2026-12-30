@@ -1,4 +1,8 @@
 spring:
+    datasource:
+        hikari: # A cached Spring context keeps no idle connection: ~30 of them share MySQL's 151 connections
+            minimum-idle: 0
+            idle-timeout: 10000
     jpa:
         properties:
             hibernate:
@@ -11,7 +15,7 @@ spring:
         test-connection: false
         properties:
             mail:
-                debug: true
+                debug: false
                 smtp:
                     from: no-reply@wutsi.com
                     auth: false

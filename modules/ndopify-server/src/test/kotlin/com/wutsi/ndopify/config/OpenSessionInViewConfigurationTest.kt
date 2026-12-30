@@ -1,12 +1,11 @@
 package com.wutsi.ndopify.config
 
+import com.wutsi.ndopify.ServerIntegrationTest
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.env.YamlPropertySourceLoader
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.ApplicationContext
 import org.springframework.core.io.ClassPathResource
 import org.springframework.orm.jpa.support.OpenEntityManagerInViewInterceptor
-import org.springframework.test.context.ActiveProfiles
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -17,8 +16,7 @@ import kotlin.test.assertTrue
  * connection) outside its transactions. Spring Boot registers this interceptor only when `spring.jpa.open-in-view` is
  * true, so its absence is the setting's observable effect.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("qa")
+@ServerIntegrationTest
 class OpenSessionInViewConfigurationTest {
     @Autowired
     private lateinit var context: ApplicationContext

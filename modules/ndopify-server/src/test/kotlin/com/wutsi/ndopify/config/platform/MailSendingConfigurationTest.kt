@@ -2,21 +2,19 @@ package com.wutsi.ndopify.config.platform
 
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetup
+import com.wutsi.ndopify.ServerIntegrationTest
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.platform.mail.Receipient
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.test.context.ActiveProfiles
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** The server's own settings reach `ndopify-mail`'s sender; how a message is built is tested in that library. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("qa")
+@ServerIntegrationTest
 class MailSendingConfigurationTest {
     @Value("\${spring.mail.username}")
     private lateinit var username: String

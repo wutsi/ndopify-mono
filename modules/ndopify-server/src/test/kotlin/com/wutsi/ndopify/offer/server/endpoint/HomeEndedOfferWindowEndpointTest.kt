@@ -1,9 +1,9 @@
 package com.wutsi.ndopify.offer.server.endpoint
 
+import com.wutsi.ndopify.AlternateConfiguration
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
 import org.springframework.http.HttpStatus
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
  * The home's ended-offer grace window is configurable: setting 5 days excludes a 6-day-old ending that the default
  * 7-day window admits.
  */
-@TestPropertySource(properties = ["ndopify.offer.home.ended-days=5"])
+@AlternateConfiguration
 @Sql(
     value = [
         "/db/test/clean.sql",

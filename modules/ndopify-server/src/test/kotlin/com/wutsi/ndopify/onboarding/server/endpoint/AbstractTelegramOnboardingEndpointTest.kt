@@ -10,6 +10,8 @@ import com.wutsi.ndopify.contract.server.dao.ContractRepository
 import com.wutsi.ndopify.customer.server.dao.CustomerRepository
 import com.wutsi.ndopify.listing.server.dao.ListingImageRepository
 import com.wutsi.ndopify.listing.server.dao.ListingRepository
+import com.wutsi.ndopify.listing.server.service.ListingImageService
+import com.wutsi.ndopify.listing.server.service.ListingService
 import com.wutsi.ndopify.mandate.server.dao.AssignmentRepository
 import com.wutsi.ndopify.mandate.server.dao.MandateRepository
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
@@ -44,6 +46,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import java.io.File
 import java.time.Clock
 import java.time.Instant
@@ -122,6 +125,13 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
 
     @MockitoBean
     protected lateinit var storageProvider: StorageServiceProvider
+
+    // Spied here, not in the subclasses that stub them, so that they all share one Spring context
+    @MockitoSpyBean
+    protected lateinit var listingService: ListingService
+
+    @MockitoSpyBean
+    protected lateinit var listingImageService: ListingImageService
 
     @TempDir
     lateinit var storageDir: File

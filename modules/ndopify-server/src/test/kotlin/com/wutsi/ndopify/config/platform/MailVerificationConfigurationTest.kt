@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.config.platform
 
+import com.wutsi.ndopify.ServerIntegrationTest
 import com.wutsi.ndopify.platform.mail.verification.EmailVerifier
 import com.wutsi.ndopify.platform.mail.verification.EmailVerifierNone
 import com.wutsi.ndopify.platform.mail.verification.EmailVerifierSES
@@ -7,10 +8,8 @@ import com.wutsi.ndopify.platform.mail.verification.SesEmailVerifierHealthIndica
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.env.YamlPropertySourceLoader
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.ApplicationContext
 import org.springframework.core.io.ClassPathResource
-import org.springframework.test.context.ActiveProfiles
 import software.amazon.awssdk.services.sesv2.SesV2Client
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,8 +20,7 @@ import kotlin.test.assertTrue
  * Every profile runs `ndopify.mail.verification.provider: none` since #717: the default boot creates no SES client,
  * verifier or health bean, and the shipped TEST and PROD profiles carry no override.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("qa")
+@ServerIntegrationTest
 class MailVerificationConfigurationTest {
     @Autowired
     private lateinit var context: ApplicationContext

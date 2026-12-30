@@ -11,7 +11,6 @@ import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.config.platform.TelegramConfiguration
 import com.wutsi.ndopify.listing.dto.ListingStatus
-import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.onboarding.server.conversation.ChatCapabilities
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMenuCommand
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingMenu
@@ -19,7 +18,6 @@ import com.wutsi.ndopify.platform.image.Images
 import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import org.slf4j.LoggerFactory
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.test.context.jdbc.Sql
 import java.util.Base64
 import java.util.Date
@@ -39,9 +37,6 @@ class TelegramPhotoUploadIsolationEndpointTest : AbstractTelegramOnboardingEndpo
         private const val TTL_MS = 48L * 3_600_000L
         private const val MORE_TEXT = "Envoyez d'autres photos, ou touchez Terminer."
     }
-
-    @MockitoSpyBean
-    private lateinit var listingImageService: ListingImageService
 
     private fun finishButton() = TelegramButton("Terminer", callbackData = "onb:photo-upload-cancel")
 

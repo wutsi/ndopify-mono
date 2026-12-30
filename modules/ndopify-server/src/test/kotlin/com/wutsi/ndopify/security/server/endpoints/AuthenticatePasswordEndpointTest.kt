@@ -15,6 +15,7 @@ import com.wutsi.ndopify.security.dto.AuthenticateResponse
 import com.wutsi.ndopify.security.server.dao.ConfirmedEmailRepository
 import com.wutsi.ndopify.security.server.service.AccessTokenService
 import com.wutsi.ndopify.security.server.service.AuthFactorService
+import com.wutsi.ndopify.security.server.service.OtpGenerator
 import com.wutsi.ndopify.security.server.service.PasswordEncryptor
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
@@ -32,6 +33,10 @@ import kotlin.test.assertTrue
 class AuthenticatePasswordEndpointTest : TenantAwareEndpointIntegrationTest() {
     @MockitoBean
     private lateinit var passwordEncryptor: PasswordEncryptor
+
+    /** Not used: the same mocks as [AuthenticateOtpEndpointTest], to share its Spring context. */
+    @MockitoBean
+    private lateinit var otpGenerator: OtpGenerator
 
     @Autowired
     private lateinit var accessTokenService: AccessTokenService

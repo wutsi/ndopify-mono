@@ -3,13 +3,11 @@ package com.wutsi.ndopify.onboarding.server.endpoint
 import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingStatus
-import com.wutsi.ndopify.listing.server.service.ListingService
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,9 +23,6 @@ class TelegramPositionCaptureErrorEndpointTest : AbstractTelegramOnboardingEndpo
         private const val LAT = 3.8925
         private const val LONG = 11.5114
     }
-
-    @MockitoSpyBean
-    private lateinit var listingService: ListingService
 
     private fun capturerButton() =
         TelegramButton(OnboardingCopy.CAPTURER_POSITION, callbackData = "onb:${OnboardingActions.POSITION}")

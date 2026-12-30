@@ -46,7 +46,6 @@ abstract class AuthorizationAwareEndpointIntegrationTest : TenantAwareEndpointIn
     ): ClientHttpResponse {
         if (!this.anonymousUser) {
             val accessToken = accessTokenOverride ?: createAccessToken(application)
-            // set, not add: the interceptors of earlier test instances still run, and this one (the last) must win
             request.headers.set(HttpHeaders.AUTHORIZATION, "Bearer $accessToken")
         } else {
             request.headers.remove(HttpHeaders.AUTHORIZATION)

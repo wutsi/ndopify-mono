@@ -7,14 +7,11 @@ import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingStatus
-import com.wutsi.ndopify.listing.server.service.ListingImageService
-import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.platform.image.Images
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import org.junit.jupiter.api.DisplayName
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,9 +27,6 @@ class TelegramPhotoUploadErrorEndpointTest : AbstractTelegramOnboardingEndpointT
         private const val SAVE_FAILED_TEXT = "La photo n'a pas pu être enregistrée. Renvoyez la photo pour réessayer."
         private const val MORE_TEXT = "Envoyez d'autres photos, ou touchez Terminer."
     }
-
-    @MockitoSpyBean
-    private lateinit var listingImageService: ListingImageService
 
     private fun cancelButton() = TelegramButton("Annuler", callbackData = "onb:photo-upload-cancel")
 
