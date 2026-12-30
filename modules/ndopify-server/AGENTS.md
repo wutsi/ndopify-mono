@@ -187,8 +187,8 @@ Tests mirror the main package (`<domain>/server/<layer>/<Class>Test.kt`):
 - **Unit tests**: plain classes with mocked collaborators (`mockito-kotlin`), no Spring context. Pure algorithms are
   tested case by case — keep `MandateDispatcherTest` and `MatcherTest` covering every case.
 
-Spring tests use `@ServerIntegrationTest` (`qa` profile), never `@SpringBootTest`. Each new `@MockitoBean` or property
-set boots another context: reuse a base class's or `@AlternateConfiguration`.
+Spring tests use `@ServerIntegrationTest`, never `@SpringBootTest`. A new `@MockitoBean` or property set boots
+another context: reuse a base class's.
 
 Base classes:
 
