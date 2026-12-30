@@ -633,7 +633,14 @@ def mailpit_request(path: str, timeout: int = TIMEOUT_SECONDS) -> dict:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             raw = response.read()
     except urllib.error.HTTPError as error:
-        raise ApiError(error.code, detail="mailpit request failed") from None
+        detail = "mailpit request failed"
+        try:
+            message = " ".join(error.read(200).decode("utf-8", "replace").split())
+            if message:
+                detail = f"{detail}: {message}"
+        except Exception:
+            pass
+        raise ApiError(error.code, detail=detail) from None
     except (urllib.error.URLError, TimeoutError, OSError):
         raise ApiError(0, detail="mailpit request failed") from None
     if not raw:
@@ -651,9 +658,10 @@ def mailpit_offer_link(
     if not recipient_email.lower().endswith("@" + email_domain.lower()):
         raise QaError(f"offer {offer_number}'s recipient is not at the QA domain")
     prefix = f"Offre n° {offer_number} :"
+    query = urllib.parse.urlencode({"query": f"Offre n° {offer_number}", "limit": 50})
 
     def find():
-        answer = mailpit_request("/api/v1/search?limit=50") or {}
+        answer = mailpit_request(f"/api/v1/search?{query}") or {}
         for message in answer.get("messages", []):
             subject = message.get("Subject") or ""
             recipients = {(item.get("Email") or "").lower() for item in (message.get("To") or [])}
