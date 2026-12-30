@@ -1,15 +1,15 @@
 package com.wutsi.ndopify.match.server.endpoint
 
+import com.wutsi.ndopify.AlternateConfiguration
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.match.dto.SearchMatchResponse
 import org.springframework.http.HttpStatus
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-@TestPropertySource(properties = ["ndopify.match.closed-listing.days=5"])
+@AlternateConfiguration
 @Sql(value = ["/db/test/clean.sql", "/db/test/match/SearchClosedListingMatch.sql"])
 class SearchClosedListingMatchWindowEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     @Test

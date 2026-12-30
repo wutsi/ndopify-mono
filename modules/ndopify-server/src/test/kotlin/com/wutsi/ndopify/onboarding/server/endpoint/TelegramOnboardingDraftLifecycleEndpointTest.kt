@@ -10,14 +10,12 @@ import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
-import com.wutsi.ndopify.listing.server.service.ListingService
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.platform.image.Images
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import org.mockito.Mockito.verify
 import org.slf4j.LoggerFactory
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.test.context.jdbc.Sql
 import java.io.File
 import java.util.Date
@@ -30,9 +28,6 @@ import kotlin.test.assertTrue
 
 @Sql(value = ["/db/test/clean.sql", "/db/test/onboarding/OnboardingFlowEndpoint.sql"])
 class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingEndpointTest() {
-    @MockitoSpyBean
-    private lateinit var listingService: ListingService
-
     private val entryIntro48 = "Ajouter un bien\n" + OnboardingCopy.intro(48)
     private val transactionText = "Étape 1 sur 8 · Transaction\nLocation ou vente ?"
     private val transactionButtons = listOf(

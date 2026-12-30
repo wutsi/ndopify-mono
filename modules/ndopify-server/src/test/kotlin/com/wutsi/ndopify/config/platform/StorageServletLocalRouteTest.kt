@@ -1,19 +1,15 @@
 package com.wutsi.ndopify.config.platform
 
+import com.wutsi.ndopify.ServerIntegrationTest
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.resttestclient.TestRestTemplate
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.HttpStatus
-import org.springframework.test.context.ActiveProfiles
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
-@ActiveProfiles("qa")
+@ServerIntegrationTest
 class StorageServletLocalRouteTest {
     @Autowired
     private lateinit var rest: TestRestTemplate

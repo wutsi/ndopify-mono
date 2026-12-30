@@ -1,12 +1,12 @@
 package com.wutsi.ndopify.party.endpoint
 
+import com.wutsi.ndopify.AlternateConfiguration
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.party.dto.GetKycCaseResponse
 import com.wutsi.ndopify.party.dto.KycStatus
 import org.springframework.http.HttpStatus
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
  * verified by `KycJobs` only.
  */
 @Sql(value = ["/db/test/clean.sql", "/db/test/party/VerifyKycCaseEndpoint.sql"])
-@TestPropertySource(properties = ["ndopify.endpoints.ops=false"])
+@AlternateConfiguration
 class VerifyKycCaseOpsEndpointDisabledTest : AuthorizationAwareEndpointIntegrationTest() {
     @Test
     fun `not served`() {

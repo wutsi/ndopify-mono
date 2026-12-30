@@ -1,8 +1,7 @@
 package com.wutsi.ndopify.offer.server.service
 
+import com.wutsi.ndopify.ServerIntegrationTest
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
@@ -14,8 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /** The OFF-<year>-<sequence> number: one sequence per tenant and year, in the tenant's time zone, with no gap. */
-@SpringBootTest
-@ActiveProfiles("qa")
+@ServerIntegrationTest
 @Sql(value = ["/db/test/clean.sql", "/db/test/offer/OfferNumberGeneratorTest.sql"])
 class OfferNumberGeneratorTest {
     @Autowired

@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.mandate.server.endpoint
 
+import com.wutsi.ndopify.AlternateConfiguration
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
@@ -7,14 +8,13 @@ import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.GetAssignmentResponse
 import com.wutsi.ndopify.refdata.dto.RoleCode
 import org.springframework.http.HttpStatus
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** With `ndopify.endpoints.ops=false` (as in prod), `POST /v1/assignments/{id}/expire` doesn't exist. */
 @Sql(value = ["/db/test/clean.sql", "/db/test/mandate/ExpireAssignmentEndpoint.sql"])
-@TestPropertySource(properties = ["ndopify.endpoints.ops=false"])
+@AlternateConfiguration
 class ExpireAssignmentOpsEndpointDisabledTest : AuthorizationAwareEndpointIntegrationTest() {
     // The fixture has no caller (user 11): the assertions are about the ops endpoint and the assignment's state,
     // not about the caller, so run as an admin to read that state.

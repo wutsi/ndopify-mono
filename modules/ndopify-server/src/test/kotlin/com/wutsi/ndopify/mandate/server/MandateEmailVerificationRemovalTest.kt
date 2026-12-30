@@ -1,7 +1,5 @@
 package com.wutsi.ndopify.mandate.server
 
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.test.context.ActiveProfiles
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
@@ -9,8 +7,6 @@ import kotlin.test.assertFailsWith
  * The mandate-only e-mail verification policy and its `ClientIp` plumbing are gone (#717); the platform verification
  * port stays for a future use.
  */
-@SpringBootTest
-@ActiveProfiles("qa")
 class MandateEmailVerificationRemovalTest {
     @Test
     fun `AC4 - the mandate-only e-mail verification classes and ClientIp are gone`() {

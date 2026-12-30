@@ -6,13 +6,11 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ImageStatus
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
-import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.platform.image.Images
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.test.context.jdbc.Sql
 import java.io.File
 import kotlin.test.Test
@@ -23,9 +21,6 @@ import kotlin.test.assertTrue
 
 @Sql(value = ["/db/test/clean.sql", "/db/test/onboarding/OnboardingFlowEndpoint.sql"])
 class TelegramOnboardingPhotoConfirmEndpointTest : AbstractTelegramOnboardingEndpointTest() {
-    @MockitoSpyBean
-    private lateinit var listingImageService: ListingImageService
-
     private fun upload(fileId: String, path: String, bytes: ByteArray): List<SentMessage> {
         stubTelegramDownload(fileId, path, bytes.size.toLong(), bytes)
         return sendPhotoMessage(CHAT_ID, fileId, bytes.size.toLong())

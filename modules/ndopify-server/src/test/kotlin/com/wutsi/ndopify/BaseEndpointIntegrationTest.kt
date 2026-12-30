@@ -12,15 +12,10 @@ import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.resttestclient.TestRestTemplate
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.context.annotation.Import
 import org.springframework.http.HttpRequest
 import org.springframework.http.client.ClientHttpRequestExecution
 import org.springframework.http.client.ClientHttpRequestInterceptor
 import org.springframework.http.client.ClientHttpResponse
-import org.springframework.test.annotation.DirtiesContext
-import org.springframework.test.context.ActiveProfiles
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -28,11 +23,7 @@ import java.net.URL
 import kotlin.test.AfterTest
 import kotlin.test.assertEquals
 
-@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
-@ActiveProfiles("qa")
-@Import(AsyncTaskTrackerConfiguration::class)
+@ServerIntegrationTest
 abstract class BaseEndpointIntegrationTest : ClientHttpRequestInterceptor {
     companion object {
         const val DEVICE_ID = "device-test"
@@ -86,6 +77,8 @@ abstract class BaseEndpointIntegrationTest : ClientHttpRequestInterceptor {
 
     @AfterTest
     fun tearDown() {
+        // The context, so `rest`, is shared with other classes: left in, this one's headers would leak into their calls
+        rest.restTemplate.interceptors.remove(this)
         awaitAsyncTasks()
         if (smtp.isRunning) {
             smtp.stop()
