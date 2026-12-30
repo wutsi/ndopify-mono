@@ -4,7 +4,7 @@
 
 **PRD:** PRD-008
 **Story:** [#936](https://github.com/wutsi/ndopify-mono/issues/936) (`UI: yes`)
-**Base:** 731bb6085886d4762e25098880044f2a663e2e90
+**Base:** 4efdfc7114a8c4a7d322b537c283868cf5cd76ac
 **Builds on:** none
 **Stands on:** merged #934 and #935 (the Lease agreement's draft/edit and send/sign/expiry work, its pages and the sandbox fixtures), whose merged code and copy this plan builds on; no open blocker remains.
 **Prototype (approved):** reused from PRD-008 — [`.bir/prd/008-lease-agreement/prototype/partner-central/mandate.html`](../prd/008-lease-agreement/prototype/partner-central/mandate.html) (*Contrat de bail* section: cancelled; hidden outside Under offer), [`.bir/prd/008-lease-agreement/prototype/partner-central/mandate/lease-agreement.html`](../prd/008-lease-agreement/prototype/partner-central/mandate/lease-agreement.html) (cancelled state, cancellation confirmation, cancelled flash), [`.bir/prd/008-lease-agreement/prototype/esignature/sign.html`](../prd/008-lease-agreement/prototype/esignature/sign.html) (unavailable when cancelled); delta: none
@@ -205,6 +205,8 @@
 
 ## QA
 
+**Environment:** sandbox
+
 ```yaml
 - ac: AC1
   type: covered
@@ -223,9 +225,9 @@
     - The danger zone Annuler le contrat de bail shows "Les parties ne pourront plus signer le contrat de bail. Cette action est définitive." and the danger action Annuler le contrat de bail
     - The confirmation shows "Le contrat de bail sera annulé et les parties ne pourront plus le signer." with Retour and Confirmer l'annulation
     - Confirming returns to the agreement page with the success flash "Contrat de bail annulé."
-    - The sandbox keeps its fixed fixtures, so the page still reads En attente de signature; on TEST the agreement is cancelled and shows the cancelled state of AC3
+    - The agreement page still reads En attente de signature (the sandbox answers the cancel without changing its fixture)
   prototype: .bir/prd/008-lease-agreement/prototype/partner-central/mandate/lease-agreement.html
-  note: The sandbox answers POST /v1/lease-agreements/{id}/cancel with 200 and changes nothing; LeaseAgreementCancellationEndpointTest, LeaseAgreementControllerTest and LeaseAgreementTemplateTest pin the cancellation, the confirmation, the flash and the refusals.
+  note: The scripts open the sandbox's own fixtures, so the story's QA is checked in the sandbox; the sandbox answers POST /v1/lease-agreements/{id}/cancel with 200 and changes nothing, and LeaseAgreementCancellationEndpointTest pins the saved CANCELLED status, no e-mail and the refusals while LeaseAgreementControllerTest and LeaseAgreementTemplateTest pin the confirmation, the flash and the refusals.
 - ac: AC3
   type: manual
   title: "The cancelled Lease agreement page and the mandate section show the cancelled state, and a new Lease agreement can follow"
@@ -262,7 +264,7 @@
     - The page shows Contrat indisponible with the alert Contrat annulé and "Plus rien à signer." and the listing Agent's contact link, with no signature step
     - No contract text, signature action or signed copy is shown
   prototype: .bir/prd/008-lease-agreement/prototype/esignature/sign.html
-  note: The sandbox serves ctr-lease-3025 to the contract party with status CANCELLED; the existing e-signature portal renders its blocked cancelled state without any change (SignViewsTest and SignTemplateTest pin it; ContractEndpointsTest and ESignaturePageReadsTest pin the sandbox reads).
+  note: The sandbox serves ctr-lease-3025 to the contract party with status CANCELLED, and marc.locataire@demo.invalid with the code 123456 is the sandbox's contract-party sign-in; the existing e-signature portal renders its blocked cancelled state without any change (SignViewsTest and SignTemplateTest pin it; ContractEndpointsTest and ESignaturePageReadsTest pin the sandbox reads).
 - ac: AC7
   type: covered
   title: "The sandbox demonstrates the cancelled Lease agreement state"
@@ -275,11 +277,13 @@
   viewports: [mobile, desktop]
   steps:
     - On a 390 px viewport with JavaScript disabled, open /mandates/3018/lease-agreement/ctr-lease-3018
-    - Click Annuler le contrat de bail, read the confirmation, click Retour
+    - Click Annuler le contrat de bail, read the confirmation, click Confirmer l'annulation, then return to the agreement page
+    - Open /mandates/3018/lease-agreement/ctr-3018?cancel=1 again and click Retour
     - Open /mandates/3025 and its cancelled agreement page /mandates/3025/lease-agreement/ctr-lease-3025
     - Repeat at 1440 px
   expect:
     - The danger zone, its confirmation form and the Retour and Confirmer l'annulation actions render and work without any script
+    - Confirming posts as a plain form and returns to the agreement page with the flash "Contrat de bail annulé."
     - On the phone the actions stack with full-width buttons and no horizontal scroll appears
     - At 1440 px the cancelled page and the confirmation follow the approved prototype
   prototype: .bir/prd/008-lease-agreement/prototype/partner-central/mandate/lease-agreement.html
