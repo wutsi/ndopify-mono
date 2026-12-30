@@ -98,7 +98,9 @@ Required for local development:
 No RabbitMQ or messaging broker is wired up today. E-mails (agent welcome, OTP codes, KYC status, mandate
 confirmations and assignments, contracts to sign, signed and renewed, listings published or sent back, match alerts and
 proposals, visit and offer lifecycles, Telegram links) go to the SMTP server configured under `spring.mail` —
-`localhost:1025` by default, e.g. [Mailpit](https://mailpit.axllent.org/).
+`localhost:1025` by default, e.g. [Mailpit](https://mailpit.axllent.org/). On TEST, e-mail addressed to the QA domain
+goes to the hosted Mailpit's HTTP send API instead while every other recipient stays on SMTP (see *E-mail delivery on
+TEST (Mailpit)*).
 The LLM calls use `DEEPSEEK_API_KEY`: the vision client (`spring.ai.openai`, OpenAI-compatible: KYC documents,
 listing pictures) and the text client (`spring.ai.deepseek`) both currently point at DeepSeek (`deepseek-flash`).
 It is optional locally — the app boots without it and the AI features fail when called — and the `test` and `prod`
@@ -110,8 +112,9 @@ be set for local dev unless exercising real MTN calls. Local file storage defaul
 The deployed profiles (`test`, `prod`) also read `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SMTP_HOST`, `SMTP_PORT`,
 `SMTP_USER`, `SMTP_PASSWORD`, `JWT_SECRET`, `SERVER_URL`, `TELEGRAM_WEBHOOK_SECRET`, `IMAGE_KIT_ENDPOINT_URL`,
 `MTN_COLLECTION_SUBSCRIPTION_KEY` and the AWS credentials (`AWS_ACCESS_KEY`, `AWS_SECRET_KEY`); `test` adds
-`QA_SIGN_IN_ENABLED`, `QA_SIGN_IN_SECRET` and `QA_EMAIL_DOMAIN` (see *QA persona sign-in on TEST*); `prod` adds
-`MTN_COLLECTION_USER_ID` and `MTN_COLLECTION_API_KEY`.
+`QA_SIGN_IN_ENABLED`, `QA_SIGN_IN_SECRET` and `QA_EMAIL_DOMAIN` (see *QA persona sign-in on TEST*) and
+`MAILPIT_SERVER_URL`, `MAILPIT_USER` and `MAILPIT_PASSWORD` (no default: missing one prevents startup; see *E-mail
+delivery on TEST (Mailpit)*); `prod` adds `MTN_COLLECTION_USER_ID` and `MTN_COLLECTION_API_KEY`.
 
 ## Running the Server
 
@@ -124,6 +127,26 @@ First-time local setup requires importing the locations (see `LocationEndpoints`
 ```bash
 curl "http://localhost:8080/v1/locations/import?country=<ISO-country-code>"
 ```
+
+## E-mail delivery on TEST (Mailpit)
+
+TEST only: `ndopify.mail.mailpit.enabled` is off by default (`false`) and only TEST sets it `true`; every other
+environment, local development, PROD, the sandbox and the test suite keep SMTP as their only transport. On TEST, an
+e-mail whose recipient's domain part is the QA domain (`QA_EMAIL_DOMAIN`, the QA personas' domain, matched
+case-insensitively) is posted to `POST <MAILPIT_SERVER_URL>/api/v1/send` with basic authentication of `MAILPIT_USER`
+and `MAILPIT_PASSWORD`, and never over SMTP; every other recipient goes over SMTP as today, with TEST's `spring.mail`
+settings, `SMTP_*` secrets and SMTP health check unchanged.
+
+The hosted Mailpit stores QA-domain messages in an inbox that holds QA-domain mail only and relays nothing, readable
+through `GET /api/v1/search`, `GET /api/v1/message/{id}` or its inbox page. The TEST deployment sets `QA_EMAIL_DOMAIN`
+and the three `MAILPIT_*` values on `ndopify-server-test` from GitHub secrets — never in the repository, logs, issues
+or evidence — and `application-test.yml` maps them with no default, so the server fails the startup when the routing
+is on and a value is missing.
+
+Every QA-domain message keeps its sender address and display name, recipient, subject, `Content-Language`, HTML body
+and attachments; a QA-domain visit e-mail loses its iCalendar part because Mailpit's HTTP send API has no calendar
+field (SMTP copies keep it). A Mailpit outage or rejection is logged without credentials and never fails the action:
+one attempt, no retry, no SMTP fallback.
 
 ## QA persona sign-in on TEST
 

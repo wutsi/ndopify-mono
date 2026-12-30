@@ -304,6 +304,12 @@ ndopify:
             down-ttl-minutes: 1
 
     mail:
+        mailpit:
+            enabled: false                    # TEST-only: QA-domain e-mail to Mailpit, every other recipient over SMTP
+            qa-domain: ""                     # ${QA_EMAIL_DOMAIN} in TEST; required when enabled
+            url: ""                           # ${MAILPIT_SERVER_URL} in TEST; required when enabled
+            user: ""                          # ${MAILPIT_USER} in TEST
+            password: ""                      # ${MAILPIT_PASSWORD} in TEST; never logged
         verification:
             provider: none                    # none | ses; none everywhere since #717 (the mandate's confirmation e-mail proves the address)
             ses:

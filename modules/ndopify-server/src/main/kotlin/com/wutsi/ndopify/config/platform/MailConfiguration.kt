@@ -5,12 +5,14 @@ import com.github.mustachejava.MustacheFactory
 import com.github.mustachejava.resolver.ClasspathResolver
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
+import com.wutsi.ndopify.platform.mail.MailpitSender
 import com.wutsi.ndopify.platform.mail.verification.EmailVerifier
 import com.wutsi.ndopify.platform.mail.verification.EmailVerifierNone
 import com.wutsi.ndopify.platform.mail.verification.EmailVerifierSES
 import com.wutsi.ndopify.platform.mail.verification.SesEmailVerifierHealthIndicator
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
+import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.health.contributor.HealthIndicator
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -26,9 +28,12 @@ import java.time.Duration
  * Wires e-mail: sending (`ndopify-mail`'s `MailService` and `MailBodyResolver`) and, behind
  * `ndopify.mail.verification.provider`, verification — the `none` verifier by default, the SES client, its verifier
  * and its health indicator when `ses`. The SDK's own call timeout bounds a slow SES, so it never holds a submission
- * past `ndopify.mail.verification.timeout-seconds`.
+ * past `ndopify.mail.verification.timeout-seconds`. The TEST-only Mailpit routing sits behind `ndopify.mail.mailpit.*`
+ * (`MailpitProperties`: off by default; QA-domain e-mail goes to Mailpit's HTTP send API when enabled, every other
+ * recipient and every other environment stays on SMTP).
  */
 @Configuration
+@EnableConfigurationProperties(MailpitProperties::class)
 open class MailConfiguration(
     private val mail: JavaMailSender,
     @param:Value("\${ndopify.mail.verification.ses.region}") private val region: String,
@@ -38,12 +43,23 @@ open class MailConfiguration(
     @param:Value("\${ndopify.mail.verification.health.up-ttl-minutes}") private val upTtlMinutes: Long,
     @param:Value("\${ndopify.mail.verification.health.down-ttl-seconds}") private val downTtlSeconds: Long,
     private val clock: Clock,
+    private val mailpitProperties: MailpitProperties,
 ) {
     @Bean
     open fun mailService(
         @Value("\${spring.mail.properties.mail.smtp.from:\${spring.mail.username:no-reply@wutsi.com}}") from: String,
     ): MailService {
-        return MailService(mail, from)
+        val mailpit = if (mailpitProperties.enabled) {
+            MailpitSender(
+                url = mailpitProperties.url,
+                user = mailpitProperties.user,
+                password = mailpitProperties.password,
+                qaDomain = mailpitProperties.qaDomain,
+            )
+        } else {
+            null
+        }
+        return MailService(mail, from, mailpit)
     }
 
     @Bean

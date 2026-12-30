@@ -47,6 +47,13 @@ logging:
 ndopify:
     endpoints:
         ops: true                          # Kept on in TEST: admin-only (platform/endpoint)
+    mail:
+        mailpit:                           # No default: the server does not start with the routing on and a value missing
+            enabled: true
+            qa-domain: ${QA_EMAIL_DOMAIN}
+            url: ${MAILPIT_SERVER_URL}
+            user: ${MAILPIT_USER}
+            password: ${MAILPIT_PASSWORD}
     qa:
         sign-in:
             enabled: ${QA_SIGN_IN_ENABLED:false}

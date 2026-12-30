@@ -202,6 +202,9 @@ jobs:
                     QA_SIGN_IN_ENABLED: "true"
                     QA_SIGN_IN_SECRET: ${{secrets.QA_SIGN_IN_SECRET}}
                     QA_EMAIL_DOMAIN: ${{secrets.QA_EMAIL_DOMAIN}}
+                    MAILPIT_SERVER_URL: ${{secrets.MAILPIT_SERVER_URL}}
+                    MAILPIT_USER: ${{secrets.MAILPIT_USER}}
+                    MAILPIT_PASSWORD: ${{secrets.MAILPIT_PASSWORD}}
                     TELEGRAM_TOKEN: ${{secrets.TELEGRAM_TOKEN}}
                     TELEGRAM_BOT_USERNAME: ${{secrets.TELEGRAM_BOT_USERNAME}}
                     TELEGRAM_WEBHOOK_SECRET: ${{secrets.TELEGRAM_WEBHOOK_SECRET}}
@@ -221,6 +224,9 @@ jobs:
                     heroku config:set --app "$HEROKU_APP" SMTP_PASSWORD="$SMTP_PASSWORD"
                     heroku config:set --app "$HEROKU_APP" SMTP_HOST="$SMTP_HOST"
                     heroku config:set --app "$HEROKU_APP" SMTP_PORT="$SMTP_PORT"
+                    heroku config:set --app "$HEROKU_APP" MAILPIT_SERVER_URL="$MAILPIT_SERVER_URL"
+                    heroku config:set --app "$HEROKU_APP" MAILPIT_USER="$MAILPIT_USER"
+                    heroku config:set --app "$HEROKU_APP" MAILPIT_PASSWORD="$MAILPIT_PASSWORD"
                     heroku config:set --app "$HEROKU_APP" JWT_SECRET="$JWT_SECRET"
                     heroku config:set --app "$HEROKU_APP" SERVER_URL="$SERVER_URL"
                     heroku config:set --app "$HEROKU_APP" QA_SIGN_IN_ENABLED="$QA_SIGN_IN_ENABLED" QA_SIGN_IN_SECRET="$QA_SIGN_IN_SECRET" QA_EMAIL_DOMAIN="$QA_EMAIL_DOMAIN"
