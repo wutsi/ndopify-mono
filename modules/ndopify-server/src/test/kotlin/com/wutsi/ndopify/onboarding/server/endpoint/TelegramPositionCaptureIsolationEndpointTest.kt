@@ -186,10 +186,11 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
     }
 
     @Test
-    fun `AC9 - Telegram menu carries position as Capturer la position d'un bien, while a pin-less capability omits it`() {
+    fun `AC1 - Telegram menu carries add, cancel, photos and position as Capturer la position d'un bien, while a pin-less capability omits it`() {
         assertEquals(
             listOf(
                 TelegramBotCommand("add", "Ajouter un bien"),
+                TelegramBotCommand("cancel", "Annuler l'ajout d'un bien"),
                 TelegramBotCommand("photos", "Ajouter des photos"),
                 TelegramBotCommand("position", "Capturer la position d'un bien"),
                 TelegramBotCommand("mandates", "Mes mandats"),
@@ -199,6 +200,7 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
         assertEquals(
             listOf(
                 ChatMenuCommand("add", "Ajouter un bien"),
+                ChatMenuCommand("cancel", "Annuler l'ajout d'un bien"),
                 ChatMenuCommand("photos", "Ajouter des photos"),
                 ChatMenuCommand("mandates", "Mes mandats"),
             ),
@@ -207,6 +209,7 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
         assertEquals(
             listOf(
                 ChatMenuCommand("add", "Ajouter un bien"),
+                ChatMenuCommand("cancel", "Annuler l'ajout d'un bien"),
                 ChatMenuCommand("photos", "Ajouter des photos"),
                 ChatMenuCommand("position", "Capturer la position d'un bien"),
                 ChatMenuCommand("mandates", "Mes mandats"),

@@ -36,6 +36,7 @@ object OnboardingCopy {
     const val ANNULER = "Annuler"
     const val TERMINER = "Terminer"
     const val AJOUTER_UN_BIEN = "Ajouter un bien"
+    const val ANNULER_AJOUT_UN_BIEN = "Annuler l'ajout d'un bien"
     const val AJOUTER_DES_PHOTOS = "Ajouter des photos"
 
     const val CAPTURER_POSITION = "Capturer la position d'un bien"

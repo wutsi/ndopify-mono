@@ -1495,6 +1495,11 @@ class OnboardingCopyTest {
     }
 
     @Test
+    fun `AC1 - the cancel menu label matches the approved prototype`() {
+        assertEquals("Annuler l'ajout d'un bien", OnboardingCopy.ANNULER_AJOUT_UN_BIEN)
+    }
+
+    @Test
     fun `AC2 - photo upload chooser labels and count format match the approved prototype`() {
         assertEquals("0 photo / 20", OnboardingCopy.photoRatio(0))
         assertEquals("1 photo / 20", OnboardingCopy.photoRatio(1))
@@ -2274,6 +2279,7 @@ class OnboardingCopyTest {
             OnboardingCopy.ANNULER,
             OnboardingCopy.TERMINER,
             OnboardingCopy.AJOUTER_UN_BIEN,
+            OnboardingCopy.ANNULER_AJOUT_UN_BIEN,
             OnboardingCopy.positionChooserMessage(),
             OnboardingCopy.positionSoleMessage("Appartement, Bastos · mandat n° 203", false),
             OnboardingCopy.positionPinRequest("Appartement, Bastos · mandat n° 203", false),
