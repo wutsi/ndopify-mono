@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review index — #959 one Offer page for every reader</title>
+<style>
+    :root { color-scheme: light; }
+    body { margin: 0; padding: 2rem 1rem 4rem; background: #f8f8f8; color: #040404; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    main { max-width: 60rem; margin: 0 auto; background: #fff; border: 1px solid #dfdfdf; padding: 2rem; }
+    h1 { margin: 0 0 .25rem; font-size: 1.9rem; line-height: 1.2; }
+    h2 { margin: 2.25rem 0 .5rem; font-size: 1.3rem; border-bottom: 1px solid #dfdfdf; padding-bottom: .25rem; }
+    h3 { margin: 1.75rem 0 .5rem; font-size: 1.05rem; }
+    p, li { max-width: 75ch; }
+    code { font-size: .9em; overflow-wrap: anywhere; }
+    a { color: #1d7edf; }
+    .meta { margin: 0 0 1.5rem; color: #555; font-size: .95rem; }
+    table { width: 100%; border-collapse: collapse; margin: .75rem 0 1.25rem; font-size: .95rem; }
+    th, td { text-align: left; vertical-align: top; padding: .45rem .5rem; border: 1px solid #dfdfdf; }
+    th { background: #e4edf7; }
+    td code { display: inline-block; margin: .1rem 0; }
+    .badge { display: inline-block; padding: .1rem .45rem; border-radius: 999px; background: #dbeafe; color: #1e3a8a; font-size: .8rem; font-weight: 600; }
+    .changed { background: #fef3c7; color: #78350f; }
+    details { margin-top: 1rem; }
+    summary { cursor: pointer; font-weight: 600; }
+    ul { padding-left: 1.25rem; }
+    .swatch { display: inline-block; width: .7rem; height: .7rem; border: 1px solid #dfdfdf; vertical-align: middle; margin-right: .25rem; }
+</style>
+</head>
+<body>
+<main>
+    <h1>#959 — One Offer page for every reader</h1>
+    <p class="meta">Partner Central · story <strong>#959</strong> · baseline: <code>docs/prototype/partner-central/v2/</code> at <code>436b8b2aa</code>, with the approved #958 delta and merged #936 Lease agreement rows kept. This index is a story review index, not a screen of the product.</p>
+
+    <h2>Summary</h2>
+    <p>One Offer page, <code>offer/show.html</code>, now serves every reader — the Buyer's Agent, the Listing's Agent, the same Agent on both sides and an Admin — and the old received-Offer URL redirects to it. The reader's role comes from the Offer's data, never the URL; the prototype adds review-only switches (<code>?as=buyer|listing|both|admin</code>, <code>?state=</code>, <code>?mandate=</code>, <code>?listing=</code>).</p>
+    <ul>
+        <li><strong>Buyer's Agent:</strong> today's page, wording, states and actions unchanged; never restricted by the listing mandate.</li>
+        <li><strong>Listing's Agent:</strong> today's received-Offer wording and information on the same page; only <em>Transmettre au propriétaire</em> (with the listing's agent) and <em>Renvoyer l'e-mail</em> (awaiting the Owner); the listing-mandate gates stay (denied, consult-only on ended mandates).</li>
+        <li><strong>Same Agent on both sides:</strong> the Buyer's Agent's wording and actions, plus the listing side's state or action in one block labelled <em>Côté annonce</em> (<code>.mandate-panel.offer-state</code>). <em>Ouvrir l'offre reçue</em> and the detour through a received page are gone.</li>
+        <li><strong>Admin:</strong> the Buyer's Agent's wording with no action; the Buyer's Agent's back link.</li>
+        <li><strong>Back link:</strong> valid <code>back</code> origin kept (« ← Accueil » home; « ← Mandat » Buyer's Agent and both sides; « ← Offres reçues » Listing's Agent); defaults per side as the story says.</li>
+        <li><strong>Redirect and links:</strong> <code>offer/received.html</code> is only a redirect stub to <code>offer/show.html?id=…</code> keeping a valid <code>back</code> and dropping an invalid one; every Offer link in <code>index.html</code> and <code>mandate.html</code> opens <code>offer/show.html</code> with its return origin.</li>
+        <li>No new component, variant, token or CSS: the shipped <code>.mandate-panel</code>, <code>.offer-state</code>, <code>.alert</code>, <code>.offer-sheet</code>, <code>.review</code>, <code>.mandate-close</code>, <code>.btn</code> and <code>.back-link</code> are reused.</li>
+    </ul>
+
+    <h2>Pages in scope</h2>
+    <table>
+        <thead>
+            <tr><th>Page</th><th>Type</th><th>What changed</th><th>States to review</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><a href="offer/show.html?id=8001&amp;state=with-b-own"><code>offer/show.html</code></a></td>
+                <td><span class="badge changed">Changed</span></td>
+                <td>One Offer page for every reader. Buyer's Agent wording and actions; Listing's Agent received wording/panel/dates and its gates; same-Agent <em>Côté annonce</em> block; Admin read-only; unknown, denied and unavailable views; per-reader back link; all Offer actions keep the origin.</td>
+                <td>
+                    Buyer's Agent: <a href="offer/show.html?id=8003&amp;state=draft">draft</a>,
+                    <a href="offer/show.html?id=8003&amp;state=draft&amp;outcome=send-unpublished">blocked</a>,
+                    <a href="offer/show.html?id=8003&amp;status=AWAITING_BUYER">awaiting</a>,
+                    <a href="offer/show.html?id=8003&amp;state=awaiting-overdue">overdue</a>,
+                    <a href="offer/show.html?state=signed">signed</a>,
+                    <a href="offer/show.html?state=forward-confirm">forward confirm</a>,
+                    <a href="offer/show.html?state=with-b">with agent</a>,
+                    <a href="offer/show.html?state=with-owner">with owner</a>,
+                    <a href="offer/show.html?id=8003&amp;status=OWNER_APPROVED">accepted</a>,
+                    <a href="offer/show.html?id=8003&amp;status=OWNER_APPROVED&amp;state=close-confirm">close confirm</a>,
+                    <a href="offer/show.html?id=8003&amp;state=sans-suite-form">Sans suite form</a>,
+                    <a href="offer/show.html?id=8003&amp;state=sans-suite&amp;flash=sans-suite">Sans suite</a>,
+                    <a href="offer/show.html?id=8003&amp;status=BUYER_REFUSED">buyer refused</a>,
+                    <a href="offer/show.html?state=refused">owner refused</a>,
+                    <a href="offer/show.html?id=8003&amp;status=WITHDRAWN">withdrawn</a>,
+                    <a href="offer/show.html?id=8003&amp;status=EXPIRED">expired</a>,
+                    <a href="offer/show.html?state=closed-by-acceptance">closed by acceptance</a>,
+                    <a href="offer/show.html?id=8003&amp;state=closed">Location conclue</a>,
+                    <a href="offer/show.html?id=8020&amp;state=closed-sale&amp;as=buyer">Vente conclue</a>.<br>
+                    Listing's Agent: <a href="offer/show.html?id=8010">to send</a>,
+                    <a href="offer/show.html?id=8011&amp;state=with-owner">with owner</a>,
+                    <a href="offer/show.html?id=8011&amp;state=with-owner-overdue">overdue</a>,
+                    <a href="offer/show.html?id=8011&amp;state=expired">expired</a>,
+                    <a href="offer/show.html?id=8010&amp;state=approved">approved</a>,
+                    <a href="offer/show.html?id=8012&amp;state=refused">refused</a>,
+                    <a href="offer/show.html?id=8012&amp;state=refused-relayed">relayed</a>,
+                    <a href="offer/show.html?id=8012&amp;state=closed-by-acceptance">closed</a>,
+                    <a href="offer/show.html?id=8010&amp;state=closed">Location conclue</a>,
+                    <a href="offer/show.html?id=8021&amp;state=closed-sale">Vente conclue</a>,
+                    <a href="offer/show.html?id=8010&amp;state=sans-suite">Sans suite</a>,
+                    <a href="offer/show.html?id=8051&amp;state=to-send">consult to send</a>,
+                    <a href="offer/show.html?id=8051&amp;state=with-owner">consult with owner</a>,
+                    <a href="offer/show.html?id=8051&amp;state=approved">consult approved</a>,
+                    <a href="offer/show.html?id=8051&amp;state=refused">consult refused</a>,
+                    <a href="offer/show.html?id=8051&amp;state=expired">consult expired</a>,
+                    <a href="offer/show.html?id=8051&amp;state=sans-suite">consult Sans suite</a>,
+                    <a href="offer/show.html?id=8052&amp;state=closed-sale">closed sale consult</a>,
+                    <a href="offer/show.html?id=8051&amp;mandate=320">denied</a>.<br>
+                    Both sides: <a href="offer/show.html?id=8001&amp;state=with-b-own">with agent</a>,
+                    <a href="offer/show.html?id=8001&amp;state=with-owner-own">with owner</a>,
+                    <a href="offer/show.html?id=8001&amp;state=with-owner-own-overdue">with owner overdue</a>,
+                    <a href="offer/show.html?id=8002&amp;state=accepted">accepted</a>,
+                    <a href="offer/show.html?id=8002&amp;state=accepted-sale">accepted sale</a>,
+                    <a href="offer/show.html?id=8001&amp;state=refused-own">refused</a>,
+                    <a href="offer/show.html?id=8001&amp;state=expired-own">expired</a>,
+                    <a href="offer/show.html?id=8001&amp;state=withdrawn-own">withdrawn</a>,
+                    <a href="offer/show.html?id=8001&amp;state=with-b-own&amp;mandate=319">ended listing mandate</a>.<br>
+                    Admin: <a href="offer/show.html?id=8002&amp;as=admin">draft</a>,
+                    <a href="offer/show.html?id=8020&amp;state=accepted-sale&amp;as=admin">awarded</a>,
+                    <a href="offer/show.html?id=8010&amp;as=admin">listing read</a>.<br>
+                    Views and flashes: <a href="offer/show.html?id=999">unknown</a>,
+                    <a href="offer/show.html?state=unavailable">unavailable</a>,
+                    <a href="offer/show.html?id=8003&amp;status=AWAITING_BUYER&amp;outcome=resent">success flash</a>,
+                    <a href="offer/show.html?id=8003&amp;status=AWAITING_BUYER&amp;outcome=rate-limited">warning flash</a>,
+                    <a href="offer/show.html?id=8003&amp;status=AWAITING_BUYER&amp;outcome=error">error flash</a>.
+                </td>
+            </tr>
+            <tr>
+                <td><a href="offer/received.html?id=8010&amp;state=to-send&amp;back=index.html%23home-offers-title"><code>offer/received.html</code></a></td>
+                <td><span class="badge changed">Changed — redirect stub</span></td>
+                <td>No received page remains: the old URL redirects to <code>offer/show.html?id=…</code>, keeping a valid <code>back</code> and dropping an invalid or foreign one. Production sends a server-side 302 (no page, no JavaScript needed); this copy's script stub shows the redirect target for review.</td>
+                <td>
+                    <a href="offer/received.html?id=8010&amp;state=to-send&amp;back=index.html%23home-offers-title">with valid home origin</a>,
+                    <a href="offer/received.html?state=to-send">without id</a>,
+                    <a href="offer/received.html?id=8011">without origin</a>,
+                    <a href="offer/received.html?id=8011&amp;back=https%3A%2F%2Fevil.example%2Fx">foreign origin dropped</a>,
+                    <a href="offer/received.html?id=8007&amp;state=closed&amp;as=listing">closed listing consult</a>,
+                    <a href="offer/received.html?id=999">unknown offer</a>.
+                </td>
+            </tr>
+            <tr>
+                <td><a href="mandate.html?id=204"><code>mandate.html</code></a></td>
+                <td><span class="badge changed">Changed — links</span></td>
+                <td>Every Offer link opens <code>offer/show.html</code> and keeps its origin: the main Offer line above the contact card, Match/Proposal card offer lines and <em>Ouvrir et transmettre</em>. No link points to <code>offer/received.html</code>.</td>
+                <td>
+                    <a href="mandate.html?id=204">search 204</a>,
+                    <a href="mandate.html?id=203&amp;listing=published">listing 203 (Ouvrir et transmettre)</a>,
+                    <a href="mandate.html?id=314">closed listing 314 (closed-deal Offer)</a>,
+                    <a href="mandate.html?id=319">cancelled listing 319 (consult cards)</a>,
+                    <a href="mandate.html?id=301&amp;listing=published">sale listing 301</a>.
+                </td>
+            </tr>
+            <tr>
+                <td><a href="index.html#home-offers-title"><code>index.html</code></a></td>
+                <td><span class="badge changed">Changed — links</span></td>
+                <td>The Espace agent home's <em>Offres</em> cards (Reçues and Envoyées) open <code>offer/show.html</code> with their home origin; no card links <code>offer/received.html</code>.</td>
+                <td><a href="index.html#home-offers-title">Offres section</a></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h3>Review URLs by reader</h3>
+
+    <h4>Buyer's Agent</h4>
+    <table>
+        <thead><tr><th>URL</th><th>State</th></tr></thead>
+        <tbody>
+            <tr><td><a href="offer/show.html?id=8003&amp;state=draft"><code>offer/show.html?id=8003&amp;state=draft</code></a></td><td>Sendable draft: yellow <em>Offre à envoyer</em> panel, <em>Modifier</em>, <em>Envoyer au client</em>, <em>Supprimer le brouillon</em>; back « ← Mandat ».</td></tr>
+            <tr><td><a href="offer/show.html?id=8003&amp;state=draft&amp;outcome=send-unpublished"><code>offer/show.html?id=8003&amp;state=draft&amp;outcome=send-unpublished</code></a></td><td>Blocked draft: warning flash <em>Offre non envoyée</em>, neutral <em>Brouillon</em>, only deletion.</td></tr>
+            <tr><td><a href="offer/show.html?id=8003&amp;status=AWAITING_BUYER"><code>offer/show.html?id=8003&amp;status=AWAITING_BUYER</code></a></td><td><em>Envoyée à votre client</em>, dates, <em>Renvoyer l'e-mail</em>, <em>Retirer l'offre</em>.</td></tr>
+            <tr><td><a href="offer/show.html?id=8003&amp;state=awaiting-overdue"><code>offer/show.html?id=8003&amp;state=awaiting-overdue</code></a></td><td>Past the buyer's deadline: no <em>Renvoyer l'e-mail</em>.</td></tr>
+            <tr><td><a href="offer/show.html?state=signed"><code>offer/show.html?state=signed</code></a> · <a href="offer/show.html?state=forward-confirm"><code>?state=forward-confirm</code></a></td><td><em>Signée par votre client</em>, <em>Envoyer à l'agent du bien</em> and its in-place confirmation.</td></tr>
+            <tr><td><a href="offer/show.html?state=with-b"><code>offer/show.html?state=with-b</code></a></td><td><em>Chez l'agent du bien</em>, withdrawable.</td></tr>
+            <tr><td><a href="offer/show.html?state=with-owner"><code>offer/show.html?state=with-owner</code></a></td><td><em>Chez le propriétaire</em>, no action.</td></tr>
+            <tr><td><a href="offer/show.html?id=8003&amp;status=OWNER_APPROVED"><code>offer/show.html?id=8003&amp;status=OWNER_APPROVED</code></a></td><td><em>Offre acceptée</em>, <em>Fin de l'offre</em> zone (<em>Clôturer la location</em>, <em>Déclarer Sans suite</em>).</td></tr>
+            <tr><td><a href="offer/show.html?id=8003&amp;status=OWNER_APPROVED&amp;state=close-confirm"><code>…&amp;state=close-confirm</code></a> · <a href="offer/show.html?id=8003&amp;state=sans-suite-form"><code>…&amp;state=sans-suite-form</code></a></td><td>Close confirmation · fall-through confirmation (also <a href="offer/show.html?id=8003&amp;state=sans-suite-form-error">reason error</a> and <a href="offer/show.html?id=8003&amp;state=sans-suite-form-too-long">comment too long</a>).</td></tr>
+            <tr><td><a href="offer/show.html?id=8003&amp;state=sans-suite&amp;flash=sans-suite"><code>offer/show.html?id=8003&amp;state=sans-suite&amp;flash=sans-suite</code></a></td><td><em>Sans suite</em>, declaration, <em>Faire une nouvelle offre</em>, flash <em>Sans suite enregistré.</em></td></tr>
+            <tr><td><a href="offer/show.html?id=8003&amp;status=BUYER_REFUSED"><code>offer/show.html?id=8003&amp;status=BUYER_REFUSED</code></a></td><td><em>Offre refusée par votre client</em> + <em>Faire une nouvelle offre</em>.</td></tr>
+            <tr><td><a href="offer/show.html?state=refused"><code>offer/show.html?state=refused</code></a> · <a href="offer/show.html?id=8003&amp;status=OWNER_REFUSED"><code>?id=8003&amp;status=OWNER_REFUSED</code></a></td><td>Owner's refusal, relayed / not, + <em>Faire une nouvelle offre</em>.</td></tr>
+            <tr><td><a href="offer/show.html?id=8003&amp;status=WITHDRAWN"><code>offer/show.html?id=8003&amp;status=WITHDRAWN</code></a></td><td><em>Offre retirée</em> + <em>Faire une nouvelle offre</em>.</td></tr>
+            <tr><td><a href="offer/show.html?id=8003&amp;status=EXPIRED"><code>offer/show.html?id=8003&amp;status=EXPIRED</code></a> · <a href="offer/show.html?id=8003&amp;state=expired"><code>?id=8003&amp;state=expired</code></a></td><td>Buyer expiry / Owner expiry + <em>Faire une nouvelle offre</em>.</td></tr>
+            <tr><td><a href="offer/show.html?state=closed-by-acceptance"><code>offer/show.html?state=closed-by-acceptance</code></a></td><td><em>Offre fermée</em> by another acceptance.</td></tr>
+            <tr><td><a href="offer/show.html?id=8003&amp;state=closed"><code>offer/show.html?id=8003&amp;state=closed</code></a> · <a href="offer/show.html?id=8020&amp;state=closed-sale&amp;as=buyer"><code>?id=8020&amp;state=closed-sale&amp;as=buyer</code></a></td><td><em>Location conclue</em> / <em>Vente conclue</em>, <em>Voir le mandat fermé</em>.</td></tr>
+            <tr><td><a href="offer/show.html?id=8003&amp;status=AWAITING_BUYER&amp;outcome=resent"><code>…&amp;outcome=resent</code></a> · <a href="offer/show.html?id=8003&amp;status=AWAITING_BUYER&amp;outcome=rate-limited"><code>…&amp;outcome=rate-limited</code></a> · <a href="offer/show.html?id=8003&amp;status=AWAITING_BUYER&amp;outcome=error"><code>…&amp;outcome=error</code></a></td><td>Outcome flashes: success, warning, error.</td></tr>
+            <tr><td><a href="offer/show.html?id=8003&amp;state=with-b&amp;outcome=forwarded"><code>…&amp;outcome=forwarded</code></a> · <a href="offer/show.html?id=8003&amp;state=with-b&amp;error=OFFER_NOT_OPEN"><code>…&amp;error=OFFER_NOT_OPEN</code></a></td><td>Buyer's acceptable flash · refused-action error kept on the page.</td></tr>
+        </tbody>
+    </table>
+
+    <h4>Listing's Agent</h4>
+    <table>
+        <thead><tr><th>URL</th><th>State</th></tr></thead>
+        <tbody>
+            <tr><td><a href="offer/show.html?id=8010"><code>offer/show.html?id=8010</code></a></td><td><em>Offre à transmettre</em>, buyer in the meta line, <em>Transmettre au propriétaire</em>, back « ← Offres reçues » to <code>mandate.html?id=203&amp;listing=published#proposals-title</code>.</td></tr>
+            <tr><td><a href="offer/show.html?id=8011&amp;state=with-owner"><code>offer/show.html?id=8011&amp;state=with-owner</code></a> · <a href="offer/show.html?id=8011&amp;state=with-owner-overdue"><code>…&amp;state=with-owner-overdue</code></a></td><td><em>Chez votre propriétaire</em> with <em>Renvoyer l'e-mail</em> before the deadline · past the deadline (no action).</td></tr>
+            <tr><td><a href="offer/show.html?id=8011&amp;state=expired"><code>offer/show.html?id=8011&amp;state=expired</code></a> · <a href="offer/show.html?id=8013"><code>?id=8013</code></a></td><td><em>Délai dépassé</em>, <em>Votre propriétaire n'a pas répondu à temps.</em></td></tr>
+            <tr><td><a href="offer/show.html?id=8010&amp;state=approved"><code>offer/show.html?id=8010&amp;state=approved</code></a></td><td><em>Votre propriétaire a accepté</em>, <em>Voir l'annonce sous offre</em>, no action.</td></tr>
+            <tr><td><a href="offer/show.html?id=8012&amp;state=refused"><code>offer/show.html?id=8012&amp;state=refused</code></a> · <a href="offer/show.html?id=8012&amp;state=refused-relayed"><code>…&amp;state=refused-relayed</code></a></td><td><em>Votre propriétaire a refusé</em> (not relayed / relayed) and <em>Précisions</em>.</td></tr>
+            <tr><td><a href="offer/show.html?id=8012&amp;state=closed-by-acceptance"><code>offer/show.html?id=8012&amp;state=closed-by-acceptance</code></a></td><td><em>Offre fermée</em>, close date and reason.</td></tr>
+            <tr><td><a href="offer/show.html?id=8010&amp;state=closed"><code>offer/show.html?id=8010&amp;state=closed</code></a> · <a href="offer/show.html?id=8021&amp;state=closed-sale"><code>?id=8021&amp;state=closed-sale</code></a></td><td><em>Location conclue</em> / <em>Vente conclue</em>, closing amount and approval dates.</td></tr>
+            <tr><td><a href="offer/show.html?id=8010&amp;state=sans-suite"><code>offer/show.html?id=8010&amp;state=sans-suite</code></a></td><td><em>Sans suite</em>, declaration, reason, <em>Précisions</em>, no action.</td></tr>
+            <tr><td><a href="offer/show.html?id=8010&amp;outcome=forwarded"><code>…&amp;outcome=forwarded</code></a> · <a href="offer/show.html?id=8010&amp;flash=resent"><code>…&amp;flash=resent</code></a> · <a href="offer/show.html?id=8010&amp;flash=rate-limited"><code>…&amp;flash=rate-limited</code></a> · <a href="offer/show.html?id=8010&amp;flash=changed"><code>…&amp;flash=changed</code></a> · <a href="offer/show.html?id=8010&amp;flash=error"><code>…&amp;flash=error</code></a></td><td>Transmit and resend flashes (success, warning, error).</td></tr>
+            <tr><td><a href="offer/show.html?id=8010&amp;state=forward-error"><code>offer/show.html?id=8010&amp;state=forward-error</code></a> · <a href="offer/show.html?id=8010&amp;error=OFFER_NOT_WITH_AGENT"><code>…&amp;error=OFFER_NOT_WITH_AGENT</code></a></td><td><em>Transmission impossible</em> error kept on the page.</td></tr>
+            <tr><td><a href="offer/show.html?id=8051&amp;state=to-send"><code>offer/show.html?id=8051&amp;state=to-send</code></a></td><td>Consult-only (cancelled 319): <em>Offre non transmise</em>, no <em>Transmettre</em>.</td></tr>
+            <tr><td><a href="offer/show.html?id=8051&amp;state=with-owner"><code>offer/show.html?id=8051&amp;state=with-owner</code></a></td><td>Consult-only: <em>Offre transmise</em>, <em>Échéance de réponse</em> kept, no <em>Renvoyer l'e-mail</em>.</td></tr>
+            <tr><td><a href="offer/show.html?id=8051&amp;state=expired"><code>…&amp;state=expired</code></a> · <a href="offer/show.html?id=8051&amp;state=approved"><code>…&amp;state=approved</code></a> · <a href="offer/show.html?id=8051&amp;state=refused"><code>…&amp;state=refused</code></a> · <a href="offer/show.html?id=8051&amp;state=sans-suite"><code>…&amp;state=sans-suite</code></a></td><td>Consult-only past/neutral wording, no action (<em>Voir l'annonce</em> on accepted).</td></tr>
+            <tr><td><a href="offer/show.html?id=8052&amp;state=closed-sale"><code>offer/show.html?id=8052&amp;state=closed-sale</code></a></td><td>Closed sale mandate 321: <em>Vente conclue</em>, no action.</td></tr>
+            <tr><td><a href="offer/show.html?id=8051&amp;state=to-send&amp;listing=unavailable"><code>…&amp;listing=unavailable</code></a></td><td>Failed listing read: <em>L'annonce n'est pas disponible pour le moment.</em></td></tr>
+            <tr><td><a href="offer/show.html?id=8051&amp;mandate=320"><code>offer/show.html?id=8051&amp;mandate=320</code></a> · <a href="offer/show.html?id=8051&amp;mandate=203"><code>?id=8051&amp;mandate=203</code></a> · <a href="offer/show.html?id=8002&amp;as=listing"><code>?id=8002&amp;as=listing</code></a></td><td>Denied: cancelled before approval / another mandate's Offer / Offer not yet received.</td></tr>
+        </tbody>
+    </table>
+
+    <h4>Same Agent on both sides</h4>
+    <table>
+        <thead><tr><th>URL</th><th>State</th></tr></thead>
+        <tbody>
+            <tr><td><a href="offer/show.html?id=8001&amp;state=with-b-own"><code>offer/show.html?id=8001&amp;state=with-b-own</code></a></td><td><code>WITH_AGENT</code>: Buyer's Agent <em>Chez l'agent du bien</em> + <em>Retirer l'offre</em>; <em>Côté annonce</em> with <em>Transmettre au propriétaire</em> on this page; back « ← Suivi des correspondances ».</td></tr>
+            <tr><td><a href="offer/show.html?id=8001&amp;state=with-owner-own"><code>offer/show.html?id=8001&amp;state=with-owner-own</code></a> · <a href="offer/show.html?id=8001&amp;state=with-owner-own-overdue"><code>…&amp;state=with-owner-own-overdue</code></a></td><td><code>WITH_OWNER</code>: Buyer's Agent <em>Chez le propriétaire</em>; <em>Côté annonce</em> with <em>Renvoyer l'e-mail</em> · past the deadline (no action).</td></tr>
+            <tr><td><a href="offer/show.html?id=8002&amp;state=accepted"><code>offer/show.html?id=8002&amp;state=accepted</code></a> · <a href="offer/show.html?id=8002&amp;state=accepted-sale"><code>…&amp;state=accepted-sale</code></a></td><td><code>OWNER_APPROVED</code> under offer: <em>Côté annonce</em> accepted wording and <em>Voir l'annonce sous offre</em>, plus <em>Clôturer la location</em> / <em>Déclarer Sans suite</em>.</td></tr>
+            <tr><td><a href="offer/show.html?id=8002&amp;state=close-confirm"><code>…&amp;state=close-confirm</code></a> · <a href="offer/show.html?id=8002&amp;state=sans-suite-form"><code>…&amp;state=sans-suite-form</code></a> · <a href="offer/show.html?id=8002&amp;state=sans-suite"><code>…&amp;state=sans-suite</code></a></td><td>Close confirmation · fall-through confirmation · result.</td></tr>
+            <tr><td><a href="offer/show.html?id=8001&amp;state=refused-own"><code>…&amp;state=refused-own</code></a> · <a href="offer/show.html?id=8001&amp;state=expired-own"><code>…&amp;state=expired-own</code></a> · <a href="offer/show.html?id=8001&amp;state=withdrawn-own"><code>…&amp;state=withdrawn-own</code></a></td><td>Ended Offer: Buyer's Agent wording and <em>Faire une nouvelle offre</em>, no <em>Côté annonce</em> block.</td></tr>
+            <tr><td><a href="offer/show.html?id=8001&amp;state=with-b-own&amp;mandate=314"><code>…&amp;mandate=314</code></a> · <a href="offer/show.html?id=8001&amp;state=with-b-own&amp;mandate=319"><code>…&amp;mandate=319</code></a> · <a href="offer/show.html?id=8001&amp;state=with-b-own&amp;mandate=320"><code>…&amp;mandate=320</code></a></td><td>Listing mandate closed / cancelled after approval / cancelled before approval: <em>Côté annonce</em> absent, Buyer's Agent's page and actions stay.</td></tr>
+            <tr><td><a href="offer/show.html?id=8001&amp;state=with-b-own&amp;back=index.html%23home-offers-title"><code>…&amp;back=index.html%23home-offers-title</code></a> · <a href="offer/show.html?id=8001&amp;state=with-b-own&amp;back=mandate.html%3Fid%3D204%23matches-title"><code>…&amp;back=mandate.html%3Fid%3D204%23matches-title</code></a></td><td>Valid origins kept: « ← Accueil » · « ← Mandat ».</td></tr>
+        </tbody>
+    </table>
+
+    <h4>Admin</h4>
+    <table>
+        <thead><tr><th>URL</th><th>State</th></tr></thead>
+        <tbody>
+            <tr><td><a href="offer/show.html?id=8002&amp;as=admin"><code>offer/show.html?id=8002&amp;as=admin</code></a></td><td>Draft read-only: neutral <em>Brouillon</em>, no action or danger zone, both agents in <em>Les parties</em>, back « ← Mandat » to <code>mandate.html?id=204#matches-title</code>.</td></tr>
+            <tr><td><a href="offer/show.html?id=8020&amp;state=accepted-sale&amp;as=admin"><code>offer/show.html?id=8020&amp;state=accepted-sale&amp;as=admin</code></a></td><td>Awarded sale read-only: <em>Offre acceptée</em>, no action, both agents, back « ← Mandat » to <code>mandate.html?id=304#matches-title</code>.</td></tr>
+            <tr><td><a href="offer/show.html?id=8010&amp;as=admin"><code>offer/show.html?id=8010&amp;as=admin</code></a></td><td>Listing-side Offer read with the Buyer's Agent's wording, no action, both agents.</td></tr>
+        </tbody>
+    </table>
+
+    <h4>Redirect, back links, unknown and entry pages</h4>
+    <table>
+        <thead><tr><th>URL</th><th>State</th></tr></thead>
+        <tbody>
+            <tr><td><a href="offer/received.html?id=8010&amp;state=to-send&amp;back=index.html%23home-offers-title"><code>offer/received.html?id=8010&amp;state=to-send&amp;back=index.html%23home-offers-title</code></a></td><td>Redirects to <code>offer/show.html?id=8010&amp;state=to-send&amp;back=index.html%23home-offers-title</code>, « ← Accueil ».</td></tr>
+            <tr><td><a href="offer/received.html?state=to-send"><code>offer/received.html?state=to-send</code></a></td><td>No id: redirects to sample 8010, default « ← Offres reçues ».</td></tr>
+            <tr><td><a href="offer/received.html?id=8011&amp;back=https%3A%2F%2Fevil.example%2Fx"><code>offer/received.html?id=8011&amp;back=https%3A%2F%2Fevil.example%2Fx</code></a></td><td>Foreign <code>back</code> dropped: default « ← Offres reçues » to <code>mandate.html?id=203&amp;listing=published#proposals-title</code>.</td></tr>
+            <tr><td><a href="offer/received.html?id=8007&amp;state=closed&amp;as=listing"><code>offer/received.html?id=8007&amp;state=closed&amp;as=listing</code></a></td><td>Redirected closed listing mandate 314 consult-only (past wording, no action).</td></tr>
+            <tr><td><a href="offer/show.html?id=999"><code>offer/show.html?id=999</code></a></td><td>Unknown Offer: <em>Offre introuvable</em>, no Offer content.</td></tr>
+            <tr><td><a href="offer/show.html?state=unavailable"><code>offer/show.html?state=unavailable</code></a></td><td>Failed read: <em>Offre indisponible</em>, <em>Réessayez dans quelques instants.</em></td></tr>
+            <tr><td><a href="offer/show.html?id=8010&amp;back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposal-2131-title"><code>…&amp;back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposal-2131-title</code></a></td><td>A card origin kept: « ← Offres reçues » to the Proposal card.</td></tr>
+            <tr><td><a href="offer/show.html?id=8010&amp;back=https%3A%2F%2Fevil.example%2Fx"><code>…&amp;back=https%3A%2F%2Fevil.example%2Fx</code></a></td><td>Foreign origin ignored: default « ← Offres reçues ».</td></tr>
+            <tr><td><a href="index.html">index.html</a> · <a href="mandate.html?id=204">mandate.html?id=204</a> · <a href="mandate.html?id=203&amp;listing=published">mandate.html?id=203&amp;listing=published</a> · <a href="mandate.html?id=314">mandate.html?id=314</a> · <a href="mandate.html?id=319">mandate.html?id=319</a> · <a href="mandate.html?id=301&amp;listing=published">mandate.html?id=301&amp;listing=published</a></td><td>Entry pages: every Offer link opens <code>offer/show.html</code> and keeps its origin; no page links <code>offer/received.html</code>.</td></tr>
+        </tbody>
+    </table>
+
+    <h2>Flow</h2>
+    <ol>
+        <li><a href="index.html#home-offers-title">Espace agent — Offres</a> or a mandate's <a href="mandate.html?id=204#matches-title">Suivi des correspondances</a> / <a href="mandate.html?id=203&amp;listing=published#proposals-title">Suivi des correspondances (listing)</a>: the Agent opens an Offer (from a card, the main Offer line, or <em>Ouvrir et transmettre</em>).</li>
+        <li><a href="offer/show.html?id=8001&amp;state=with-b-own">offer/show.html</a>: one page for the reader's role — Buyer's Agent states and actions, Listing's Agent received states and actions, same-Agent both sides with the <em>Côté annonce</em> block, Admin read-only.</li>
+        <li>An action returns to the page with its outcome flash and the same return origin (e.g. <a href="offer/show.html?id=8001&amp;state=with-owner-own&amp;outcome=forwarded">after Transmettre</a>). An old received URL (<a href="offer/received.html?id=8010&amp;state=to-send&amp;back=index.html%23home-offers-title">offer/received.html</a>) redirects to the same page.</li>
+        <li>Back link returns to the block the Agent came from (home <a href="index.html#home-offers-title">Offres</a>, a mandate card, or the side's default).</li>
+    </ol>
+
+    <h2>Design decisions</h2>
+    <ul>
+        <li><strong>One page, role from data.</strong> <code>offer/show.html</code> renders the reader's side from the Offer's mandates/listing; <code>?as=buyer|listing|both|admin</code> is a review-only switch, never a production parameter (AC1).</li>
+        <li><strong>Listing-side block labelled « Côté annonce ».</strong> On a same-Agent both-sides Offer the listing side's state wording and action sit in one shipped <code>.mandate-panel.offer-state</code> block headed <em>Côté annonce</em>, right after the Buyer's Agent's state panel and before the sheet. It names whose hat the action belongs to without a new component, variant or token; it shows the accepted wording under offer and only the listing side's actions while they are possible.</li>
+        <li><strong>No detour.</strong> The old <em>Ouvrir l'offre reçue</em> link and <code>received.html</code> page are gone; own-inventory <code>with-b-own</code> shows <em>Transmettre au propriétaire</em> on this page and keeps the Buyer's Agent's <em>Retirer l'offre</em>.</li>
+        <li><strong>Gates stay for the listing reader.</strong> Only the Listing's Agent (not the Buyer's Agent) is denied when the listing mandate is cancelled before approval or another mandate's, and is consult-only (past/neutral wording, no action) when it is closed or cancelled after approval. On a same-Agent Offer the block is simply absent and the Buyer's Agent's page and actions stay.</li>
+        <li><strong>Received URL redirects.</strong> <code>offer/received.html</code> is a redirect stub keeping a valid <code>back</code> and dropping an invalid one; production answers a 302 with no page and no JavaScript. The old received URL remains readable in review and lands on the one Offer page.</li>
+        <li><strong>Back link per side.</strong> A valid <code>back</code> keeps its origin label/home destination; without one the Listing's Agent defaults to <code>/mandates/&lt;listing&gt;#proposals-title</code> « ← Offres reçues », both sides to <code>/mandates/&lt;search&gt;#matches-title</code> « ← Suivi des correspondances », the Buyer's Agent and Admin to <code>/mandates/&lt;search&gt;#matches-title</code> « ← Mandat ». Matching the story's settled wording and keeping the agent in the list they left.</li>
+        <li><strong>Received content unified into the page's sections.</strong> <em>Les parties</em>, <em>Conditions de l'offre</em>, <em>Documents</em> and <em>L'annonce</em> reuse the same shipped sections on every reader's page; the listing reader gets the buyer's name in the meta line and the received date rows, the Buyer's Agent gets today's rows, and both sides gets the Buyer's Agent's panel plus the listing block.</li>
+        <li><strong>All Offer links open the one page.</strong> Card generators in <code>assets/js/partner-central.js</code>, the home cards and the mandate main Offer line/open-and-transmit links now emit <code>offer/show.html?id=…&amp;back=…</code> with their origin; no page links the old received URL.</li>
+    </ul>
+
+    <h2>Unchanged pages</h2>
+    <details>
+        <summary>Other pages of this prototype folder, unchanged by #959 (open to list)</summary>
+        <ul>
+            <li><a href="agent-own.html">agent-own.html</a></li>
+            <li><a href="agent.html">agent.html</a></li>
+            <li><a href="find-property.html">find-property.html</a></li>
+            <li><a href="index.html">index.html</a> — changed links only (listed above)</li>
+            <li><a href="kyc.html">kyc.html</a></li>
+            <li><a href="kyc/confirmation.html">kyc/confirmation.html</a></li>
+            <li><a href="kyc/index.html">kyc/index.html</a></li>
+            <li><a href="kyc/revue.html">kyc/revue.html</a></li>
+            <li><a href="listing.html">listing.html</a></li>
+            <li><a href="listing/bien.html">listing/bien.html</a></li>
+            <li><a href="listing/conditions.html">listing/conditions.html</a></li>
+            <li><a href="listing/emplacement.html">listing/emplacement.html</a></li>
+            <li><a href="listing/equipements.html">listing/equipements.html</a></li>
+            <li><a href="listing/photos.html">listing/photos.html</a></li>
+            <li><a href="listing/position.html">listing/position.html</a></li>
+            <li><a href="listing/remarques.html">listing/remarques.html</a></li>
+            <li><a href="login.html">login.html</a></li>
+            <li><a href="mandate.html?id=204">mandate.html</a> — changed links only (listed above)</li>
+            <li><a href="mandate/close.html">mandate/close.html</a></li>
+            <li><a href="mandate/co-brokerage.html">mandate/co-brokerage.html</a></li>
+            <li><a href="mandate/contract.html">mandate/contract.html</a></li>
+            <li><a href="mandate/customer-edit.html">mandate/customer-edit.html</a></li>
+            <li><a href="mandate/document-new.html">mandate/document-new.html</a></li>
+            <li><a href="mandate/document-preview.html">mandate/document-preview.html</a></li>
+            <li><a href="mandate/document.html">mandate/document.html</a></li>
+            <li><a href="mandate/edit.html">mandate/edit.html</a></li>
+            <li><a href="mandate/lease-agreement-form.html">mandate/lease-agreement-form.html</a></li>
+            <li><a href="mandate/lease-agreement.html">mandate/lease-agreement.html</a></li>
+            <li><a href="mandate/visit-fee.html">mandate/visit-fee.html</a></li>
+            <li><a href="mandate/visit.html">mandate/visit.html</a></li>
+            <li><a href="offer/new.html">offer/new.html</a></li>
+            <li><a href="offer-property.html">offer-property.html</a></li>
+            <li><a href="offline.html">offline.html</a></li>
+            <li><a href="performance.html">performance.html</a></li>
+            <li><a href="profile/edit.html">profile/edit.html</a></li>
+            <li><a href="profile/photo.html">profile/photo.html</a></li>
+            <li><a href="rejoindre.html">rejoindre.html</a></li>
+            <li><a href="telegram.html">telegram.html</a></li>
+            <li><a href="visit.html">visit.html</a></li>
+        </ul>
+    </details>
+</main>
+</body>
+</html>
