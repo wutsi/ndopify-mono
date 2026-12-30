@@ -1,0 +1,695 @@
+{
+  "sprint": "2026-12-29-test-verification",
+  "run": {
+    "start": "2026-12-30T00:24:19Z",
+    "end": "2026-12-30T15:14:58Z",
+    "ended": true,
+    "wall_seconds": 53439,
+    "stopped_seconds": 0,
+    "active_seconds": 53439,
+    "lanes": 4,
+    "lane_utilization": 0.2372,
+    "stops": [],
+    "resumes": 0,
+    "wakeups": 0
+  },
+  "counts": {
+    "stories": {
+      "shipped": 4,
+      "dropped": 0,
+      "skipped": 0,
+      "left": 0
+    },
+    "gates": 0,
+    "revises": 3,
+    "handoffs": 0,
+    "notes": {
+      "env": 9,
+      "kit": 5,
+      "off-plan": 5,
+      "plan": 2,
+      "repo": 3
+    },
+    "findings": {}
+  },
+  "time": {
+    "agent_seconds": {
+      "analyst": 1280,
+      "developer": 6251,
+      "reviewer": 4133,
+      "deployer": 2568,
+      "tester": 1988
+    },
+    "gate_seconds": 0,
+    "wait_seconds": {
+      "#952": 16335,
+      "#954": 12494
+    },
+    "merge_queue_seconds": 41
+  },
+  "stories": [
+    {
+      "id": 952,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "961",
+      "lead_seconds": 6344,
+      "agent_seconds": {
+        "analyst": 63,
+        "developer": 1749,
+        "reviewer": 3398,
+        "deployer": 1053,
+        "tester": 485
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 12,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC1, AC2, AC7, AC8, 8 Decided",
+      "verified": {
+        "env": "sandbox",
+        "pass": 0,
+        "fail": 0,
+        "not_verified": 4
+      },
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "env",
+          "text": "gh pr checks --watch hit a connection reset and waited past its timeout before a rerun settled"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 3 QaSignInLog.denied: added an optional userId so a denial logs the account when known (AC6)"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "the plan named denied(reason, persona) only"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "repo",
+          "text": "the main checkout sat on a stale branch (docs/network-environment-hygiene) missing ARCHITECTURE.md, so the project documents were read from origin/main and the PR worktree"
+        },
+        {
+          "agent": "deployer",
+          "kind": "env",
+          "text": "PR check build ran 17m59s (run 52647147565)"
+        },
+        {
+          "agent": "tester",
+          "kind": "env",
+          "text": "the profile has no environment.test.urls, so this TEST-only story ran in the mocked sandbox where its four manual criteria cannot be proven"
+        },
+        {
+          "agent": "tester",
+          "kind": "kit",
+          "text": "AC1 calls for the TEST server/Partner Central URLs and QA_SIGN_IN_SECRET, none of which the profile supplies"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T00:25:03Z",
+          "seconds": 63,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 952",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T00:26:23Z",
+          "seconds": 1749,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 961",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-30T00:55:40Z",
+          "seconds": 3398,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 961",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T01:52:30Z",
+          "seconds": 1053,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T02:10:14Z",
+          "seconds": 485,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: AC1, AC2, AC7, AC8",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 953,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "962",
+      "lead_seconds": 3647,
+      "agent_seconds": {
+        "analyst": 955,
+        "developer": 1580,
+        "reviewer": 282,
+        "deployer": 207,
+        "tester": 255
+      },
+      "gates": [],
+      "wait_seconds": 6344,
+      "merge_queue_seconds": 15,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC1, AC2, AC6, 6 Decided",
+      "verified": {
+        "env": "sandbox",
+        "pass": 0,
+        "fail": 0,
+        "not_verified": 3
+      },
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "Task 2's AC4 expected 403 for contract-party-id=cp-21 where the search filters it out (200 empty) and its sign-in helper could not read an error code"
+        },
+        {
+          "agent": "analyst",
+          "kind": "env",
+          "text": "first server test-compile took 11 min (ndopify-mail 10:33)"
+        },
+        {
+          "agent": "developer",
+          "kind": "kit",
+          "text": "verify.py fast --tests keeps the .kt suffix so Maven runs no test"
+        },
+        {
+          "agent": "tester",
+          "kind": "kit",
+          "text": "app-run.py open sets no browser, so playwright-cli defaults to the chrome channel and fails without Google Chrome (needed PLAYWRIGHT_MCP_BROWSER=chromium)"
+        },
+        {
+          "agent": "tester",
+          "kind": "env",
+          "text": "the sandbox mock has no POST /v1/qa/sign-in route and no Ville Test Occup\u00e9e city"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T02:19:16Z",
+          "seconds": 955,
+          "outcome": "done",
+          "gate": "-",
+          "next": "re-read the plan, then resume",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T02:35:51Z",
+          "seconds": 1580,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 962",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-30T03:02:26Z",
+          "seconds": 282,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 962",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T03:07:23Z",
+          "seconds": 207,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T03:11:37Z",
+          "seconds": 255,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: AC1, AC2, AC6 and the Decided items",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 954,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "963",
+      "lead_seconds": 2503,
+      "agent_seconds": {
+        "developer": 1680,
+        "reviewer": 451,
+        "deployer": 250,
+        "tester": 1128
+      },
+      "gates": [],
+      "wait_seconds": 9991,
+      "merge_queue_seconds": 12,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC1, AC4, 7 Decided",
+      "verified": {
+        "env": "sandbox",
+        "pass": 0,
+        "fail": 0,
+        "not_verified": 2
+      },
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "kit",
+          "text": "verify.py fast --tests with the test file path ran an empty surefire pass, so I ran the plan's mvn -Pfast -Dtest command directly"
+        },
+        {
+          "agent": "developer",
+          "kind": "repo",
+          "text": "the generated contract HTML escapes \u00e9 as &eacute;, so the AC5 content assertion decodes entities before looking for the label"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 Interfaces: busy_agent(server_url, token) also takes the server URL since GET /v1/agents/me needs it"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 5 Step 2: ran targeted tests plus verify.py format/compile locally and left verify.py full server to CI on the PR, per bir-implement \u00a73"
+        },
+        {
+          "agent": "tester",
+          "kind": "env",
+          "text": "the profile has no `environment.test.urls`, so TEST checks fall back to the sandbox mock, which has no `POST /v1/qa/sign-in` route and is `mocked: true"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T03:12:29Z",
+          "seconds": 1680,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 963",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-30T03:40:40Z",
+          "seconds": 451,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 963",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T03:48:23Z",
+          "seconds": 250,
+          "outcome": "done",
+          "gate": "-",
+          "next": "-",
+          "findings": {}
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T03:52:45Z",
+          "seconds": 1128,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: AC1, AC4",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 955,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "966",
+      "lead_seconds": 40822,
+      "agent_seconds": {
+        "analyst": 262,
+        "developer": 1242,
+        "reviewer": 2,
+        "deployer": 1058,
+        "tester": 120
+      },
+      "gates": [],
+      "wait_seconds": 12494,
+      "merge_queue_seconds": 2,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC4, AC5, 8 Decided",
+      "verified": {
+        "env": "test",
+        "pass": 0,
+        "fail": 0,
+        "not_verified": 2
+      },
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "kit",
+          "text": "`verify.py fast` passes a `.kt` file name to `-Dtest` (it strips only `.java`) so surefire ran no test, I ran `mvn -B -Pfast -Dtest=QaTestEnvironmentConfigTest` instead"
+        },
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "Task 1 Step 1 named `~/.bir/kit/CHANGELOG.md`, which the kit does not ship"
+        },
+        {
+          "agent": "developer",
+          "kind": "env",
+          "text": "CI server build check took 17m28s to complete"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 3 test: AC1/AC2 assertions pin the whole sandbox block and viewport equality beyond the plan's sample test code, per its Review Focus"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "repo",
+          "text": "local checkout was on stale branch docs/network-environment-hygiene (no scripts/, no ARCHITECTURE.md)"
+        },
+        {
+          "agent": "deployer",
+          "kind": "env",
+          "text": "PR #966 build check took 17m28s before merge"
+        },
+        {
+          "agent": "tester",
+          "kind": "env",
+          "text": "QA_SIGN_IN_SECRET and QA_EMAIL_DOMAIN are unset on the checking machine, so the TEST set-up step could not run"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T13:15:50Z",
+          "seconds": 262,
+          "outcome": "done",
+          "gate": "-",
+          "next": "re-read the plan, then resume",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T13:20:35Z",
+          "seconds": 1242,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 966",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-30T14:55:13Z",
+          "seconds": 2,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 966",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T14:55:17Z",
+          "seconds": 1058,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-30T15:12:58Z",
+          "seconds": 120,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: AC4, AC5",
+          "findings": {}
+        }
+      ]
+    }
+  ],
+  "anomalies": [
+    "#953 developer session ses_d3b324d9affeEDBZRm0vq3STmA: unknown note kind ran mvn directly as the plan names",
+    "#955 reviewer session ses_d38d0f1d0ffe6PUirhtFJTfMv8: unknown note kind resolved by reading origin/main and the PR head"
+  ],
+  "unparsed_lines": [],
+  "comparison": {
+    "sprint": "2026-12-29-test-verification",
+    "previous": [
+      "2026-12-24-visit-fee-and-renewal",
+      "2026-12-24-visit-fee-renewal",
+      "2026-12-25-demo-renewal-and-sandbox-rename",
+      "2026-12-25-visit-card-and-demo-visits",
+      "2026-12-26-offer-proposal-resend",
+      "2026-12-28-mandate-offer-assignment-stats",
+      "2026-12-29-lease-agreement"
+    ],
+    "sprints": [
+      {
+        "sprint": "2026-12-24-visit-fee-and-renewal",
+        "shipped": 7,
+        "active_seconds_per_shipped": 4299,
+        "lead_seconds_median": 2311,
+        "agent_seconds_per_shipped": 4505,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 6062,
+        "merge_queue_seconds_per_shipped": 609,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.43,
+        "revises_per_shipped": 0.29,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 1.57
+      },
+      {
+        "sprint": "2026-12-24-visit-fee-renewal",
+        "shipped": 0,
+        "active_seconds_per_shipped": null,
+        "lead_seconds_median": null,
+        "agent_seconds_per_shipped": null,
+        "gate_seconds_per_shipped": null,
+        "wait_seconds_per_shipped": null,
+        "merge_queue_seconds_per_shipped": null,
+        "stopped_seconds_per_shipped": null,
+        "review_rounds_per_shipped": null,
+        "revises_per_shipped": null,
+        "handoffs_per_shipped": null,
+        "findings_per_shipped": null
+      },
+      {
+        "sprint": "2026-12-25-demo-renewal-and-sandbox-rename",
+        "shipped": 2,
+        "active_seconds_per_shipped": 2962,
+        "lead_seconds_median": 2952,
+        "agent_seconds_per_shipped": 2908,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 892,
+        "merge_queue_seconds_per_shipped": 6,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.5,
+        "revises_per_shipped": 1.0,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 2.0
+      },
+      {
+        "sprint": "2026-12-25-visit-card-and-demo-visits",
+        "shipped": 2,
+        "active_seconds_per_shipped": 408,
+        "lead_seconds_median": 706,
+        "agent_seconds_per_shipped": 653,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 0,
+        "merge_queue_seconds_per_shipped": 44,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.0,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-26-offer-proposal-resend",
+        "shipped": 3,
+        "active_seconds_per_shipped": 3077,
+        "lead_seconds_median": 2062,
+        "agent_seconds_per_shipped": 3223,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 1739,
+        "merge_queue_seconds_per_shipped": 6,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.33,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-28-mandate-offer-assignment-stats",
+        "shipped": 3,
+        "active_seconds_per_shipped": 974,
+        "lead_seconds_median": 1804,
+        "agent_seconds_per_shipped": 1921,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 0,
+        "merge_queue_seconds_per_shipped": 4,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.0,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-29-lease-agreement",
+        "shipped": 4,
+        "active_seconds_per_shipped": 3506,
+        "lead_seconds_median": 3373,
+        "agent_seconds_per_shipped": 3695,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 3754,
+        "merge_queue_seconds_per_shipped": 2,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.25,
+        "revises_per_shipped": 0.75,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.25
+      }
+    ],
+    "current": {
+      "shipped": 4,
+      "active_seconds_per_shipped": 13360,
+      "lead_seconds_median": 4996,
+      "agent_seconds_per_shipped": 4055,
+      "gate_seconds_per_shipped": 0,
+      "wait_seconds_per_shipped": 7207,
+      "merge_queue_seconds_per_shipped": 10,
+      "stopped_seconds_per_shipped": 0,
+      "review_rounds_per_shipped": 1.0,
+      "revises_per_shipped": 0.75,
+      "handoffs_per_shipped": 0.0,
+      "findings_per_shipped": 0.0
+    },
+    "median": {
+      "shipped": 3,
+      "active_seconds_per_shipped": 3020,
+      "lead_seconds_median": 2186,
+      "agent_seconds_per_shipped": 3066,
+      "gate_seconds_per_shipped": 0,
+      "wait_seconds_per_shipped": 1316,
+      "merge_queue_seconds_per_shipped": 6,
+      "stopped_seconds_per_shipped": 0,
+      "review_rounds_per_shipped": 1.12,
+      "revises_per_shipped": 0.31,
+      "handoffs_per_shipped": 0.0,
+      "findings_per_shipped": 0.12
+    },
+    "change_pct": {
+      "shipped": 33,
+      "active_seconds_per_shipped": 342,
+      "lead_seconds_median": 129,
+      "agent_seconds_per_shipped": 32,
+      "gate_seconds_per_shipped": null,
+      "wait_seconds_per_shipped": 448,
+      "merge_queue_seconds_per_shipped": 67,
+      "stopped_seconds_per_shipped": null,
+      "review_rounds_per_shipped": -11,
+      "revises_per_shipped": 142,
+      "handoffs_per_shipped": null,
+      "findings_per_shipped": -100
+    },
+    "improved": 3,
+    "comparable": 12
+  }
+}
