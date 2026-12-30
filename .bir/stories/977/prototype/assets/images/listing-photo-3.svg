@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- PROTOTYPE: stand-in for a listing's hero photo (a villa and its garden). Not a real photo. -->
+  <rect width="600" height="400" fill="#f3d9b5"/>
+  <rect y="300" width="600" height="100" fill="#6f9e5a"/>
+  <path d="M110 170 300 80l190 90z" fill="#a4553a"/>
+  <rect x="130" y="170" width="340" height="140" fill="#fbf6ee"/>
+  <g fill="#6c8ea6"><rect x="160" y="200" width="70" height="55"/><rect x="370" y="200" width="70" height="55"/></g>
+  <rect x="270" y="215" width="60" height="95" fill="#5a3d29"/>
+  <rect x="0" y="285" width="600" height="18" fill="#e7e1d6"/>
+  <circle cx="60" cy="250" r="45" fill="#4d7f3f"/>
+  <circle cx="545" cy="255" r="38" fill="#4d7f3f"/>
+</svg>

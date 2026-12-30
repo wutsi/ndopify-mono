@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#977 — Chat-onboarded mandate progress: skipped steps</title>
+<style>
+    body { margin: 0 auto; max-width: 52rem; padding: 2rem 1rem 3rem; color: #040404; background: #ffffff;
+        font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    h2 { margin: 2rem 0 0.5rem; font-size: 1.2rem; border-bottom: 1px solid #dfdfdf; padding-bottom: 0.25rem; }
+    p, li { max-width: 72ch; }
+    code { padding: 0.1rem 0.3rem; background: #f8f8f8; font-size: 0.92em; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { padding: 0.5rem; border: 1px solid #dfdfdf; text-align: left; vertical-align: top; }
+    th { background: #f8f8f8; }
+    .tag { display: inline-block; padding: 0 0.5rem; border: 1px solid #dfdfdf; border-radius: 30px;
+        font-size: 0.85rem; background: #f8f8f8; }
+    details { margin-top: 0.5rem; }
+    ul.pages { columns: 2; padding-left: 1.25rem; }
+    .muted { color: #555555; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<h1>Chat-onboarded mandate progress — skipped steps</h1>
+<p>Story #977 · baseline: <code>docs/prototype/partner-central/v2/</code> of <code>origin/main</code> at <code>660775f96</code> · component: <code>partner-central</code></p>
+
+<h2>Summary</h2>
+<p>A Chat-onboarded listing mandate was born approved on the Agent's Attestation, with no Assignment and no
+Contract, so its progress tracker showed <em>Assigné</em> and <em>En approbation</em> as pending forever. The
+mandate page now renders those two steps in a distinct <strong>skipped</strong> state at every status, keeping the
+four steps, their order and the step count.</p>
+<ul>
+    <li>The tracker's four steps gain a <code>skipped</code> state: a green mark like done, with no date, and the
+        current step gets a green border and a half-filled green mark.</li>
+    <li>A screen-reader text <em>Sans objet</em> names each skipped step, like done steps' <em>Terminé</em>; the
+        visible label is unchanged.</li>
+    <li>On phones, a skipped step feeds the green connector like a done step, up to the current step (never into a
+        pending one); the summary line keeps “Étape n sur 4”.</li>
+    <li>New Chat-onboarded samples 331–334 cover <code>APPROVED</code>, <code>UNDER_OFFER</code>,
+        <code>CLOSED</code> and <code>CANCELLED</code>; existing samples keep their rendering.</li>
+</ul>
+
+<h2>Pages in scope</h2>
+<table>
+    <thead>
+        <tr><th>Page</th><th></th><th>What changed</th><th>States</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><a href="mandate.html?id=331">mandate.html</a></td>
+            <td><span class="tag">Changed</span></td>
+            <td>The mandate page's progress tracker (<code>.mandate-steps</code>) gains the <code>skipped</code>
+                state for the steps a Chat-onboarded mandate never went through. A Chat-onboarded mandate shows no
+                accepted date in its meta line; the last step and summary label for a closed mandate reads
+                <em>Clôturé</em> (production's wording) and a cancelled mandate's last mark is red, as shipped.
+                The page's stylesheets and script cache tags are bumped.</td>
+            <td>
+                <ul>
+                    <li><a href="mandate.html?id=331">id=331</a> — Chat-onboarded, <code>APPROVED</code>: skipped,
+                        skipped, <em>Actif</em> current, <em>Clôturé</em> pending; summary “Étape 3 sur 4 · Actif, le
+                        …”.</li>
+                    <li><a href="mandate.html?id=332">id=332</a> — Chat-onboarded, <code>CLOSED</code>: skipped,
+                        skipped, <em>Actif</em> done with its date, <em>Clôturé</em> done with its date; summary
+                        “Étape 4 sur 4 · Clôturé, le …”.</li>
+                    <li><a href="mandate.html?id=333">id=333</a> — Chat-onboarded, <code>CANCELLED</code>: skipped,
+                        skipped, <em>Actif</em> done, <em>Annulé</em> red done; no step pending.</li>
+                    <li><a href="mandate.html?id=334">id=334</a> — Chat-onboarded, <code>UNDER_OFFER</code>:
+                        skipped, skipped, <em>Actif</em> current, <em>Clôturé</em> pending.</li>
+                    <li>Unchanged normal lifecycle: <a href="mandate.html?id=301">id=301</a>,
+                        <a href="mandate.html?id=203&amp;listing=published">id=203&amp;listing=published</a>,
+                        <a href="mandate.html?state=closed">state=closed</a>,
+                        <a href="mandate.html?state=closed-sale">state=closed-sale</a>,
+                        <a href="mandate.html?state=closed-legacy">state=closed-legacy</a>,
+                        <a href="mandate.html?id=314">id=314</a>,
+                        <a href="mandate.html?id=311">id=311</a> (cancelled after approval),
+                        <a href="mandate.html?id=204">id=204</a>.</li>
+                </ul>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Flow</h2>
+<ol>
+    <li><a href="index.html">index.html</a> — the agent's Espace agent (entry point; unchanged).</li>
+    <li><a href="mandate.html?id=331">mandate.html?id=331</a> — a Chat-onboarded listing mandate, active.</li>
+    <li><a href="mandate.html?id=334">mandate.html?id=334</a> — the same start, under offer.</li>
+    <li><a href="mandate.html?id=332">mandate.html?id=332</a> — the same start, closed on its Offer.</li>
+    <li><a href="mandate.html?id=333">mandate.html?id=333</a> — the same start, cancelled after approval.</li>
+    <li><a href="mandate.html?id=311">mandate.html?id=311</a> — a mandate approved through a signed Contract,
+        cancelled after approval (unchanged four done steps).</li>
+</ol>
+
+<h2>Design decisions</h2>
+<ol>
+    <li><strong>Skipped mark.</strong> Filled <code>--color-success-fg</code> like done, 1.75 rem as the shipped
+        <code>.tracker__mark</code>, as the user asked in review (revised from the first dashed-ring proposal). A
+        skipped step shows no date and keeps its <em>Sans objet</em> screen-reader text; only existing tokens are
+        used.</li>
+    <li><strong>Screen-reader wording.</strong> <em>Sans objet</em> sits in the mark's
+        <code>.visually-hidden</code> span, mirroring done's <em>Terminé</em>; the step label and its accessible
+        name stay unchanged. <code>aria-current="step"</code> stays on the current step only.</li>
+    <li><strong>Phone connector.</strong> A skipped step now behaves like a done step for the connector: the line
+        leaving it is green like the one after a completed step, up to the current step (never into a pending one),
+        matching the user's request to show skipped steps in green like completed ones. This replaces the brief's
+        earlier “neither done nor pending” connector premise with the user's approved direction.</li>
+    <li><strong>Closed label.</strong> The closed last step and the summary label read <em>Clôturé</em> (production's
+        <code>MandateRules</code> wording), replacing the baseline prototype's stale <em>Fermé</em>, which
+        disagreed with the page's own status pill (“Clôturé le …”) and with AC1's summary line. One concept, one
+        label everywhere.</li>
+    <li><strong>Cancelled mark.</strong> A cancelled mandate's last mark is filled <code>--color-error-fg</code>
+        through the class <code>mandate-steps__step--cancelled</code>, mirroring production's shipped rule
+        (<code>a533444df</code>). The baseline prototype had not folded the red mark back; AC2 expects it.</li>
+    <li><strong>No accepted date.</strong> A Chat-onboarded mandate has no accepted Assignment, so the meta line
+        hides “· accepté le …” as production's template does (<code>th:if="${m.acceptedAt}"</code>); otherwise the
+        prototype would print an invalid date.</li>
+    <li><strong>Samples.</strong> Four synthetic Chat-onboarded listing mandates (331–334) start without an
+        accepted Assignment or Contract and carry <code>chatOnboarded</code>; 332 is closed on synthetic Offer
+        8072, 333 is cancelled after approval, 334 is under offer. 322, 324 and 325 stay unused (reserved by
+        sibling stories); the next free ids 331–334 are used.</li>
+    <li><strong>No new component.</strong> The shipped <code>.tracker</code>, <code>.tracker__mark</code>,
+        <code>.mandate-steps</code>, <code>.visually-hidden</code> and tokens are reused; only the
+        <code>data-state="skipped"</code> state and the production-matched cancelled class were added.</li>
+    <li><strong>Unchanged states.</strong> Empty, error, loading and denied are unchanged — the tracker has none
+        today. A failed Contract or accepted Assignment read keeps today's rendering and is never marked
+        skipped (AC5); no screen is added for it.</li>
+    <li><strong>Journey and states record (UX-1, UX-2).</strong> The module journey map covers sign-up, login and
+        KYC; the mandate page flow comes from story #977. Audience: an agent of a Chat-onboarded listing mandate
+        on a phone. Risk points: an agent reading a closed mandate as stuck on two grey steps (answered by the
+        distinct skipped state and the “Étape 4 sur 4” summary), and a screen-reader user hearing skipped steps as
+        pending (answered by the hidden <em>Sans objet</em>). States shown: default active (331), under offer
+        (334), closed (332), cancelled (333), normal lifecycle unchanged (301, 311, 203), narrow 390 px (skipped
+        marks + green connectors + summary) and desktop 1440 px (four labelled columns).</li>
+    <li><strong>Current step.</strong> A green <code>--color-success-fg</code> border with a half-filled mark
+        (left half <code>color-success-fg</code>, right half <code>color-bg</code>), scoped to
+        <code>.mandate-steps</code> so the KYC tracker's blue current mark is unchanged; the current label stays
+        bold and <code>aria-current="step"</code> stays on it only.</li>
+    <li><strong>Critique (UX-4).</strong> Renders checked at 390, 768 and 1440 px on samples 331–334 and 301/311/204
+        after both passes, including the review revisions; <code>impeccable detect</code> at 390 px returns only the
+        project-wide Montserrat brand-font finding (DESIGN.md's brand face, already standing). No overflow, no
+        clipped label, no colour-only cue (skipped is filled green like done but has no date and the <em>Sans
+        objet</em> text; the half-filled current mark has a shape cue beyond colour). No new finding.</li>
+</ol>
+
+<h2>Unchanged pages</h2>
+<details>
+    <summary>Every other page of the prototype folder</summary>
+    <ul class="pages">
+        <li><a href="index.html">index.html</a></li>
+        <li><a href="login.html">login.html</a></li>
+        <li><a href="rejoindre.html">rejoindre.html</a></li>
+        <li><a href="kyc.html">kyc.html</a></li>
+        <li><a href="kyc/index.html">kyc/index.html</a></li>
+        <li><a href="kyc/revue.html">kyc/revue.html</a></li>
+        <li><a href="kyc/confirmation.html">kyc/confirmation.html</a></li>
+        <li><a href="find-property.html">find-property.html</a></li>
+        <li><a href="offer-property.html">offer-property.html</a></li>
+        <li><a href="listing.html">listing.html</a></li>
+        <li><a href="listing/bien.html">listing/bien.html</a></li>
+        <li><a href="listing/conditions.html">listing/conditions.html</a></li>
+        <li><a href="listing/equipements.html">listing/equipements.html</a></li>
+        <li><a href="listing/emplacement.html">listing/emplacement.html</a></li>
+        <li><a href="listing/photos.html">listing/photos.html</a></li>
+        <li><a href="listing/position.html">listing/position.html</a></li>
+        <li><a href="listing/remarques.html">listing/remarques.html</a></li>
+        <li><a href="visit.html">visit.html</a></li>
+        <li><a href="agent.html">agent.html</a></li>
+        <li><a href="agent-own.html">agent-own.html</a></li>
+        <li><a href="performance.html">performance.html</a></li>
+        <li><a href="profile/edit.html">profile/edit.html</a></li>
+        <li><a href="profile/photo.html">profile/photo.html</a></li>
+        <li><a href="telegram.html">telegram.html</a></li>
+        <li><a href="offline.html">offline.html</a></li>
+        <li><a href="mandate/edit.html">mandate/edit.html</a></li>
+        <li><a href="mandate/contract.html">mandate/contract.html</a></li>
+        <li><a href="mandate/co-brokerage.html">mandate/co-brokerage.html</a></li>
+        <li><a href="mandate/visit-fee.html">mandate/visit-fee.html</a></li>
+        <li><a href="mandate/visit.html">mandate/visit.html</a></li>
+        <li><a href="mandate/close.html">mandate/close.html</a></li>
+        <li><a href="mandate/document.html">mandate/document.html</a></li>
+        <li><a href="mandate/document-new.html">mandate/document-new.html</a></li>
+        <li><a href="mandate/document-preview.html">mandate/document-preview.html</a></li>
+        <li><a href="mandate/customer-edit.html">mandate/customer-edit.html</a></li>
+        <li><a href="mandate/lease-agreement.html">mandate/lease-agreement.html</a></li>
+        <li><a href="mandate/lease-agreement-form.html">mandate/lease-agreement-form.html</a></li>
+        <li><a href="offer/new.html">offer/new.html</a></li>
+        <li><a href="offer/show.html">offer/show.html</a></li>
+        <li><a href="offer/received.html">offer/received.html</a></li>
+    </ul>
+</details>
+</body>
+</html>
