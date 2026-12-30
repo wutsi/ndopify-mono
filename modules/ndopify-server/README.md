@@ -158,6 +158,31 @@ portal that is not the persona's application's portal before writing anything, a
 holding that cookie for the portal's host (`{state}` in bir's command auth); it prints neither the token nor the
 secret. The TEST URLs and the secret are never committed.
 
+## QA data on TEST
+
+A story's check on TEST creates its own invented data through the product as the QA personas — never by a migration or
+a database write, and never data it finds — and ends it afterwards. Two commands do it, with `QA_SIGN_IN_SECRET` in the
+environment (and `QA_EMAIL_DOMAIN` for the set-up):
+
+```bash
+python3 scripts/qa-setup.py <story-id> <TEST server URL> <TEST Partner Central URL>
+python3 scripts/qa-cleanup.py <story-id> <TEST server URL> <TEST Partner Central URL>
+```
+
+The set-up signs in as `busy-agent`, ends every open Mandate whose `comments` carries the QA label
+`Vérification QA #<story> (fictif)` from any earlier check, and checks that both reserved cities still hold only
+their QA persona as a verified Agent (`busy-agent` in *Ville Test Occupée*, `new-agent` in *Ville Test Nouvelle*); any
+other verified Agent, or a missing one, stops it before it creates anything, naming the city and the Agent ids. It then
+signs in as `contract-party` and submits the rental Listing mandate of `scripts/qa-templates/signed-mandate.json`
+(placeholders `{{story}}` and `{{qaEmailDomain}}`) through `POST /v1/mandates`; Dispatch offers it to `busy-agent`,
+which accepts the Assignment and requests its contract, and `contract-party` signs it with the SHA-256 of the content
+it downloaded. It prints the new Mandate id, the Contract id and the label. The clean-up ends the open Mandates
+labelled for its story, accepting a PENDING Assignment first when needed and cancelling each Mandate with its
+Contract; it prints each ended id, or `nothing to end`, and is re-runnable. Neither command prints the secret or a
+token, and both read only the two environment variables. `QaSetUpScriptEndpointTest` runs them against the test server,
+so a change to a contract, an endpoint or a template that breaks the flow fails that pull request, naming the failing
+step.
+
 ## Build & Test
 
 ```bash

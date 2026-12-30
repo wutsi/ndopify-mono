@@ -121,6 +121,9 @@ web-core, never in an app.
   party is the contract party's) — no admin bypass, nobody signs on another's behalf; never add one. On TEST only,
   bir's tester signs as the `contract-party` QA persona (PRD-010 §9 #4), that account alone, with every signing check
   unchanged.
+- **TEST checks**: a story's check on TEST creates its own invented data through the product as the QA personas — never a
+  migration or a database write, and never data it finds (PRD-010). Its set-up labels the data with the story and
+  removes earlier leftovers; its clean-up ends it. Public evidence shows QA data only, never the secret or a token.
 - **Formatting**: user-facing dates and amounts (pages, e-mails, contracts) go through the module's `TenantFormatter`
   (tenant's formats, locale, time zone, currency), never a hard-coded pattern or "FCFA".
 - **Visit fee: off for now** (#886): no page of Partner Central or the public site shows, edits or mentions a visit
