@@ -295,12 +295,24 @@ class MandateViewsTest {
             contract = CONTRACT.copy(commissionRate = 8.33),
         )
 
-        // 8,33 % of 12 × 250 000
-        assertEquals("8,33 %\u00A0—\u00A0" + FORMATTER.compactMoney(249_900, "XAF"), view.commission)
+        // 8,33 % of 12 × 250 000 = 249 900 → 250 000
+        assertEquals("8,33 %\u00A0—\u00A0" + FORMATTER.compactMoney(250_000, "XAF"), view.commission)
         assertEquals(
             "Estimée sur 12\u00A0mois de loyer ; le montant définitif dépend du bail\u00A0signé.",
             view.commissionHint,
         )
+    }
+
+    @Test
+    fun `AC1 - a rental's commission estimate reads a whole thousand`() {
+        val view = view(
+            MANDATE.copy(listingType = ListingType.RENTAL, price = Money(245_000, "XAF"), leaseTerm = 12),
+            contract = CONTRACT.copy(commissionRate = 8.33),
+        )
+
+        // 8,33 % of 12 × 245 000 = 244 902 → 245 000; the row reads 245K FCFA, not 244,9K FCFA
+        assertEquals("8,33 %\u00A0—\u00A0" + FORMATTER.compactMoney(245_000, "XAF"), view.commission)
+        assertFalse(view.commission!!.contains("244,9"))
     }
 
     @Test

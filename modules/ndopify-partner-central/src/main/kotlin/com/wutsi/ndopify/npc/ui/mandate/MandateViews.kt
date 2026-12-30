@@ -20,8 +20,6 @@ import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.web.core.service.TenantFormatter
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.util.Date
 
 /**
@@ -221,17 +219,13 @@ object MandateViews {
     }
 
     /**
-     * The commission row, in the co-brokerage's format: the rate then its amount on the mandate's base
+     * The commission row, in the co-brokerage's format: the rate then its rounded amount on the mandate's base
      * (`MandateContractRules.base`), "7 % — 17,5M FCFA". Without a base (no price, a rental without a lease term), the
      * rate and what it applies to, "8,33 % du loyer total sur la durée du bail signé".
      */
     private fun commission(mandate: Mandate, rate: Double, formatter: TenantFormatter): String {
         val percent = MandateRates.format(rate, formatter.decimalSeparator()) + " %"
-        val amount = MandateContractRules.base(mandate)?.let { base ->
-            BigDecimal.valueOf(rate).multiply(BigDecimal.valueOf(base))
-                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
-                .toLong()
-        }
+        val amount = MandateContractRules.base(mandate)?.let { base -> MandateContractRules.commission(rate, base) }
         return when {
             amount != null -> percent + "\u00A0—\u00A0" + formatter.compactMoney(amount, mandate.price.currency)
             mandate.listingType == ListingType.SALE -> "$percent du prix de vente"

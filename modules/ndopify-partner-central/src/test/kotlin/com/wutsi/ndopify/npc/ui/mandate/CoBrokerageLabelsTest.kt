@@ -49,6 +49,19 @@ class CoBrokerageLabelsTest {
     }
 
     @Test
+    fun `AC3 - the cards and the row show the rounded estimate`() {
+        val offer = CoBrokerage(50, Money(123_000, "XAF"), Money(2_940_000, "XAF"))
+
+        assertEquals(
+            CoBrokerageCallout("Co-courtage :", "50 % - " + formatter.compactMoney(123_000, "XAF")),
+            CoBrokerageLabels.other(offer, formatter),
+        )
+        val parts = CoBrokerageLabels.parts(offer, formatter)
+        assertEquals(formatter.compactMoney(123_000, "XAF"), parts.amount)
+        assertEquals(formatter.compactMoney(2_940_000, "XAF"), parts.base)
+    }
+
+    @Test
     fun `the cards read the label then the rate then the amount after a dash`() {
         val offer = CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF"))
 

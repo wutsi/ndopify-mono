@@ -87,16 +87,32 @@ object MandateContractRules {
         return price * months
     }
 
+    /** The commission amount's rounding rule (PRD-009 §5.6, D16): half-up to the nearest 1 000, a positive amount
+     * never below 1 000; a non-positive amount stays 0. Mirrored by ndopify-server's `CommissionAmounts` and by
+     * `mandate.js`. */
+    const val COMMISSION_PRECISION = 1_000L
+
+    /** [amount] rounded by the commission rule. */
+    fun roundCommission(amount: BigDecimal): Long {
+        if (amount.signum() <= 0) return 0
+        val rounded = amount.divide(BigDecimal.valueOf(COMMISSION_PRECISION), 0, RoundingMode.HALF_UP)
+            .multiply(BigDecimal.valueOf(COMMISSION_PRECISION))
+            .toLong()
+        return maxOf(COMMISSION_PRECISION, rounded)
+    }
+
+    /** The commission of [rate] percent on [base], rounded by [roundCommission]. */
+    fun commission(rate: Double, base: Long): Long =
+        roundCommission(BigDecimal.valueOf(rate).multiply(BigDecimal.valueOf(base)).movePointLeft(2))
+
     /**
-     * The commission in money, display only: [rate] (as typed) of [base], rounded half-up to the whole unit. Null
-     * without a base or for a rate [MandateRates.parse] refuses. `mandate.js` recomputes it as the rate is typed.
+     * The commission in money, display only: [rate] (as typed) of [base], rounded half-up to the nearest 1 000 (a
+     * positive amount never below 1 000). Null without a base or for a rate [MandateRates.parse] refuses. `mandate.js`
+     * recomputes it as the rate is typed.
      */
     fun estimate(rate: String, base: Long?): Long? {
         if (base == null) return null
         val value = MandateRates.parse(rate) ?: return null
-        return BigDecimal.valueOf(value)
-            .multiply(BigDecimal.valueOf(base))
-            .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
-            .toLong()
+        return roundCommission(BigDecimal.valueOf(value).multiply(BigDecimal.valueOf(base)).movePointLeft(2))
     }
 }

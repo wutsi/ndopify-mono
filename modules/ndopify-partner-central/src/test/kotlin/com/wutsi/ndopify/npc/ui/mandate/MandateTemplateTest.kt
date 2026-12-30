@@ -528,15 +528,16 @@ class MandateTemplateTest {
 
     @Test
     fun `a rental's terms show its commission`() {
-        doReturn(APPROVED.copy(listingType = ListingType.RENTAL, leaseTerm = 12)).whenever(mandateClient).get(201)
+        doReturn(APPROVED.copy(listingType = ListingType.RENTAL, price = Money(245_000, "XAF"), leaseTerm = 12))
+            .whenever(mandateClient).get(201)
         doReturn(CONTRACT.copy(durationMonths = 6, commissionRate = 8.33)).whenever(contractClient).get("c-201")
 
         val page = render(get("/mandates/201"))
 
         val section = page.selectFirst("[data-terms-section]")!!
         assertTrue(section.text().contains("Commission"))
-        // 8,33 % of 12 × 250 000
-        val commission = "8,33 % — " + FORMATTER.compactMoney(249_900, "XAF")
+        // 8,33 % of 12 × 245 000 = 244 902 → 245 000: the row reads 245K FCFA, not 244,9K FCFA
+        val commission = "8,33 % — " + FORMATTER.compactMoney(245_000, "XAF")
         assertTrue(section.text().replace('\u00a0', ' ').contains(commission.replace('\u00a0', ' ')), section.text())
         // Its note, the blue hint block, inside the commission row under the amount
         val hint = section.selectFirst("[data-terms-commission-hint]")!!
