@@ -570,7 +570,11 @@ def accept_match(
     listing_id: int,
     search_agent: str = "busy-agent",
 ) -> int:
-    """Finds the search mandate's match on the listing, proposes it when still ACTIVE, and has buyer accept it."""
+    """Finds the search mandate's match on the listing, proposes it when still ACTIVE, and has buyer accept it.
+
+    A 409 `match:not-active` from the propose means the server's immediate auto-proposal proposed it first: the next
+    read sees it PROPOSED, so the loop retries the read instead of failing.
+    """
     search_token = agents[search_agent][0]
 
     def find_match():
@@ -595,7 +599,11 @@ def accept_match(
             return None
         status = match.get("status")
         if status == "ACTIVE":
-            api(server_url, "POST", f"/v1/matches/{match['id']}/propose", token=search_token)
+            try:
+                api(server_url, "POST", f"/v1/matches/{match['id']}/propose", token=search_token)
+            except ApiError as error:
+                if not (error.status == 409 and is_error(error, "match:not-active")):
+                    raise
             return None
         if status == "PROPOSED":
             return match
