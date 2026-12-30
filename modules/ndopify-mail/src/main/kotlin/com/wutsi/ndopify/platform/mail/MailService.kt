@@ -17,12 +17,22 @@ import java.util.Date
 class MailService(
     private val mail: JavaMailSender,
     val from: String = "no-reply@wutsi.com",
+    private val mailpit: MailpitSender? = null,
 ) {
     /**
-     * Sends the message through the configured transport. Each send takes its own transport; JavaMail generates the
-     * `Message-ID` in `saveChanges()`.
+     * Sends the message through the configured transport: an address at the [MailpitSender]'s QA domain takes
+     * Mailpit's HTTP send API when one is configured (TEST only), every other address SMTP — no recipient ever takes
+     * the other path. Each SMTP send takes its own transport; JavaMail generates the `Message-ID` in `saveChanges()`.
      */
     fun send(email: Email) {
+        if (mailpit != null && mailpit.handles(email.recipient)) {
+            mailpit.send(email, from)
+            return
+        }
+        sendSmtp(email)
+    }
+
+    private fun sendSmtp(email: Email) {
         val sender = mail as JavaMailSenderImpl
         try {
             val msg = createMessage(email)

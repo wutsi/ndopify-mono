@@ -15,7 +15,8 @@ Package `com.wutsi.ndopify.platform.mail`:
 | Class / folder                        | Purpose                                                                                          |
 |---------------------------------------|--------------------------------------------------------------------------------------------------|
 | `MailBodyResolver`                    | Renders a template (MJML + Mustache) with its values into HTML. `create()` gives the one every app uses. |
-| `MailService`                         | Sends an `Email` (HTML body, attachments, calendar part) through the `JavaMailSender` it is given. |
+| `MailService`                         | Sends an `Email` (HTML body, attachments, calendar part) through the `JavaMailSender` it is given; a recipient at the QA domain takes the `MailpitSender` when one is configured. |
+| `MailpitSender`                       | Posts an `Email` addressed to the QA domain to Mailpit's HTTP send API (`POST /api/v1/send`, basic authentication): no calendar part, one attempt, no SMTP fallback. |
 | `src/main/resources/mail/<domain>/`   | The templates; their shared styles are in `mail.css` and `fragments/`.                            |
 
 ## Build & Test
