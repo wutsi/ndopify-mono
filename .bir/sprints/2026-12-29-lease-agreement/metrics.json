@@ -1,0 +1,759 @@
+{
+  "sprint": "2026-12-29-lease-agreement",
+  "run": {
+    "start": "2026-12-29T20:14:03Z",
+    "end": "2026-12-30T00:07:48Z",
+    "ended": true,
+    "wall_seconds": 14025,
+    "stopped_seconds": 0,
+    "active_seconds": 14025,
+    "lanes": 3,
+    "lane_utilization": 0.2926,
+    "stops": [],
+    "resumes": 0,
+    "wakeups": 0
+  },
+  "counts": {
+    "stories": {
+      "shipped": 4,
+      "dropped": 0,
+      "skipped": 1,
+      "left": 0
+    },
+    "gates": 0,
+    "revises": 3,
+    "handoffs": 0,
+    "notes": {
+      "env": 2,
+      "kit": 3,
+      "off-plan": 9,
+      "plan": 3,
+      "repo": 7,
+      "tooling": 3
+    },
+    "findings": {
+      "readiness": 1
+    }
+  },
+  "time": {
+    "agent_seconds": {
+      "developer": 9674,
+      "reviewer": 1584,
+      "deployer": 836,
+      "tester": 1975,
+      "analyst": 710
+    },
+    "gate_seconds": 0,
+    "wait_seconds": {
+      "#934": 13623,
+      "#936": 1395
+    },
+    "merge_queue_seconds": 10
+  },
+  "stories": [
+    {
+      "id": 934,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "948",
+      "lead_seconds": 4049,
+      "agent_seconds": {
+        "developer": 3394,
+        "reviewer": 413,
+        "deployer": 215,
+        "tester": 284
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 3,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC3, AC4, 7 Decided",
+      "verified": {
+        "env": "sandbox",
+        "pass": 3,
+        "fail": 0,
+        "not_verified": 2
+      },
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "TenantFormatter has no phone method the plan names, so a PhoneNumbers helper was added"
+        },
+        {
+          "agent": "developer",
+          "kind": "repo",
+          "text": "AssignmentWordingTest failed on origin/main after the README docs alignment, blocking the server suite"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 Contract.kt: added optional Contract.version so the edit form carries the draft's version (recorded decision)"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 2 GetContractLeaseAgreementEndpointTest: an unrelated party gets the existing 403 CONTRACT_ACCESS_DENIED, not 404, keeping the Contract read's existing access"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Tasks 2-4 fixtures: one shared LeaseAgreementEndpoint.sql fixture for the five endpoint tests instead of one per test"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 5 formatting: phone numbers go through a new PhoneNumbers helper with MandateViews and VisitViews routed through it"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 6 invalid POST: LeaseAgreementController re-reads the mandate and lease source to rebuild form facts on local field errors, never calling create/update"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "AssignmentWordingTest: aligned two stale README wording expectations with the merged docs alignment in a separate commit"
+        },
+        {
+          "agent": "tester",
+          "kind": "tooling",
+          "text": "playwright-cli defaulted to Chrome channel (not installed), opened with PLAYWRIGHT_MCP_BROWSER=chromium"
+        },
+        {
+          "agent": "tester",
+          "kind": "kit",
+          "text": "qa-checklist.py apply reported ticked=AC1,AC2 while AC9 already showed [x] without the verified-on label"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T20:14:24Z",
+          "seconds": 3394,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 948",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-29T21:11:01Z",
+          "seconds": 413,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 948",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T21:17:57Z",
+          "seconds": 215,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T21:21:35Z",
+          "seconds": 284,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: AC3, AC4",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 935,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "950",
+      "lead_seconds": 5525,
+      "agent_seconds": {
+        "analyst": 305,
+        "developer": 4119,
+        "reviewer": 730,
+        "deployer": 236,
+        "tester": 518
+      },
+      "gates": [],
+      "wait_seconds": 4049,
+      "merge_queue_seconds": 2,
+      "review_rounds": 2,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC3, AC5, AC6, 9 Decided",
+      "verified": {
+        "env": "sandbox",
+        "pass": 4,
+        "fail": 0,
+        "not_verified": 3
+      },
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "repo",
+          "text": "#934 merged off its plan, so the lease plan's per-test fixtures, TenantFormatter phone rule and \"no client call\" local-error steps were stale against the merged code"
+        },
+        {
+          "agent": "developer",
+          "kind": "repo",
+          "text": "ContractEntity and LeaseAgreementEntity override equals by id only, so a copy() == original comparison skipped the update until the changed fields were compared"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 5 test list: /v1/mandates/3017/lease-agreement/ctr-lease-3017 is not a server route, so the edit was exercised at POST /v1/lease-agreements/ctr-lease-3017"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 3 Interfaces: ContractService.sign now answers CONTRACT_EXPIRED for an EXPIRED contract (AC7) instead of CONTRACT_NOT_PENDING"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "repo",
+          "text": "the session's checkout sat on the stale docs/network-environment-hygiene branch, so the root docs had to be read from origin/main"
+        },
+        {
+          "agent": "developer",
+          "kind": "kit",
+          "text": "verify.py fast keeps the .kt file suffix and passes it to -Dtest, running 0 tests"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "repo",
+          "text": "the branch's diff against a stale local `main` overstated the PR (110 files) until `gh pr diff` gave the canonical 64-file diff"
+        },
+        {
+          "agent": "tester",
+          "kind": "kit",
+          "text": "app-run.py open has no JavaScript-disable option and playwright-cli defaults to the missing chrome channel, so the no-JS sessions needed a hand-edited session config and PLAYWRIGHT_MCP_BROWSER=chromium"
+        },
+        {
+          "agent": "tester",
+          "kind": "repo",
+          "text": "the sandbox's signed-copy and contract-content URLs use http://127.0.0.1:8090, outside environment.sandbox.origins (http://localhost:8090), which blocked the download in AC5"
+        }
+      ],
+      "findings": {
+        "readiness": 1
+      },
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T21:23:08Z",
+          "seconds": 305,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 935",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T21:28:43Z",
+          "seconds": 3204,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 950",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-29T22:22:09Z",
+          "seconds": 394,
+          "outcome": "handoff",
+          "gate": "-",
+          "next": "implement 935",
+          "findings": {
+            "readiness": 1
+          }
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T22:28:45Z",
+          "seconds": 915,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 950",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 2,
+          "resume": false,
+          "started": "2026-12-29T22:44:03Z",
+          "seconds": 336,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 950",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T22:49:41Z",
+          "seconds": 236,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T22:53:40Z",
+          "seconds": 518,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: AC3, AC5, AC6",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 936,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "957",
+      "lead_seconds": 2697,
+      "agent_seconds": {
+        "analyst": 250,
+        "developer": 1844,
+        "reviewer": 259,
+        "deployer": 234,
+        "tester": 309
+      },
+      "gates": [],
+      "wait_seconds": 9574,
+      "merge_queue_seconds": 3,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "7 Decided",
+      "verified": {
+        "env": "sandbox",
+        "pass": 4,
+        "fail": 0,
+        "not_verified": 0
+      },
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "Task 1 named per-story fixtures and #935 helper names that the merged code replaces with the shared LeaseAgreementEndpoint.sql fixture, loadEligible/targetOf/lockLease, and a distinct cancelLeaseAgreement"
+        },
+        {
+          "agent": "analyst",
+          "kind": "repo",
+          "text": "#935 tests still pinned CANCELLED as absent/unavailable, so the plan's \"extend the tests\" step hid required edits."
+        },
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "Task 1 Step 1 expected cancel to leave the Contract's version unchanged, against the module's @Version write rule"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 Step 1: cancel bumps the contract version, so the test asserts version + 1 instead of unchanged"
+        },
+        {
+          "agent": "tester",
+          "kind": "tooling",
+          "text": "app-run.py open fails because playwright-cli defaults to the missing Chrome channel, so the sessions were opened with browserName chromium in the run config"
+        },
+        {
+          "agent": "tester",
+          "kind": "env",
+          "text": "fonts.googleapis.com is blocked by environment.sandbox.origins (console ERR_BLOCKED_BY_CLIENT, fallback fonts)"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T22:55:01Z",
+          "seconds": 250,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 936",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T22:59:32Z",
+          "seconds": 1844,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 957",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-29T23:30:18Z",
+          "seconds": 259,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 957",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T23:34:40Z",
+          "seconds": 234,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T23:38:37Z",
+          "seconds": 309,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: the 7 `Decided \u2014 \u2026` items left unticked (cancellable states; cancel route; cancellation confirmation; cancelled state; fall-through; Closing unchanged; sandbox and reuse)",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 956,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "960",
+      "lead_seconds": 886,
+      "agent_seconds": {
+        "analyst": 155,
+        "developer": 317,
+        "reviewer": 182,
+        "deployer": 151,
+        "tester": 864
+      },
+      "gates": [],
+      "wait_seconds": 1395,
+      "merge_queue_seconds": 2,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "Decided",
+      "verified": {
+        "env": "sandbox",
+        "pass": 2,
+        "fail": 0,
+        "not_verified": 0
+      },
+      "notes": [
+        {
+          "agent": "tester",
+          "kind": "env",
+          "text": "the sandbox ports were held ~12 min by a sibling run's live sandbox (bir-demo-934), so the set-up waited"
+        },
+        {
+          "agent": "tester",
+          "kind": "tooling",
+          "text": "app-run.py open failed on the missing Google Chrome channel until PLAYWRIGHT_MCP_BROWSER=chromium was set"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T23:39:35Z",
+          "seconds": 155,
+          "outcome": "done",
+          "gate": "-",
+          "next": "re-read the plan, then resume",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T23:42:25Z",
+          "seconds": 317,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 960",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-29T23:47:45Z",
+          "seconds": 182,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 960",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T23:50:49Z",
+          "seconds": 151,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-29T23:53:23Z",
+          "seconds": 864,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: Decided \u2014 Prototype for this fix: no new one, PRD-008's approved prototype is reused unchanged",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 958,
+      "outcome": "skipped",
+      "reason": "blocked by #940",
+      "pr": null,
+      "lead_seconds": null,
+      "agent_seconds": {},
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 0,
+      "review_rounds": 0,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": null,
+      "verified": null,
+      "notes": [],
+      "findings": {},
+      "phases": []
+    }
+  ],
+  "anomalies": [
+    "#935 developer session ses_d3c14712effelc4iLznegXY4lh: unknown note kind passed the class name instead"
+  ],
+  "unparsed_lines": [],
+  "comparison": {
+    "sprint": "2026-12-29-lease-agreement",
+    "previous": [
+      "2026-12-23-visits-chat-calendar",
+      "2026-12-24-visit-fee-and-renewal",
+      "2026-12-24-visit-fee-renewal",
+      "2026-12-25-demo-renewal-and-sandbox-rename",
+      "2026-12-25-visit-card-and-demo-visits",
+      "2026-12-26-offer-proposal-resend",
+      "2026-12-28-mandate-offer-assignment-stats"
+    ],
+    "sprints": [
+      {
+        "sprint": "2026-12-23-visits-chat-calendar",
+        "shipped": 4,
+        "active_seconds_per_shipped": 2667,
+        "lead_seconds_median": 5964,
+        "agent_seconds_per_shipped": 5608,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 1956,
+        "merge_queue_seconds_per_shipped": 381,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.5,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-24-visit-fee-and-renewal",
+        "shipped": 7,
+        "active_seconds_per_shipped": 4299,
+        "lead_seconds_median": 2311,
+        "agent_seconds_per_shipped": 4505,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 6062,
+        "merge_queue_seconds_per_shipped": 609,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.43,
+        "revises_per_shipped": 0.29,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 1.57
+      },
+      {
+        "sprint": "2026-12-24-visit-fee-renewal",
+        "shipped": 0,
+        "active_seconds_per_shipped": null,
+        "lead_seconds_median": null,
+        "agent_seconds_per_shipped": null,
+        "gate_seconds_per_shipped": null,
+        "wait_seconds_per_shipped": null,
+        "merge_queue_seconds_per_shipped": null,
+        "stopped_seconds_per_shipped": null,
+        "review_rounds_per_shipped": null,
+        "revises_per_shipped": null,
+        "handoffs_per_shipped": null,
+        "findings_per_shipped": null
+      },
+      {
+        "sprint": "2026-12-25-demo-renewal-and-sandbox-rename",
+        "shipped": 2,
+        "active_seconds_per_shipped": 2962,
+        "lead_seconds_median": 2952,
+        "agent_seconds_per_shipped": 2908,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 892,
+        "merge_queue_seconds_per_shipped": 6,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.5,
+        "revises_per_shipped": 1.0,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 2.0
+      },
+      {
+        "sprint": "2026-12-25-visit-card-and-demo-visits",
+        "shipped": 2,
+        "active_seconds_per_shipped": 408,
+        "lead_seconds_median": 706,
+        "agent_seconds_per_shipped": 653,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 0,
+        "merge_queue_seconds_per_shipped": 44,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.0,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-26-offer-proposal-resend",
+        "shipped": 3,
+        "active_seconds_per_shipped": 3077,
+        "lead_seconds_median": 2062,
+        "agent_seconds_per_shipped": 3223,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 1739,
+        "merge_queue_seconds_per_shipped": 6,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.33,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-28-mandate-offer-assignment-stats",
+        "shipped": 3,
+        "active_seconds_per_shipped": 974,
+        "lead_seconds_median": 1804,
+        "agent_seconds_per_shipped": 1921,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 0,
+        "merge_queue_seconds_per_shipped": 4,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.0,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      }
+    ],
+    "current": {
+      "shipped": 4,
+      "active_seconds_per_shipped": 3506,
+      "lead_seconds_median": 3373,
+      "agent_seconds_per_shipped": 3695,
+      "gate_seconds_per_shipped": 0,
+      "wait_seconds_per_shipped": 3754,
+      "merge_queue_seconds_per_shipped": 2,
+      "stopped_seconds_per_shipped": 0,
+      "review_rounds_per_shipped": 1.25,
+      "revises_per_shipped": 0.75,
+      "handoffs_per_shipped": 0.0,
+      "findings_per_shipped": 0.25
+    },
+    "median": {
+      "shipped": 3,
+      "active_seconds_per_shipped": 2814,
+      "lead_seconds_median": 2186,
+      "agent_seconds_per_shipped": 3066,
+      "gate_seconds_per_shipped": 0,
+      "wait_seconds_per_shipped": 1316,
+      "merge_queue_seconds_per_shipped": 25,
+      "stopped_seconds_per_shipped": 0,
+      "review_rounds_per_shipped": 1.0,
+      "revises_per_shipped": 0.31,
+      "handoffs_per_shipped": 0.0,
+      "findings_per_shipped": 0.0
+    },
+    "change_pct": {
+      "shipped": 33,
+      "active_seconds_per_shipped": 25,
+      "lead_seconds_median": 54,
+      "agent_seconds_per_shipped": 21,
+      "gate_seconds_per_shipped": null,
+      "wait_seconds_per_shipped": 185,
+      "merge_queue_seconds_per_shipped": -92,
+      "stopped_seconds_per_shipped": null,
+      "review_rounds_per_shipped": 25,
+      "revises_per_shipped": 142,
+      "handoffs_per_shipped": null,
+      "findings_per_shipped": null
+    },
+    "improved": 2,
+    "comparable": 12
+  }
+}
