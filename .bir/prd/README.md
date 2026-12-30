@@ -21,4 +21,4 @@ The number is allocated from the table below, never reused, and cited as `PRD-NN
 | PRD-008 | lease-agreement | ready | #933 | 008-lease-agreement/prototype/ |
 | PRD-009 | closing-commission-email | ready | #939 | 009-closing-commission-email/prototype/ |
 | PRD-010 | test-environment-verification | ready | #951 | - |
-| PRD-011 | mailpit-email-delivery | ready | — | - |
+| PRD-011 | mailpit-email-delivery | ready | #964 | - |

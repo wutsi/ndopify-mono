@@ -175,7 +175,7 @@ N/A: no term is added or changed. The PRD uses the terms of
 
 N/A: UI: no.
 
-- **Story:** not filed yet · PRD-011
+- **Story:** [#964](https://github.com/wutsi/ndopify-mono/issues/964) · PRD-011
 - **Module(s):** `ndopify-mail`, `ndopify-server`, `.github/workflows/ndopify-server-main.yml` (TEST deploy), and the
   docs describing the server's mail and TEST environment
 - **Prototype directory:** N/A
