@@ -5,13 +5,14 @@
 
 **PRD:** PRD-010
 **Story:** [#953](https://github.com/wutsi/ndopify-mono/issues/953) (`UI: no`)
-**Base:** b50f980fabb699c6c6618ca234b25ced8172792a
-**Builds on:** #952 ([its plan](../952/plan.md))
+**Base:** f858398d272e7e693464ddede7a66268a9d87186
+**Builds on:** none
 
-**Stands on:** #952's plan — `QaSignInRequest`, `HttpHeader.QA_SECRET`, `QaSignInProperties` (`enabled`, `secret`,
-`emailDomain`), `QaSignInLog` (`success`, `denied`, `REASON_*`), `QaSignInService` (`PERSONAS`, `SESSION_TTL`), the
+**Stands on:** #952's merged work — `QaSignInRequest`, `HttpHeader.QA_SECRET`, `QaSignInProperties` (`enabled`,
+`secret`, `emailDomain`), `QaSignInLog` (`success(persona, userId)`, `denied(reason, persona = null, userId = null)`,
+`REASON_*`), `QaSignInService` (`PERSONAS`, `SESSION_TTL`), the
 `@ConditionalOnProperty` endpoint `QaSignInEndpoints` (`POST /v1/qa/sign-in`, in `PublicEndpoints.TENANT`),
-`scripts/qa-sign-in.py`, the TEST seed `db/migration/test/V{version}__qa-personas.sql` and the TEST settings
+`scripts/qa-sign-in.py`, the TEST seed `db/migration/test/V65_0__qa-personas.sql` and the TEST settings
 `QA_SIGN_IN_ENABLED`, `QA_SIGN_IN_SECRET`, `QA_EMAIL_DOMAIN` (Flyway placeholder `${qaEmailDomain}`). Merged: PR #949
 (`QA persona` in `GLOSSARY.md`), the TEST Tenant seed
 `modules/ndopify-server/src/main/resources/db/migration/test/V1_2_1__refdata-tenant.sql` (tenant 1 with
@@ -28,8 +29,10 @@ already counts as confirmed. The persona is a test-only account with `e-signatur
 is an `e-signature` token for its own Party, lasts one hour and cannot be renewed; every signing check applies
 unchanged; and the root `AGENTS.md` states the one TEST-only exception to the rule that only the Contract party signs.
 
-**Architecture:** `QaSignInService.PERSONAS` gains `contract-party → ApplicationCode.E_SIGNATURE`; the endpoint, the
-request DTO, the secret header and the token issue call are #952's and unchanged. A new TEST-only migration
+**Architecture:** `QaSignInService.PERSONAS` gains `contract-party → ApplicationCode.E_SIGNATURE`; the endpoint's
+behaviour, the request DTO's declaration, the secret header and the token issue call are #952's and unchanged. The
+KDoc of `QaSignInService`, `QaSignInEndpoints` and `QaSignInRequest` names the fixed keys and a Partner Central token,
+so this story brings it to the four keys and each persona's application. A new TEST-only migration
 `db/migration/test/V{next}__qa-contract-party.sql` seeds the Customer persona (user, party, customer, membership,
 `e-signature` access, confirmed-address hash) under the Flyway placeholder `${qaEmailDomain}`.
 `scripts/qa-sign-in.py` generalises the portal argument: the tenant is matched by `partnerCentralUrl` or
@@ -54,7 +57,9 @@ already pins.
 | File | Change |
 | --- | --- |
 | `modules/ndopify-server/src/main/resources/db/migration/test/V{next}__qa-contract-party.sql` | New TEST-only seed: the `contract-party` QA persona (user, Customer party, customer, membership, `e-signature` access, confirmed address); the next free version when implemented (profile `conflicts.ordered`) |
-| `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/service/QaSignInService.kt` | Add `contract-party` → `ApplicationCode.E_SIGNATURE` to `PERSONAS`; KDoc names the four fixed keys and their applications (#952's file) |
+| `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/service/QaSignInService.kt` | Add `contract-party` → `ApplicationCode.E_SIGNATURE` to `PERSONAS`; KDoc names the four fixed keys, their applications and the persona's token (#952's file) |
+| `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/endpoint/QaSignInEndpoints.kt` | KDoc names the four fixed keys and the persona's application token instead of the three Partner Central keys (#952's file; no behaviour change) |
+| `modules/ndopify-dto/src/main/kotlin/com/wutsi/ndopify/security/dto/QaSignInRequest.kt` | KDoc names the four fixed keys instead of three (#952's file; declaration unchanged) |
 | `scripts/qa-sign-in.py` | `<portal-url>` matched against `partnerCentralUrl` or `eSignaturePortalUrl`; the cookie from the token's `application`; refuse a portal that is not the persona's (#952's file) |
 | `AGENTS.md` | Extend the *Contract signing* rule with the one TEST-only exception (within 15,000 B) |
 | `modules/ndopify-server/README.md` | Extend #952's QA persona section with `contract-party` and the E-signature portal command; targeted edit under the badge block |
@@ -66,7 +71,8 @@ already pins.
 
 No new table or schema column: `clean.sql` already empties every table the seed and fixtures touch. No new route:
 `routes.txt` already lists `POST /v1/qa/sign-in` from #952. No module other than `ndopify-server` changes (besides the
-root `AGENTS.md`); no web app, sandbox, dto, mail, cli or web-core change.
+root `AGENTS.md` and the KDoc of the existing `QaSignInRequest` in `ndopify-dto`); no web app, sandbox, dto
+declaration, mail, cli or web-core change.
 
 ## Global Constraints
 
@@ -119,8 +125,8 @@ root `AGENTS.md`); no web app, sandbox, dto, mail, cli or web-core change.
   `T_KYC_CASE`, `T_KYC_IMAGE`, `T_IDENTIFICATION`, `T_PAYMENT_METHOD` or `T_AUTH_FACTOR` row.
 - **Do not change:** the signing checks (`ContractAccessService`, `ContractService.sign`, `OfferAccessService`),
   `/v1/auth`, `/v1/otp`, `/v1/qa/sign-in`'s request/response/headers, `QaSignInProperties`, the web apps, the sandbox
-  and its personas, `ndopify-dto`, `ndopify-web-core`, `ndopify-mail`, `ndopify-cli`, any existing migration, the
-  visit fee, the glossary or the PRD.
+  and its personas, `ndopify-dto`'s declarations (only `QaSignInRequest`'s KDoc changes), `ndopify-web-core`,
+  `ndopify-mail`, `ndopify-cli`, any existing migration, the visit fee, the glossary or the PRD.
 
 ## Review Focus
 
@@ -131,10 +137,12 @@ root `AGENTS.md`); no web app, sandbox, dto, mail, cli or web-core change.
   ones production issues. The root `AGENTS.md` sentence names the one account and TEST only; nothing in
   `modules/ndopify-server/AGENTS.md` changes.
 - **One fixed list, no shadow copy.** `QaSignInService.PERSONAS` is the only persona list (`busy-agent`, `new-agent`,
-  `rejected-agent` → `PARTNER_CENTRAL`; `contract-party` → `E_SIGNATURE`). If #952's `QaSignInLog.denied` names the
-  persona "only when it is one of the fixed keys" by repeating the keys, change it to read `QaSignInService.PERSONAS`
-  (DRY-1) — the AC7 test pins that `contract-party` is logged as a fixed key and an unknown value is not. The KDoc of
-  `QaSignInService` lists the four keys and their applications.
+  `rejected-agent` → `PARTNER_CENTRAL`; `contract-party` → `E_SIGNATURE`). #952's `QaSignInLog` keeps no key list of
+  its own: `QaSignInService.signIn` passes the persona only when it is in `PERSONAS`, so the known-key check names
+  `contract-party` as soon as the map gains it; `QaSignInLog.denied(reason, persona, userId)` records the account when
+  known (as #952 merged it). The AC7 test pins `contract-party` as a fixed key on success and denial, the account id
+  each time, and an unknown value not logged. The KDoc of `QaSignInService`, `QaSignInEndpoints` and `QaSignInRequest`
+  lists the four keys and their applications (DRY-1, DOC-2).
 - **The token is the persona's.** The fixed application is `e-signature` for `contract-party`:
   `AccessTokenService.create` receives `application = E_SIGNATURE`, the membership's `tenantId` and `partyId`, the
   persona's roles on its `e-signature` `T_USER_APPLICATION` (none), `SESSION_TTL = 1 hour` and `nonRenewable = true`
@@ -240,19 +248,21 @@ WHERE NOT EXISTS (
 
 ---
 
-### Task 2: The `contract-party` persona in the fixed list and the signing checks (`ndopify-server`)
+### Task 2: The `contract-party` persona in the fixed list and the signing checks (`ndopify-server`, `ndopify-dto`)
 
 **Files:**
 - Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/service/QaSignInService.kt`
+- Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/endpoint/QaSignInEndpoints.kt` (KDoc only)
+- Modify: `modules/ndopify-dto/src/main/kotlin/com/wutsi/ndopify/security/dto/QaSignInRequest.kt` (KDoc only)
 - Create: `modules/ndopify-server/src/test/resources/db/test/security/QaContractPartyEndpoint.sql`
 - Test: `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/security/server/endpoint/QaContractPartyEndpointTest.kt`
 
 **Interfaces:**
-- `QaSignInService.PERSONAS` (`Map<String, String>`) gains `"contract-party" to ApplicationCode.E_SIGNATURE`; its KDoc names the four fixed keys and each one's application. `signIn(secret, persona)`, `SESSION_TTL` and the endpoint are unchanged (#952's signatures).
-- Fixture `QaContractPartyEndpoint.sql`: tenant 1 active with `partner_central_url = 'https://ndopify-partner-central-test.example'` and `e_signature_portal_url = 'https://ndopify-esignature-test.example'`, tenant 2 (other); the QA persona key `contract-party` at `contract-party@qa.invalid` (the `qa` profile's domain, #952's `application-qa.yml`) as user 41 / party 141 / customer 41 / membership 41 with one `e-signature` `T_USER_APPLICATION` (no role) and the confirmed-address row; `busy-agent` at `busy-agent@qa.invalid` as user 42 / party 142 / membership 42 with `partner-central` access only; party 100 (`ray.sponsible@gmail.com`) for another customer's contract; contracts `c-1` (`PENDING_SIGNATURE`, content hash `1111…`, deadline `2099-06-01`) with `cp-41` (party 141, `MANDATOR`, required) and `cp-11` (party 100, `GUARANTOR`, required), and `c-2` (same shape) with `cp-21` (party 100, `MANDATOR`, required); city `T_LOCATION(2370201, NULL, 'CITY', 'CM', 'Yaounde', 'Yaounde')`. Write the id columns and enum names as the existing `contract/SignContractEndpoint.sql` and `security/AuthenticateOtpEndpoint.sql` fixtures do.
+- `QaSignInService.PERSONAS` (`Map<String, String>`) gains `"contract-party" to ApplicationCode.E_SIGNATURE`; its KDoc names the four fixed keys and each one's application. `signIn(secret, persona)`, `SESSION_TTL`, `QaSignInLog.success(persona, userId)`, `QaSignInLog.denied(reason, persona, userId)` and the endpoint are unchanged (#952's signatures).
+- Fixture `QaContractPartyEndpoint.sql`: tenant 1 active with `partner_central_url = 'https://ndopify-partner-central-test.example'` and `e_signature_portal_url = 'https://ndopify-esignature-test.example'`, tenant 2 (other); the QA persona key `contract-party` at `contract-party@qa.invalid` (the `qa` profile's domain, #952's `application-qa.yml`) as user 41 / party 141 / customer 41 / membership 41 with one `e-signature` `T_USER_APPLICATION` (application 4, no role) and the confirmed-address row; `busy-agent` at `busy-agent@qa.invalid` as user 42 / party 142 / membership 42 with `partner-central` access only (application 3); party 100 (`ray.sponsible@gmail.com`) for another customer's contract; contracts `c-1` (`PENDING_SIGNATURE`, content hash `1111…`, deadline `2099-06-01`) with `cp-41` (party 141, `MANDATOR`, required) and `cp-11` (party 100, `GUARANTOR`, required), and `c-2` (same shape) with `cp-21` (party 100, `MANDATOR`, required); city `T_LOCATION(2370201, NULL, 'CITY', 'CM', 'Yaounde', 'Yaounde')`. Write the id columns and enum names as the existing `contract/SignContractEndpoint.sql` and `security/AuthenticateOtpEndpoint.sql` fixtures do.
 
 **Steps:**
-- [ ] **Step 1:** Write the fixture and the failing endpoint test `QaContractPartyEndpointTest` (extend `AuthorizationAwareEndpointIntegrationTest`, `@Sql(value = ["/db/test/clean.sql", "/db/test/security/QaContractPartyEndpoint.sql"])`, `@MockitoBean private lateinit var log: QaSignInLog`). The sign-in helper signs in anonymously (as `OperatorAdminSeedEndpointTest.signIn` does), with the `qa` profile's secret `qa-sign-in-secret-not-for-prod` (#952) and the header `HttpHeader.QA_SECRET`:
+- [ ] **Step 1:** Write the fixture and the failing endpoint test `QaContractPartyEndpointTest` (extend `AuthorizationAwareEndpointIntegrationTest`, `@Sql(value = ["/db/test/clean.sql", "/db/test/security/QaContractPartyEndpoint.sql"])`, `@MockitoBean private lateinit var log: QaSignInLog`). The sign-in helpers sign in anonymously (as `OperatorAdminSeedEndpointTest.signIn` does), with the `qa` profile's secret `qa-sign-in-secret-not-for-prod` (#952) in `private const val QA_SECRET` and the header `HttpHeader.QA_SECRET`; refusals use the `ErrorResponse` helper, as #952's `QaSignInEndpointTest` does (its `QaSignInRequest` body, not a map):
 
 ```kotlin
 private fun signIn(persona: String, secret: String? = QA_SECRET): ResponseEntity<AuthenticateResponse> {
@@ -260,10 +270,7 @@ private fun signIn(persona: String, secret: String? = QA_SECRET): ResponseEntity
     return try {
         rest.postForEntity(
             "/v1/qa/sign-in",
-            HttpEntity(
-                mapOf("persona" to persona),
-                HttpHeaders().apply { if (secret != null) set(HttpHeader.QA_SECRET, secret) },
-            ),
+            HttpEntity(QaSignInRequest(persona = persona), headers(secret)),
             AuthenticateResponse::class.java,
         )
     } finally {
@@ -271,21 +278,37 @@ private fun signIn(persona: String, secret: String? = QA_SECRET): ResponseEntity
     }
 }
 
+private fun refusal(persona: String, secret: String? = QA_SECRET): ResponseEntity<ErrorResponse> {
+    anonymousUser = true
+    return try {
+        rest.postForEntity(
+            "/v1/qa/sign-in",
+            HttpEntity(QaSignInRequest(persona = persona), headers(secret)),
+            ErrorResponse::class.java,
+        )
+    } finally {
+        anonymousUser = false
+    }
+}
+
+private fun headers(secret: String?): HttpHeaders =
+    HttpHeaders().apply { if (secret != null) set(HttpHeader.QA_SECRET, secret) }
+
 private fun qaToken(persona: String = "contract-party"): String =
     signIn(persona).body!!.accessToken
 ```
 
   Write the tests named below (each test gets a fresh fixture from `@Sql`; drive every contract call with `` `as`(qaToken()) { … } ``):
-  - `` `AC2 - contract-party signs in as an e-signature token for its own party in the tenant` ``: 200; `AccessTokenService.decode(token)` gives `application == ApplicationCode.E_SIGNATURE`, `partyId == 141L`, `userId == 41L`, `tenantId == 1L`, no role; the response carries no secret.
-  - `` `AC2 - a missing or wrong secret is refused with 401 AUTH_UNAUTHORIZED and no token` ``: `signIn("contract-party", null)` and `signIn("contract-party", "wrong")` answer 401 `ErrorCode.AUTH_UNAUTHORIZED` with no accessToken.
-  - `` `AC2 - an e-mail address or unknown persona is refused with 400 and never echoed` ``: `signIn("contract-party@qa.invalid")`, `signIn("guest")` and `signIn("")` answer 400 `ErrorCode.HTTP_INVALID_PARAMETER`, no token, and the response text contains no `contract-party@`.
-  - `` `AC2 - a persona without e-signature access or of another tenant is refused with 409` ``: delete membership 41's `T_USER_APPLICATION` through `jdbc.update` then `signIn("contract-party")` → 409 `AUTH_ACCESS_DENIED`, no token; and with `overrideTenantId = 2` → 409 `AUTH_ACCESS_DENIED`, no token.
-  - `` `AC3 - the contract-party token is E-signature only, lives 3600 seconds and cannot be renewed` ``: decode with `AccessTokenService.decode` (application, party, tenant, no role) and `JWT.decode` (assert `expiresAtAsInstant.epochSecond - issuedAtAsInstant.epochSecond == 3600` and the `nonRenewable` claim); `as(token) { rest.postForEntity("/v1/auth/refresh", null, ErrorResponse::class.java) }` → 409 `AUTH_CREDENTIALS_EXPIRED`; `as(token) { rest.postForEntity("/v1/api-keys", CreateApiKeyRequest(label = "x", scope = ApiKeyScope.READ_ONLY), ErrorResponse::class.java) }` → 403 `AUTH_ACCESS_DENIED`.
-  - `` `AC4 - the contract-party token reads only its own contracts` ``: `GET /v1/contracts?contract-party-id=cp-41` → 200 with only `c-1`; `GET /v1/contracts/c-1` → 200; `GET /v1/contracts/c-2` → 403 `CONTRACT_ACCESS_DENIED`; `GET /v1/contracts?contract-party-id=cp-21` → 403 `CONTRACT_ACCESS_DENIED`.
-  - `` `AC4 - the contract-party token signs only its own contract, with the content-hash check` ``: `POST /v1/contracts/c-2/sign` with `SignContractRequest(partyId = "cp-21", contentHash = …)` (another party's contract and contract party) → 403 `CONTRACT_ACCESS_DENIED`; `POST /v1/contracts/c-1/sign` with `partyId = "cp-41"` and a wrong `contentHash` → 409 `CONTRACT_CONTENT_MISMATCH` and `cp-41` still unsigned; then the same with `c-1`'s content hash → 200, `cp-41` signed on party 141 only (`cp-11` and `cp-21` unsigned), `c-1` still `PENDING_SIGNATURE` (its second signer is missing), its `signatureHash` equals `ContractHasher.signatureHash(contract, party)` and no signature evidence is in the response.
+  - `` `AC2 - contract-party signs in as an e-signature token for its own party in the tenant` ``: `signIn("contract-party")` 200; `tokenService.decode(token)` gives `getApplication() == ApplicationCode.E_SIGNATURE`, `getPartyId() == 141L`, `getUserId() == 41L`, `getTenantId() == 1L`, empty roles; the token contains no secret.
+  - `` `AC2 - a missing or wrong secret is refused with 401 AUTH_UNAUTHORIZED and no token` ``: `refusal("contract-party", null)` and `refusal("contract-party", "wrong")` answer 401 `ErrorCode.AUTH_UNAUTHORIZED` with no accessToken.
+  - `` `AC2 - an e-mail address or unknown persona is refused with 400 and never echoed` ``: `refusal("contract-party@qa.invalid")`, `refusal("guest")` and `refusal("")` answer 400 `ErrorCode.HTTP_INVALID_PARAMETER`, no token, and the response text contains no `contract-party@`.
+  - `` `AC2 - a persona without e-signature access or of another tenant is refused with 409` ``: delete membership 41's `T_USER_APPLICATION` through `jdbc.update` then `refusal("contract-party")` → 409 `AUTH_ACCESS_DENIED`, no token; and with `overrideTenantId = 2` → 409 `AUTH_ACCESS_DENIED`, no token.
+  - `` `AC3 - the contract-party token is E-signature only, lives 3600 seconds and cannot be renewed` ``: decode with `tokenService.decode` (`ApplicationCode.E_SIGNATURE`, party 141, tenant 1, no role) and `JWT.decode` (assert `Duration.between(jwt.issuedAtAsInstant, jwt.expiresAtAsInstant).seconds == 3600L` and `jwt.getClaim(AccessTokenService.CLAIM_NON_RENEWABLE).asBoolean()`); `as(token) { rest.exchange("/v1/auth/refresh", HttpMethod.POST, HttpEntity<Void>(null, HttpHeaders()), ErrorResponse::class.java) }` → 409 `AUTH_CREDENTIALS_EXPIRED`; `as(token) { rest.postForEntity("/v1/api-keys", CreateApiKeyRequest(label = "x", scope = ApiKeyScope.READ_ONLY), ErrorResponse::class.java) }` → 403 `AUTH_ACCESS_DENIED`.
+  - `` `AC4 - the contract-party token reads only its own contracts` ``: `GET /v1/contracts?contract-party-id=cp-41` → 200 with only `c-1`; `GET /v1/contracts/c-1` → 200; `GET /v1/contracts/c-2` → 403 `CONTRACT_ACCESS_DENIED`; `GET /v1/contracts?contract-party-id=cp-21` → 200 with no contract (another party's contract party is filtered out, not refused); `GET /v1/contracts?party-id=100` → 403 `CONTRACT_ACCESS_DENIED`.
+  - `` `AC4 - the contract-party token signs only its own contract, with the content-hash check` ``: `POST /v1/contracts/c-2/sign` with `SignContractRequest(partyId = "cp-21", contentHash = …)` (another party's contract and contract party) → 403 `CONTRACT_ACCESS_DENIED`; `POST /v1/contracts/c-1/sign` with `partyId = "cp-41"` and a wrong `contentHash` → 409 `CONTRACT_CONTENT_MISMATCH` and `cp-41` still unsigned; then the same with `c-1`'s content hash → 200, `cp-41` signed on party 141 only (`cp-11` and `cp-21` unsigned), `c-1` still `PENDING_SIGNATURE` (its second signer is missing), its `signatureHash` equals `ContractHasher.signatureHash(contract, party)` (reloaded through `ContractRepository` / `ContractPartyRepository`) and no signature evidence is in the response.
   - `` `AC6 - a mandate submitted with the contract-party address is dispatched without a confirmation e-mail` ``: as an anonymous public form (`anonymousUser = true`), `POST /v1/mandates` with a rental SEARCH mandate in city `2370201` (the `CreateMandateEndpointTest` request shape, `propertyCategory = RESIDENTIAL`, `propertyType = APARTMENT`, `price = Money(150000, "XAF", PeriodicityType.MONTHLY)`, `firstName = "Marc"`, `lastName = "Locataire (fictif)"`, `email = "contract-party@qa.invalid"`, `whatsappNumber = "+237699000004"`) → 200 `CreateMandateResponse`; reload `MandateRepository` by the id: `status == MandateStatus.PENDING_ASSIGNMENT`, `confirmationTokenHash == null`; `smtp.waitForIncomingEmail(1000, 1)` is false and `smtp.receivedMessages` is empty.
-  - `` `AC7 - a sign-in and a refusal both log through QaSignInLog` ``: on success `verify(log).success("contract-party", 41L)`; on `signIn("contract-party@qa.invalid")` `verify(log).denied(QaSignInLog.REASON_UNKNOWN_PERSONA, null)`; with the persona's `e-signature` access deleted, `verify(log).denied(QaSignInLog.REASON_ACCESS_DENIED, "contract-party")`.
-- [ ] **Step 2:** In `QaSignInService`, add `"contract-party" to ApplicationCode.E_SIGNATURE` to `PERSONAS` and update its KDoc to name the four fixed keys and each one's application (`busy-agent`, `new-agent`, `rejected-agent` → Partner Central; `contract-party` → E-signature). If `QaSignInLog` names the fixed keys by a list of its own, make it read `QaSignInService.PERSONAS`; change nothing else. If the sign-in endpoint's test fixture of #952 (`QaSignInEndpoint.sql`) never touches `contract-party`, leave it untouched.
+  - `` `AC7 - a sign-in and a refusal both log through QaSignInLog` ``: on success `verify(log).success("contract-party", 41L)`; on `refusal("contract-party@qa.invalid")` `verify(log).denied(QaSignInLog.REASON_UNKNOWN_PERSONA)`; with the persona's `e-signature` access deleted, `verify(log).denied(QaSignInLog.REASON_ACCESS_DENIED, "contract-party", 41L)`.
+- [ ] **Step 2:** In `QaSignInService`, add `"contract-party" to ApplicationCode.E_SIGNATURE` to `PERSONAS` and update its KDoc: the four fixed keys and each one's application (`busy-agent`, `new-agent`, `rejected-agent` → Partner Central; `contract-party` → E-signature) and a token for that application, not Partner Central only. Update the KDoc of `QaSignInEndpoints` (four keys, the persona's application token, 409 on its application access) and of `QaSignInRequest` (four keys); change no declaration or behaviour. `QaSignInLog` keeps no key list of its own (`QaSignInService.signIn` passes the persona only when it is in `PERSONAS`), so it is untouched; #952's `QaSignInEndpoint.sql` is left untouched too.
 - [ ] **Step 3:** Run `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='QaContractPartyEndpointTest' -Dsurefire.failIfNoSpecifiedTests=false`. Expected: green. Then run #952's `QaSignInEndpointTest` and `QaSignInLogTest`: expected green.
 
 ---
@@ -427,7 +450,7 @@ class QaContractPartyInstructionsTest {
 - ac: AC7
   type: covered
   title: "Each QA sign-in attempt is logged without its token or secret"
-  note: "QaContractPartyEndpointTest verifies QaSignInLog.success(\"contract-party\", 41) on a success, denied(REASON_UNKNOWN_PERSONA, null) for an e-mail address and denied(REASON_ACCESS_DENIED, \"contract-party\") without e-signature access; QaSignInLogTest (#952) pins the line's keys and that no token, secret or arbitrary value appears; the TEST deployment changes no code path."
+  note: "QaContractPartyEndpointTest verifies QaSignInLog.success(\"contract-party\", 41) on a success, denied(REASON_UNKNOWN_PERSONA) for an e-mail address and denied(REASON_ACCESS_DENIED, \"contract-party\", 41) without e-signature access; QaSignInLogTest (#952) pins the line's keys and that no token, secret or arbitrary value appears; the TEST deployment changes no code path."
 - ac: AC8
   type: covered
   title: "The repository's agent instructions state the one TEST-only signing exception"
