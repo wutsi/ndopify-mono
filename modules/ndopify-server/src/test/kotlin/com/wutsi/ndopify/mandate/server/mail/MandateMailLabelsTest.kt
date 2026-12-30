@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.mandate.server.mail
 
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.mandate.server.service.CoBrokerageEstimates
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
@@ -28,6 +29,16 @@ class MandateMailLabelsTest {
         assertEquals(
             "Co-courtage de l'agent du bien : 50 %",
             MandateMailLabels.coBrokerage(CoBrokerage(50), formatter),
+        )
+    }
+
+    @Test
+    fun `AC3 - the co-brokerage line carries the rounded estimate`() {
+        val offer = CoBrokerageEstimates.of(50, 8.33, 2_940_000, "XAF")
+
+        assertEquals(
+            "Co-courtage de l'agent du bien : 50 % — 123K FCFA",
+            MandateMailLabels.coBrokerage(offer, formatter),
         )
     }
 

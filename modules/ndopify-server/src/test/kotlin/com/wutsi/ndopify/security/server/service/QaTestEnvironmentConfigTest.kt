@@ -4,7 +4,6 @@ import org.yaml.snakeyaml.Yaml
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -18,8 +17,11 @@ class QaTestEnvironmentConfigTest {
 
     @Test
     fun `AC1 - the profile configures TEST with its URLs, origins, QA personas, data steps and viewports`() {
-        assertFalse(profileText.contains("QA_SIGN_IN_SECRET"), "the profile names the sign-in secret")
-        assertFalse(profileText.contains("QA_EMAIL_DOMAIN"), "the profile names the e-mail domain")
+        // #982: TEST declares the QA variables the scripts read in requires.env, for bir doctor and the preflight.
+        assertEquals(
+            listOf("QA_SIGN_IN_SECRET", "QA_EMAIL_DOMAIN", "MAILPIT_SERVER_URL", "MAILPIT_USER", "MAILPIT_PASSWORD"),
+            map(test["requires"])["env"],
+        )
         assertEquals(false, test["mocked"])
 
         val urls = map(test["urls"])

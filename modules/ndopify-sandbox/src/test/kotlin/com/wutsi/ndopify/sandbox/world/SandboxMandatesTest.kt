@@ -124,7 +124,7 @@ class SandboxMandatesTest {
         val rate = mandates.contracts.single { it.id == sale.contractId }.commissionRate!!
         assertEquals(50, share.rate)
         assertEquals(sale.price.amount, share.base!!.amount)
-        assertEquals(Math.round(rate * share.rate * sale.price.amount / 10_000), share.amount!!.amount)
+        assertEquals(SandboxCommissions.coBrokerage(rate, sale.price.amount, share.rate), share.amount!!.amount)
         assertNull(mandates.coBrokerage(SandboxMandates.APPROVED_RENTAL))
     }
 

@@ -13,9 +13,10 @@
  *   opened on #nationality-group (#448, the contact card's Modifier), the neighbourhoods a
  *   slim-select over the mandate's city (GET /locations, at most 3) or a native multiple select without it,
  *   and the implied rate a sale's price makes (per m² for a plot, per unit for a building; display only);
- * - contract page: the commission's estimate updated as the rate is typed (display only);
- * - co-brokerage page: the new estimate previewed as the share is typed, from the saved offer (display only, the
- *   saved line never changes);
+ * - contract page: the commission's estimate updated as the rate is typed (display only, rounded by the commission
+ *   rule);
+ * - co-brokerage page: the new estimate previewed as the share is typed, derived from the saved offer and rounded by
+ *   the commission rule (display only, the saved line never changes);
  * - offer form page: the comment counter ("0 / 1 000"), the rent/price delta against the listing's ask (#591,
  *   display only) and the submit's busy state, so a double click can't save twice. Every page still posts
  *   without this file.
@@ -94,6 +95,13 @@
     // 150000 → "150K FCFA / mois" for a rental, "150K FCFA" for a sale, as MandateEditRules.summaries renders it.
     function formatPrice(amount, sale) {
         return window.NdUtil.compactNumber(amount, decimalSeparator()) + "\u00a0" + currency() + (sale ? "" : " / mois");
+    }
+
+    // The commission amount's rounding rule (PRD-009 §5.6), mirroring MandateContractRules.roundCommission: half-up
+    // to the nearest 1 000, a positive amount never below 1 000, a non-positive amount (a zero share) 0.
+    function roundCommissionAmount(amount) {
+        if (!(amount > 0)) return 0;
+        return Math.max(1000, Math.round(amount / 1000) * 1000);
     }
 
     /* ---------- mandate.html ---------- */
@@ -515,7 +523,8 @@
 
     // The commission in money as the rate is typed: the rate (1..20, two decimals at most, a comma or a dot — what
     // MandateRates accepts) of the base the page renders (data-commission-base: a sale's price, a rental's rent × its
-    // lease term). Hidden for an invalid rate, never "0 FCFA" nor "NaN"; the page renders none without a base.
+    // lease term), rounded by the commission rule. Hidden for an invalid rate, never "0 FCFA" nor "NaN"; the page
+    // renders none without a base.
     function initCommissionEstimate() {
         var input = $("#commissionRate");
         var estimate = $("[data-commission-estimate]");
@@ -530,7 +539,7 @@
                 estimate.hidden = true;
                 return;
             }
-            amount.textContent = window.NdUtil.compactNumber(Math.round(base * rate / 100), decimalSeparator()) +
+            amount.textContent = window.NdUtil.compactNumber(roundCommissionAmount(base * rate / 100), decimalSeparator()) +
                 "\u00a0" + currency();
             estimate.hidden = false;
         }
@@ -540,9 +549,10 @@
 
     /* ---------- mandate/co-brokerage.html (#440) ---------- */
 
-    // The new estimate as the agent types, derived from the saved offer: current amount × typed rate ÷ current rate.
-    // It is hidden for an empty or invalid value, and shows the typed share alone when the current share is 0 or
-    // there is no current amount/base — never "0 FCFA" nor "NaN". The saved line never changes.
+    // The new estimate as the agent types, derived from the saved offer: current amount × typed rate ÷ current rate,
+    // rounded by the commission rule. It is hidden for an empty or invalid value, and shows the typed share alone
+    // when the current share is 0 or there is no current amount/base — never "0 FCFA" nor "NaN". The saved line never
+    // changes.
     function initMandateCoBrokerage() {
         var input = $("input[name=rate]");
         var panel = $("[data-co-brokerage-current]");
@@ -564,7 +574,7 @@
             preview.hidden = false;
             share.textContent = rate + "\u00a0%";
             var value = currentAmount !== null && isFinite(currentAmount) && currentRate > 0 && rate > 0
-                ? Math.round(currentAmount * rate / currentRate)
+                ? roundCommissionAmount(currentAmount * rate / currentRate)
                 : null;
             amount.hidden = value === null;
             if (value !== null) {

@@ -5,6 +5,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.RequestMandateApprovalRequest
 import com.wutsi.ndopify.refdata.dto.Money
+import java.math.BigDecimal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -141,11 +142,22 @@ class MandateContractRulesTest {
     }
 
     @Test
-    fun `estimate - the typed rate of the base, rounded half-up`() {
+    fun `AC2 - estimate - the typed rate of the base, rounded half-up to the nearest 1 000`() {
         assertEquals(12_500_000, MandateContractRules.estimate("5", 250_000_000))
-        assertEquals(119_952, MandateContractRules.estimate("8,33", 1_440_000))
-        assertEquals(119_952, MandateContractRules.estimate("8.33", 1_440_000))
-        assertEquals(1, MandateContractRules.estimate("1", 50))
+        assertEquals(120_000, MandateContractRules.estimate("8,33", 1_440_000))
+        assertEquals(120_000, MandateContractRules.estimate("8.33", 1_440_000))
+        // PRD-009 §5.6: 245 000 × 12 at 8,33 % = 244 902 → 245 000
+        assertEquals(245_000, MandateContractRules.estimate("8,33", 2_940_000))
+        assertEquals(2_000, MandateContractRules.estimate("5", 30_000))
+        assertEquals(1_000, MandateContractRules.estimate("1", 50))
+    }
+
+    @Test
+    fun `AC1 - commission - the contract rate on the base, rounded half-up to the nearest 1 000`() {
+        assertEquals(245_000, MandateContractRules.commission(8.33, 2_940_000))
+        assertEquals(2_000, MandateContractRules.roundCommission(BigDecimal("1500")))
+        assertEquals(1_000, MandateContractRules.roundCommission(BigDecimal("500")))
+        assertEquals(0, MandateContractRules.roundCommission(BigDecimal("0")))
     }
 
     @Test

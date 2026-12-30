@@ -3024,13 +3024,19 @@
         if (!contract || !isFinite(rate) || !(base > 0)) {
             return { share: share, amount: null, base: null, sale: sale };
         }
+        var commission = roundCommissionAmount(base * rate / 100);
         return {
             share: share,
-            amount: Math.round(base * rate / 100 * share / 100),
+            amount: roundCommissionAmount(commission * share / 100),
             base: base,
             sale: sale,
             leaseTerm: sale ? null : fields.leaseTerm
         };
+    }
+
+    function roundCommissionAmount(amount) {
+        if (!(amount > 0)) return 0;
+        return Math.max(1000, Math.round(amount / 1000) * 1000);
     }
 
     // The co-brokerage figure of a match card or the read-only listing: "50 % - 150K FCFA", the share alone when
@@ -3077,7 +3083,7 @@
         var base = commissionBase(id);
         var value = Number(String(rate).replace(",", "."));
         if (base > 0 && isFinite(value)) {
-            return formatRate(rate) + " %\u00A0—\u00A0" + formatMoney(Math.round(base * value / 100));
+            return formatRate(rate) + " %\u00A0—\u00A0" + formatMoney(roundCommissionAmount(base * value / 100));
         }
         return formatRate(rate) + " % " +
             (isSale(id) ? "du prix de vente" : "du loyer total sur la durée du bail\u00A0signé");
@@ -12255,7 +12261,7 @@
                 return;
             }
             var rate = Number(input.value.trim().replace(",", "."));
-            $("[data-commission-estimate-amount]", estimate).textContent = formatMoney(Math.round(base * rate / 100));
+            $("[data-commission-estimate-amount]", estimate).textContent = formatMoney(roundCommissionAmount(base * rate / 100));
             $("[data-commission-estimate-base]", estimate).textContent = " (sur " + formatMoney(base) + ")";
             estimate.hidden = false;
         }
@@ -12331,7 +12337,8 @@
         if (params.get("value") != null) input.value = params.get("value");
         // #440 follow-up: the new estimate as the agent types, in addition to the saved offer. It is derived from
         // the current server estimate — its amount and share — so no commission rate is invented:
-        // newAmount = currentAmount × newShare / currentShare, rounded to the whole unit. Without a current
+        // newAmount = currentAmount × newShare / currentShare, rounded by the commission rule (half-up to the nearest
+        // 1 000). Without a current
         // amount/base, with a current share of 0 or with a typed 0, the typed share alone (never "0 FCFA" nor
         // "NaN"). Hidden as long as the field is empty or not a whole number 0..50.
         var preview = $("[data-co-brokerage-preview]");
@@ -12347,7 +12354,7 @@
             preview.hidden = false;
             previewShare.textContent = rate + "\u00A0%";
             var amount = current.amount != null && current.share > 0 && rate > 0
-                ? Math.round(current.amount * rate / current.share)
+                ? roundCommissionAmount(current.amount * rate / current.share)
                 : null;
             previewAmount.hidden = amount == null;
             if (amount != null) previewAmount.textContent = "\u00A0—\u00A0" + formatMoney(amount);

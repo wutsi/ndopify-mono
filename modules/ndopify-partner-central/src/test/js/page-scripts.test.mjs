@@ -188,7 +188,9 @@ const ALL_FIXTURES = [
     "lease-agreement-form-edit-awaiting", "lease-agreement-form-send-errors",
     "lease-agreement-awaiting", "lease-agreement-awaiting-one", "lease-agreement-signed", "lease-agreement-expired",
     /* #936: the cancelled agreement page. */
-    "lease-agreement-cancelled"
+    "lease-agreement-cancelled",
+    /* #940: the commission estimates round half-up to the nearest 1 000 on the contract and co-brokerage pages. */
+    "mandate-contract-rounding", "mandate-co-brokerage-rounding"
 ];
 
 for (const name of ALL_FIXTURES) {
@@ -1355,6 +1357,47 @@ test("lease agreement: the cancelled agreement page loads with no script error (
         page.document.querySelector("[data-agreement-panel=cancelled] h2").textContent.trim(),
         "Contrat de bail annulé"
     );
+});
+
+test("AC2 - mandate, contract: the commission estimate rounds half-up to the nearest 1 000", async () => {
+    const { document, errors } = await load("mandate-contract-rounding");
+    assert.deepEqual(errors, []);
+    const input = document.querySelector("#commissionRate");
+    const estimate = document.querySelector("[data-commission-estimate]");
+    const amount = () => document.querySelector("[data-commission-estimate-amount]").textContent.replace(/\u00A0/g, " ");
+    assert.equal(estimate.hidden, false);
+    assert.equal(amount(), "245K FCFA");
+    assert.equal(
+        document.querySelector("[data-commission-estimate-base]").textContent.replace(/\u00A0/g, " "),
+        " (sur 2,94M FCFA)"
+    );
+    const typed = (value) => {
+        input.value = value;
+        input.dispatchEvent(new document.defaultView.Event("input"));
+    };
+    typed("8");
+    assert.equal(amount(), "235K FCFA");
+    typed("8,33");
+    assert.equal(amount(), "245K FCFA");
+    typed("21");
+    assert.equal(estimate.hidden, true);
+});
+
+test("AC3 - mandate, co-brokerage: the typed preview rounds half-up to the nearest 1 000", async () => {
+    const { document, errors } = await load("mandate-co-brokerage-rounding");
+    assert.deepEqual(errors, []);
+    const input = document.querySelector("input[name=rate]");
+    const amount = document.querySelector("[data-preview-amount]");
+    assert.equal(
+        document.querySelector("[data-current-amount]").textContent.replace(/\u00A0/g, " "),
+        " — 123K FCFA"
+    );
+    input.value = "30";
+    input.dispatchEvent(new document.defaultView.Event("input"));
+    assert.equal(amount.textContent.replace(/\u00A0/g, " "), " — 74K FCFA");
+    input.value = "50";
+    input.dispatchEvent(new document.defaultView.Event("input"));
+    assert.equal(amount.textContent.replace(/\u00A0/g, " "), " — 123K FCFA");
 });
 
 test("find-area: the switch on keeps the combobox and fetches no city", async () => {

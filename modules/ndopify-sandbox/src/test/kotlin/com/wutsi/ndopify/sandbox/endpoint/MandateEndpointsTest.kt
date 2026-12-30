@@ -149,6 +149,7 @@ class MandateEndpointsTest : SandboxTest() {
         assertEquals(2004L, mandate.customerId)
         val share = get("/v1/mandates/3004/co-brokerage", token, GetMandateCoBrokerageResponse::class.java).body!!
         assertEquals(240_000L * 12, share.coBrokerage.base!!.amount)
+        assertEquals(144_000, share.coBrokerage.amount!!.amount)
 
         val other = signIn(Personas.NEW_AGENT)
         val response = get("/v1/mandates/3004", other, ErrorResponse::class.java)

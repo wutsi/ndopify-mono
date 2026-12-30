@@ -297,6 +297,28 @@ class MandateContractTemplateTest {
     }
 
     @Test
+    fun `AC2 - a rental's commission estimate is a whole thousand`() {
+        doReturn(MANDATE.copy(listingType = ListingType.RENTAL, price = Money(245_000, "XAF"), leaseTerm = 12))
+            .whenever(mandateClient).get(201)
+
+        val page = render("/mandates/201/contract")
+
+        assertEquals(
+            "Soit environ 245K FCFA (sur 2,94M FCFA).",
+            text(page.selectFirst("[data-commission-estimate]")),
+        )
+        assertEquals("2940000", page.selectFirst("[data-commission-estimate]")?.attr("data-commission-base"))
+    }
+
+    @Test
+    fun `the rounding page is the fixture of the page-script test`() {
+        doReturn(MANDATE.copy(listingType = ListingType.RENTAL, price = Money(245_000, "XAF"), leaseTerm = 12))
+            .whenever(mandateClient).get(201)
+
+        ScriptFixtures.write("mandate-contract-rounding", render("/mandates/201/contract"))
+    }
+
+    @Test
     fun `no commission in money without a base`() {
         doReturn(MANDATE.copy(listingType = ListingType.RENTAL, leaseTerm = null)).whenever(mandateClient).get(201)
 

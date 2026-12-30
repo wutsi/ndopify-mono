@@ -161,6 +161,27 @@ class MandateCoBrokerageTemplateTest {
     }
 
     @Test
+    fun `AC3 - the current offer carries the rounded estimate and the unrounded base`() {
+        doReturn(CoBrokerage(50, Money(123_000, "XAF"), Money(2_940_000, "XAF")))
+            .whenever(mandateClient).coBrokerage(201)
+
+        val panel = render(get("/mandates/201/co-brokerage")).selectFirst("[data-co-brokerage-current]")!!
+
+        assertEquals(
+            "50 % — 123K FCFA (sur 2,94M FCFA)",
+            panel.selectFirst(".co-brokerage-current__value")?.text()?.replace('\u00A0', ' '),
+        )
+    }
+
+    @Test
+    fun `the rounding page is the fixture of the page-script test`() {
+        doReturn(CoBrokerage(50, Money(123_000, "XAF"), Money(2_940_000, "XAF")))
+            .whenever(mandateClient).coBrokerage(201)
+
+        ScriptFixtures.write("mandate-co-brokerage-rounding", render(get("/mandates/201/co-brokerage")))
+    }
+
+    @Test
     fun `without an estimate the current offer reads the share alone`() {
         doReturn(CoBrokerage(50)).whenever(mandateClient).coBrokerage(201)
 
