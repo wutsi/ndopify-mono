@@ -1,0 +1,22 @@
+{
+  "propertyCategory": "RESIDENTIAL",
+  "mandateType": "SEARCH",
+  "listingType": "RENTAL",
+  "cityId": 9520001,
+  "neighbourhoodIds": [9520011],
+  "propertyType": "APARTMENT",
+  "furnitureType": "UNFURNISHED",
+  "rooms": "2",
+  "area": 70,
+  "price": {"amount": 150000, "currency": "XAF", "periodicity": "MONTHLY"},
+  "securityDeposit": 2,
+  "advanceRent": 3,
+  "leaseTerm": 12,
+  "movingPeriod": "WITHIN_1_MONTH",
+  "firstName": "Awa",
+  "lastName": "Acheteur (fictif)",
+  "email": "buyer@{{qaEmailDomain}}",
+  "whatsappNumber": "+237699000005",
+  "preferredContactPeriod": "MORNING",
+  "comments": "Vérification QA #{{story}} (fictif)"
+}

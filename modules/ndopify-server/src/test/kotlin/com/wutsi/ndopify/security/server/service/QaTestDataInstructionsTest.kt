@@ -20,4 +20,34 @@ class QaTestDataInstructionsTest {
         }
         assertTrue(agentsFile.readBytes().size <= 15000, "AGENTS.md exceeds its 15,000-byte budget")
     }
+
+    @Test
+    fun `AC10 - the server README, AGENTS and CONTRIBUTING document the QA personas, the starting states and the check environment`() {
+        val readme = File("README.md").readText()
+        listOf(
+            "buyer",
+            "awaiting-mandate",
+            "cancelled-lease",
+            "ended offer",
+            "Mailpit",
+            "max-new-searches-per-day",
+            "scripts/qa-fixtures/",
+        ).forEach { phrase ->
+            assertTrue(readme.contains(phrase), "the server README does not mention '$phrase'")
+        }
+
+        val start = agents.indexOf("- **Verification on TEST**")
+        assertTrue(start >= 0, "AGENTS.md has no Verification on TEST rule")
+        val end = agents.indexOf("\n- **", start + 1)
+        val rule = agents.substring(start, if (end < 0) agents.length else end)
+        listOf("MAILPIT_SERVER_URL", "MAILPIT_USER", "MAILPIT_PASSWORD").forEach { name ->
+            assertTrue(name in rule, "the Verification on TEST rule does not name $name")
+        }
+        assertTrue(agentsFile.readBytes().size <= 15000, "AGENTS.md exceeds its 15,000-byte budget")
+
+        val contributing = File("../..", "CONTRIBUTING.md").readText()
+        listOf("MAILPIT_SERVER_URL", "MAILPIT_USER", "MAILPIT_PASSWORD").forEach { name ->
+            assertTrue(contributing.contains(name), "CONTRIBUTING.md does not name $name")
+        }
+    }
 }

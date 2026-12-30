@@ -1,0 +1,7 @@
+{
+  "price": 150000,
+  "advanceRent": 3,
+  "securityDeposit": 2,
+  "leaseTerm": 12,
+  "comment": "Vérification QA #{{story}} (fictif)"
+}
