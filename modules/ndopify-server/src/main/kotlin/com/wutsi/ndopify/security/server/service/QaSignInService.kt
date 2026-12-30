@@ -17,17 +17,18 @@ import java.time.Duration
 
 /**
  * The TEST-only QA persona sign-in (`POST /v1/qa/sign-in`): maps one of the fixed persona keys to its
- * `<persona>@<email-domain>` account and issues a Partner Central token for its Agent in the current tenant. No
- * e-mail is sent, no code is stored, and nothing is written.
+ * `<persona>@<email-domain>` account and issues a token for the persona's application in the current tenant — a
+ * Partner Central token for its Agent (`busy-agent`, `new-agent`, `rejected-agent`) or an E-signature token for its
+ * Customer (`contract-party`). No e-mail is sent, no code is stored, and nothing is written.
  *
  * Checks run in this order: the shared secret (401 [ErrorCode.AUTH_UNAUTHORIZED] when missing or wrong), the fixed
  * persona (400 [ErrorCode.HTTP_INVALID_PARAMETER], never echoing the submitted value), then the account, its
- * membership of the current tenant and its Partner Central access (409 [ErrorCode.AUTH_ACCESS_DENIED]). Every outcome
- * logs through [QaSignInLog] before returning or throwing.
+ * membership of the current tenant and its access to the persona's application (409 [ErrorCode.AUTH_ACCESS_DENIED]).
+ * Every outcome logs through [QaSignInLog] before returning or throwing.
  *
- * The token is a `partner-central` one with the persona's roles on that application only (never an admin-console
- * role), [SESSION_TTL] long and non-renewable, so `POST /v1/auth/refresh` refuses it and the session cannot outlive
- * its hour.
+ * The token is an application token — the persona's only application — with the persona's roles on that application
+ * only (never an admin-console role), [SESSION_TTL] long and non-renewable, so `POST /v1/auth/refresh` refuses it and
+ * the session cannot outlive its hour.
  */
 @Service
 @ConditionalOnProperty(name = ["ndopify.qa.sign-in.enabled"], havingValue = "true")
@@ -47,6 +48,7 @@ class QaSignInService(
             "busy-agent" to ApplicationCode.PARTNER_CENTRAL,
             "new-agent" to ApplicationCode.PARTNER_CENTRAL,
             "rejected-agent" to ApplicationCode.PARTNER_CENTRAL,
+            "contract-party" to ApplicationCode.E_SIGNATURE,
         )
 
         /** The session's life: one hour, never renewed. */
