@@ -410,7 +410,15 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
     @Test
     fun `AC3 - annuler in a group, unlinked chat or with no draft changes nothing`() {
         val noDraft = sendText(CHAT_ID, "/annuler")
-        assertTrue(noDraft.isEmpty())
+        assertEquals(1, noDraft.size)
+        assertEquals(
+            "Aucune action en cours à annuler. Envoyez /add pour ajouter un bien.",
+            noDraft.single().text,
+        )
+        assertEquals(
+            listOf(TelegramButton("Ajouter un bien", callbackData = "onb:start")),
+            noDraft.single().buttons,
+        )
         assertNull(draft(20L))
         assertNoConversationCreation()
 
@@ -602,7 +610,11 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         assertTrue(foreignCallback.isEmpty())
         verify(client).answerCallbackQuery("cb-1", "Action impossible.")
         val foreignCancel = sendText(OTHER_TENANT_CHAT_ID, "/annuler")
-        assertTrue(foreignCancel.isEmpty())
+        assertEquals(1, foreignCancel.size)
+        assertEquals(
+            "Aucune action en cours à annuler. Envoyez /add pour ajouter un bien.",
+            foreignCancel.single().text,
+        )
         assertSameDraft(tenant1Draft, draft(20L))
         assertEquals(tenant1PhotoRows.map { it.path }, draftPhotos().map { it.path })
         assertEquals(tenant1Files.map { it.name }, storedFiles("onboarding/drafts").map { it.name })

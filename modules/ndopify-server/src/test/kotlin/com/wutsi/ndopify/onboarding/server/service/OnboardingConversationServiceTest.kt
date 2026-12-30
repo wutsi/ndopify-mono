@@ -3271,6 +3271,24 @@ class OnboardingConversationServiceTest {
         verify(draftDao, never()).deleteById(any())
     }
 
+    @Test
+    fun `AC3 - nothingToCancel for a verified agent returns the idle reply with Ajouter un bien`() {
+        val reply = service.nothingToCancel(AGENT_ID)
+
+        assertEquals(OnboardingCopy.nothingToCancel(), reply)
+        verify(draftDao, never()).save(any())
+        verify(draftDao, never()).deleteById(any())
+    }
+
+    @Test
+    fun `AC4 - nothingToCancel for an unverified agent sends no message`() {
+        val reply = service.nothingToCancel(UNVERIFIED_AGENT_ID)
+
+        assertEquals(ChatReply(emptyList()), reply)
+        verify(draftDao, never()).save(any())
+        verify(draftDao, never()).deleteById(any())
+    }
+
     private fun assertRejected(message: String, reply: ChatReply?) {
         assertEquals(ChatReply.one(ChatMessage(message)), reply)
     }

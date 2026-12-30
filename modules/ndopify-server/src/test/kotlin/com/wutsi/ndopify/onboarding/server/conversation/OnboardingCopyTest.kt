@@ -1495,6 +1495,26 @@ class OnboardingCopyTest {
     }
 
     @Test
+    fun `AC1 - the cancel menu label matches the approved prototype`() {
+        assertEquals("Annuler l'ajout d'un bien", OnboardingCopy.ANNULER_AJOUT_UN_BIEN)
+    }
+
+    @Test
+    fun `AC3 - cancel with nothing in progress replies the idle copy with Ajouter un bien`() {
+        val reply = OnboardingCopy.nothingToCancel()
+        val message = reply.messages.single()
+        assertEquals(
+            "Aucune action en cours à annuler. Envoyez /add pour ajouter un bien.",
+            message.text,
+        )
+        assertEquals(
+            listOf(ChatButton("Ajouter un bien", action = OnboardingActions.START)),
+            message.buttons,
+        )
+        assertTrue(message.emphasis.isEmpty())
+    }
+
+    @Test
     fun `AC2 - photo upload chooser labels and count format match the approved prototype`() {
         assertEquals("0 photo / 20", OnboardingCopy.photoRatio(0))
         assertEquals("1 photo / 20", OnboardingCopy.photoRatio(1))
@@ -2258,6 +2278,7 @@ class OnboardingCopyTest {
             addAll(OnboardingCopy.positionNothingToFinish().messages)
             addAll(OnboardingCopy.draftNothingToFinish().messages)
             addAll(OnboardingCopy.nothingToFinish().messages)
+            addAll(OnboardingCopy.nothingToCancel().messages)
         }
         val lifecycleCopy = listOf(
             OnboardingCopy.draftExists("Location · Appartement · Yaoundé — Bastos", 4),
@@ -2274,6 +2295,7 @@ class OnboardingCopyTest {
             OnboardingCopy.ANNULER,
             OnboardingCopy.TERMINER,
             OnboardingCopy.AJOUTER_UN_BIEN,
+            OnboardingCopy.ANNULER_AJOUT_UN_BIEN,
             OnboardingCopy.positionChooserMessage(),
             OnboardingCopy.positionSoleMessage("Appartement, Bastos · mandat n° 203", false),
             OnboardingCopy.positionPinRequest("Appartement, Bastos · mandat n° 203", false),

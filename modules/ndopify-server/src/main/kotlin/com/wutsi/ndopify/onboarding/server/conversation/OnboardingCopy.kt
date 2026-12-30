@@ -20,7 +20,8 @@ import java.time.LocalDate
  * acknowledgement/cap/refusal/finish/cancel/expiry/mandate-ended states — the chooser buttons carrying the short
  * choice label of [DraftListingChoiceLabel],
  * the cancel-slot button *Terminer* once a photo was saved and the finish reply naming the batch count —
- * the handoff reminder; no proactive-reminder copy) plus the authored validation and
+ * the `/cancel` idle reply when nothing is in progress — the handoff reminder; no proactive-reminder copy) plus the
+ * authored validation and
  * unavailable messages. Dates, amounts, currency, phone display and the tenant's mobile example go through
  * [TenantFormatter], never a hard-coded pattern or currency.
  *
@@ -36,6 +37,7 @@ object OnboardingCopy {
     const val ANNULER = "Annuler"
     const val TERMINER = "Terminer"
     const val AJOUTER_UN_BIEN = "Ajouter un bien"
+    const val ANNULER_AJOUT_UN_BIEN = "Annuler l'ajout d'un bien"
     const val AJOUTER_DES_PHOTOS = "Ajouter des photos"
 
     const val CAPTURER_POSITION = "Capturer la position d'un bien"
@@ -600,6 +602,16 @@ object OnboardingCopy {
                 ChatButton(AJOUTER_UN_BIEN, action = OnboardingActions.START),
                 ChatButton(AJOUTER_DES_PHOTOS, action = OnboardingActions.PHOTO_UPLOAD),
             ),
+        ),
+    )
+
+    // --- /cancel ---
+
+    /** The `/cancel` reply when nothing is in progress, with *Ajouter un bien* starting onboarding. */
+    fun nothingToCancel(): ChatReply = ChatReply.one(
+        ChatMessage(
+            "Aucune action en cours à annuler. Envoyez " + OnboardingCommands.ADD + " pour ajouter un bien.",
+            listOf(ChatButton(AJOUTER_UN_BIEN, action = OnboardingActions.START)),
         ),
     )
 

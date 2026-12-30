@@ -42,8 +42,8 @@ class TelegramConfiguration(
 ) {
     companion object {
         /**
-         * The bot menu published at startup: `/add`, `/photos`, `/mandates` and, on this pin-capable channel,
-         * `/position`.
+         * The bot menu published at startup: `/add`, `/cancel`, `/photos`, `/mandates` and, on this pin-capable
+         * channel, `/position`.
          */
         val MENU_COMMANDS: List<TelegramBotCommand> = OnboardingMenu.commands(TELEGRAM_CAPABILITIES)
             .map { TelegramBotCommand(it.command, it.description) }

@@ -38,7 +38,8 @@ import org.springframework.stereotype.Component
  * `/mandates` calls [MandateListService.start], and `/cancel` clears the pending position selection
  * ([PositionCaptureService.cancelCommand]), then the pending photo selection ([PhotoUploadService.cancelCommand]),
  * then the onboarding draft ([OnboardingConversationService.cancel]), concatenating their non-empty messages in that
- * order. `/done` asks [PhotoUploadService.doneCommand] first (a selection with a saved photo finishes like *Terminer*,
+ * order; when all three are empty, [OnboardingConversationService.nothingToCancel] answers the idle reply for a
+ * verified agent. `/done` asks [PhotoUploadService.doneCommand] first (a selection with a saved photo finishes like *Terminer*,
  * a zero-photo selection is kept and guided), then [PositionCaptureService.doneCommand] (a pending capture is kept and
  * guided), then [OnboardingConversationService.doneCommand] (an `/add` draft is kept and guided; with nothing in
  * progress a verified agent gets the idle reply and an unverified agent no message); an empty combined reply maps to
@@ -203,7 +204,9 @@ class OnboardingTelegramCommand(
                         val positionReply = positionService.cancelCommand(link.agentId)
                         val photoReply = photoUploadService.cancelCommand(link.agentId)
                         val draftReply = conversation.cancel(link.agentId)
-                        ChatReply(positionReply?.messages.orEmpty() + photoReply?.messages.orEmpty() + draftReply.messages)
+                        val messages = positionReply?.messages.orEmpty() +
+                            photoReply?.messages.orEmpty() + draftReply.messages
+                        if (messages.isEmpty()) conversation.nothingToCancel(link.agentId) else ChatReply(messages)
                     },
                 )
             }
