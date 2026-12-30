@@ -5,7 +5,7 @@
 
 **PRD:** PRD-004
 **Story:** [#945](https://github.com/wutsi/ndopify-mono/issues/945) (`UI: yes` · Epic #944)
-**Base:** ea2608c419347ee598f3093a740a3d7022a0579b
+**Base:** cd27aaaff824fea2c928a2a331db35eba2474c35
 **Builds on:** none
 **Prototype (approved):** reused unchanged from PRD-004 (status `ready`, PRD decisions 22–24) —
 [`.bir/prd/004-telegram-property-onboarding/prototype/onboarding.html`](../../prd/004-telegram-property-onboarding/prototype/onboarding.html)
