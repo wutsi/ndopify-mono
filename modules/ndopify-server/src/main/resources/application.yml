@@ -248,6 +248,9 @@ logging:
 ndopify:
     api-key:
         ttl: 90d                           # A key's life; no per-key duration in v1
+    qa:
+        sign-in:
+            enabled: false                 # TEST-only QA persona sign-in: off everywhere else
     endpoints:
         ops: true                          # @OpsEndpoint endpoints (admin-only): off in prod
     tenant:

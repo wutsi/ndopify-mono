@@ -141,6 +141,7 @@ POST /v1/otp
 POST /v1/parties/{id}/photo
 POST /v1/parties/{id}/photo/attach
 POST /v1/parties/{id}/photo/presign
+POST /v1/qa/sign-in
 POST /v1/visits
 POST /v1/visits/{id}/cancel
 POST /v1/visits/{id}/check-in

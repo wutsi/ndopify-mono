@@ -25,6 +25,11 @@ management:
             enabled: false # No health call to Telegram in the tests
 
 ndopify:
+    qa:
+        sign-in:
+            enabled: true
+            secret: qa-sign-in-secret-not-for-prod
+            email-domain: qa.invalid
     database:
         pool-size: 4 # Small: the suite caches many Spring contexts, each with its own pool, and CI's MySQL allows 151 connections
     tenant:
