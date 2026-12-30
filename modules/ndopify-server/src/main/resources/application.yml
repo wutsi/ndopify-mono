@@ -360,6 +360,7 @@ ndopify:
             cron: "0 30 1 * * ?"           # Every day at 01:30: PUBLISHED listings of closed mandates the listener missed
 
     mandate:
+        max-new-searches-per-day: 3        # New SEARCH mandates a customer may create in 24 h, from any public form
         confirmation:
             ttl-hours: 72                  # A public form's customer has 72h to confirm the address; the mandate is never dispatched before
             expire:

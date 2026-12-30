@@ -83,7 +83,7 @@ class MandateServiceTest {
     private val dispatcher = mock<MandateDispatcher>()
     private val service = service()
 
-    private fun service(coBrokerageRate: Int = 50) = MandateService(
+    private fun service(coBrokerageRate: Int = 50, maxNewSearchesPerDay: Long = 3) = MandateService(
         dao = dao,
         em = mock(),
         assignmentDao = assignmentDao,
@@ -104,6 +104,7 @@ class MandateServiceTest {
         listingPublication = listingPublication,
         tenantService = tenantService,
         coBrokerageRate = coBrokerageRate,
+        maxNewSearchesPerDay = maxNewSearchesPerDay,
     )
 
     private val day = 24L * 60 * 60 * 1000
@@ -435,6 +436,22 @@ class MandateServiceTest {
 
         assertEquals(ErrorCode.MANDATE_RATE_LIMITED, ex.error.code)
         verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `AC8 - the new-search cap follows the configured value`() {
+        val configured = service(maxNewSearchesPerDay = 5)
+        givenCustomer()
+
+        doReturn(4L).whenever(dao).countByCustomerIdAndMandateTypeAndCreatedAtAfter(any(), any(), any())
+        assertEquals(1L, configured.create(CreateMandateRequest(mandateType = MandateType.SEARCH, email = visitor.email)).id)
+
+        doReturn(5L).whenever(dao).countByCustomerIdAndMandateTypeAndCreatedAtAfter(any(), any(), any())
+        val ex = assertFailsWith<ConflictException> {
+            configured.create(CreateMandateRequest(mandateType = MandateType.SEARCH, email = visitor.email))
+        }
+
+        assertEquals(ErrorCode.MANDATE_RATE_LIMITED, ex.error.code)
     }
 
     @Test

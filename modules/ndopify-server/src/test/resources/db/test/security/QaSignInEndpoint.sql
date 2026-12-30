@@ -12,23 +12,27 @@ INSERT INTO T_LOCATION(id, parent_fk, type, country, name, ascii_name) VALUES
 INSERT INTO T_USER(id, email, deleted) VALUES
     (1001, 'busy-agent@qa.invalid', false),
     (1002, 'new-agent@qa.invalid', false),
-    (1003, 'rejected-agent@qa.invalid', false);
+    (1003, 'rejected-agent@qa.invalid', false),
+    (1004, 'buyer@qa.invalid', false);
 
 INSERT INTO T_PARTY(id, tenant_id, email, first_name, last_name, kyc_status) VALUES
     (1101, 1, 'busy-agent@qa.invalid', 'Brigitte', 'Occupée (fictif)', 'VERIFIED'),
     (1102, 1, 'new-agent@qa.invalid', 'Nadine', 'Nouvelle (fictif)', 'VERIFIED'),
-    (1103, 1, 'rejected-agent@qa.invalid', 'Rémi', 'Refusé (fictif)', 'REJECTED');
+    (1103, 1, 'rejected-agent@qa.invalid', 'Rémi', 'Refusé (fictif)', 'REJECTED'),
+    (1104, 1, 'buyer@qa.invalid', 'Awa', 'Acheteur (fictif)', 'PENDING_VERIFICATION');
 
 INSERT INTO T_MEMBERSHIP(id, tenant_id, user_id, party_id, deleted) VALUES
     (1201, 1, 1001, 1101, false),
     (1202, 1, 1002, 1102, false),
-    (1203, 1, 1003, 1103, false);
+    (1203, 1, 1003, 1103, false),
+    (1204, 1, 1004, 1104, false);
 
--- application 3 is partner-central (V1_3)
+-- application 3 is partner-central, application 4 is e-signature (V1_3)
 INSERT INTO T_USER_APPLICATION(id, membership_id, application_id) VALUES
     (1301, 1201, 3),
     (1302, 1202, 3),
-    (1303, 1203, 3);
+    (1303, 1203, 3),
+    (1304, 1204, 4);
 
 INSERT INTO T_AGENT (
     id, tenant_id, party_id, whatsapp_number, agent_type, experience_level, city_id, joined_at

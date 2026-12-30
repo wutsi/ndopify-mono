@@ -80,11 +80,12 @@ class MandateService(
 
     // A new mandate's share of its own commission a co-broking agent earns, in % (0..50)
     @param:Value("\${ndopify.mandate.co-brokerage.rate}") private val coBrokerageRate: Int,
+
+    // New SEARCH mandates a customer may create in 24 h, from any public form (attaching to an existing search
+    // isn't counted: it creates nothing). Configured by `ndopify.mandate.max-new-searches-per-day` (default 3)
+    @param:Value("\${ndopify.mandate.max-new-searches-per-day}") private val maxNewSearchesPerDay: Long,
 ) {
     companion object {
-        // New SEARCH mandates a customer may create in 24 h, from any public form (attaching to an existing search
-        // isn't counted: it creates nothing)
-        const val MAX_NEW_SEARCHES_PER_DAY = 3L
         private const val DAY_MILLIS = 86_400_000L
     }
 
@@ -261,8 +262,9 @@ class MandateService(
     /**
      * Creates the mandate. The customer's nationality is checked first (400 `HTTP_INVALID_PARAMETER` on `nationality`
      * when it isn't an ISO 3166-1 alpha-2 code; see [MandateNationality]), before `LISTING_NOT_FOUND` and
-     * `MANDATE_RATE_LIMITED`, so a refused code writes nothing. Any new `SEARCH` mandate is capped at [MAX_NEW_SEARCHES_PER_DAY]
-     * per customer in 24 h, whichever public form created it; a `LISTING` mandate and an interest attached to an
+     * `MANDATE_RATE_LIMITED`, so a refused code writes nothing. Any new `SEARCH` mandate is capped at
+     * `ndopify.mandate.max-new-searches-per-day` (default 3) per customer in 24 h, whichever public form created it; a
+     * `LISTING` mandate and an interest attached to an
      * existing search are not counted (they create nothing new). A missing or blank nationality stores none, and it
      * always comes from the request, never from an origin listing: it is a contact fact, not a criterion. The
      * purchase answers are the buyer's brief: a rental keeps no financing, and a sale of any
@@ -356,7 +358,7 @@ class MandateService(
                 mandateType = MandateType.SEARCH,
                 after = Date(now.time - DAY_MILLIS),
             )
-            if (recent >= MAX_NEW_SEARCHES_PER_DAY) {
+            if (recent >= maxNewSearchesPerDay) {
                 throw ConflictException(error = Error(code = ErrorCode.MANDATE_RATE_LIMITED))
             }
         }
