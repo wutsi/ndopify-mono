@@ -17,10 +17,10 @@
 
     <properties>
         <!--
-            The test JVMs, run in parallel: each has its own MySQL schema and SMTP port (TestEnvironment). Two leave room
+            The test JVMs, run in parallel: each has its own MySQL schema and SMTP port (TestEnvironment). Three leave room
             for MySQL on CI's runner; override with -DforkCount=N.
         -->
-        <forkCount>2</forkCount>
+        <forkCount>3</forkCount>
         <jacoco.threshold.line>0.95</jacoco.threshold.line>
         <!--
         <jacoco.threshold.class>0.90</jacoco.threshold.class>
