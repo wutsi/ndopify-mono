@@ -894,15 +894,15 @@ class SandboxListings(private val world: SandboxWorld, private val mandates: San
 
     /**
      * The server's `CoBrokerageEstimates`: the share of the listing's mandate, and the estimate on a rental's rent ×
-     * its lease term at its contract's commission. The busy agent's commission is its contract's; the other agent's is
-     * [OTHER_COMMISSION_RATE].
+     * its lease term at its contract's commission, rounded by [SandboxCommissions] (the rounded commission times the
+     * share, rounded). The busy agent's commission is its contract's; the other agent's is [OTHER_COMMISSION_RATE].
      */
     private fun coBrokerage(listing: Listing, mandates: SandboxMandates): CoBrokerage {
         val commissionRate = mandates.mandates.single { it.id == listing.mandateId }.contractId
             ?.let { contractId -> mandates.contracts.single { it.id == contractId }.commissionRate }
             ?: OTHER_COMMISSION_RATE
         val base = if (listing.listingType == ListingType.SALE) listing.price else listing.price * (listing.leaseTerm ?: 0)
-        val amount = Math.round(commissionRate * CO_BROKERAGE_RATE * base / 10_000)
+        val amount = SandboxCommissions.coBrokerage(commissionRate, base, CO_BROKERAGE_RATE)
         return CoBrokerage(CO_BROKERAGE_RATE, Money(amount, CURRENCY), Money(base, CURRENCY))
     }
 

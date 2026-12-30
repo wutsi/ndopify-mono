@@ -166,7 +166,10 @@ class SandboxListingsTest {
         val other = listings.coBrokerage(5101L)
         assertEquals(SandboxListings.CO_BROKERAGE_RATE, other.rate)
         assertEquals(240_000L * 12, other.base!!.amount)
-        assertEquals(Math.round(SandboxListings.OTHER_COMMISSION_RATE * 50 * 240_000L * 12 / 10_000), other.amount!!.amount)
+        assertEquals(
+            SandboxCommissions.coBrokerage(SandboxListings.OTHER_COMMISSION_RATE, 240_000L * 12, SandboxListings.CO_BROKERAGE_RATE),
+            other.amount!!.amount,
+        )
         assertEquals(mandates.coBrokerage(SandboxMandates.APPROVED_LETTING), listings.coBrokerage(SandboxListings.LETTING_LISTING))
         assertEquals(mandates.coBrokerage(SandboxMandates.APPROVED_SALE), listings.coBrokerage(SandboxListings.SALE_LISTING))
     }
