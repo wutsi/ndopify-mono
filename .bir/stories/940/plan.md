@@ -4,13 +4,11 @@
 
 **PRD:** PRD-009
 **Story:** [#940](https://github.com/wutsi/ndopify-mono/issues/940) (`UI: yes`)
-**Base:** ea2608c419347ee598f3093a740a3d7022a0579b
-**Builds on:** #934 ([its plan](../934/plan.md))
-**Builds on:** #935 ([its plan](../935/plan.md))
-**Builds on:** #936 ([its plan](../936/plan.md))
+**Base:** 414aa93b8b1c6087550b5a0bfc8c00473e8cf355
+**Builds on:** none
 **Prototype (approved):** reused from PRD-009 — [`.bir/prd/009-closing-commission-email/prototype/partner-central/mandate.html`](../prd/009-closing-commission-email/prototype/partner-central/mandate.html) (the Commission and Co-courtage estimates, the match and proposal cards), [`.bir/prd/009-closing-commission-email/prototype/partner-central/mandate/contract.html`](../prd/009-closing-commission-email/prototype/partner-central/mandate/contract.html) (the estimate and its typed preview), [`.bir/prd/009-closing-commission-email/prototype/partner-central/mandate/co-brokerage.html`](../prd/009-closing-commission-email/prototype/partner-central/mandate/co-brokerage.html) (the current estimate and its typed preview) and [`.bir/prd/009-closing-commission-email/prototype/partner-central/listing.html`](../prd/009-closing-commission-email/prototype/partner-central/listing.html) (another agent's listing); delta: none
 
-**Stands on:** merged #424/#257 (the mandate's commission rate and the contract page's estimate), #427/#440 (the co-brokerage estimate and page), #445 (the rental's lease term) and #525 (a listing mandate's share), whose code and copy this change keeps.
+**Stands on:** merged #424/#257 (the mandate's commission rate and the contract page's estimate), #427/#440 (the co-brokerage estimate and page), #445 (the rental's lease term), #525 (a listing mandate's share) and #934/#935/#936 (the Lease agreement section and pages, the sandbox's lease mandates and listings, their template and page-script tests, and #934's `PhoneNumbers` helper that `MandateViews` now uses), whose code and copy this change keeps.
 
 **Goal:** Every commission amount the platform shows as an estimate is a whole thousand of the mandate's currency, rounded half-up to the nearest 1 000, a positive amount never below 1 000: the mandate page's live *Commission* estimate, the contract send page's estimate and its preview as the rate is typed, and the co-brokerage estimate on the mandate page, the co-brokerage page, another Agent's listing, a match or proposal card and the co-brokerage match e-mail (and the sandbox's mock of them). A co-brokerage estimate is the mandate's rounded commission times the share, rounded by the same rule, so it equals the share the closing record will store. Prices, rents, leases' bases, deal values and closed-deals totals stay unrounded.
 
@@ -33,23 +31,23 @@
 | `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/listing/server/endpoint/ListingCoBrokerageEndpointTest.kt` | Expected rental amount `50 000` |
 | `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/MandateMailLabelsTest.kt` | AC3: the match e-mail line carries the rounded estimate (`50 % — 123K FCFA`) |
 | `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateContractRules.kt` | `roundCommission`, `commission(rate, base)`; `estimate` uses the rule; KDoc |
-| `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateViews.kt` | `commission` calls the shared rule; unused `BigDecimal`/`RoundingMode` imports out; KDoc |
+| `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateViews.kt` | `commission` calls the shared rule; unused `BigDecimal`/`RoundingMode` imports out; KDoc; keep #934's `PhoneNumbers` formatting |
 | `modules/ndopify-partner-central/src/main/assets/js/mandate.js` | `roundCommissionAmount`; the contract estimate and co-brokerage preview use it; header comment |
 | `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateContractRulesTest.kt` | AC1/AC2: rounded estimate, `245 000` example, half-up, floor |
 | `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateViewsTest.kt` | AC1: `245 000` example; update `249 900` → `250 000` |
-| `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateTemplateTest.kt` | AC1: the rental *Commission* row reads `245K FCFA` |
+| `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateTemplateTest.kt` | AC1: the rental *Commission* row reads `245K FCFA`; keep #934–#936's Contrat de bail tests |
 | `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateContractTemplateTest.kt` | AC2: `245 000` × 12 estimate `245K FCFA (sur 2,94M FCFA)`; write the `mandate-contract-rounding` fixture |
 | `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateCoBrokerageTemplateTest.kt` | AC3: current offer `50 % — 123K FCFA (sur 2,94M FCFA)`; write the `mandate-co-brokerage-rounding` fixture |
 | `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/CoBrokerageLabelsTest.kt` | AC3: the card/row text carries the rounded estimate (`50 % - 123K FCFA`) |
-| `modules/ndopify-partner-central/src/test/js/page-scripts.test.mjs` | AC2/AC3: the two rounding fixtures, their tests and their `ALL_FIXTURES` entries |
+| `modules/ndopify-partner-central/src/test/js/page-scripts.test.mjs` | AC2/AC3: the two rounding fixtures, their tests and their `ALL_FIXTURES` entries after #934–#936's lease-agreement entries (keep those) |
 | `docs/prototype/partner-central/v2/assets/js/partner-central.js` | Fold only #940's rounding delta: `roundCommissionAmount` and its four call sites |
-| `docs/prototype/partner-central/v2/README.md` | Fold only #940's row/note into the standing prototype's change log |
+| `docs/prototype/partner-central/v2/README.md` | Fold only #940's row and `## To review #940` section into the standing prototype's change log, after #936's and keeping #934–#936's rows and sections |
 | `modules/ndopify-sandbox/src/main/kotlin/com/wutsi/ndopify/sandbox/world/SandboxCommissions.kt` | New: the sandbox mirror of the rounding rule and the co-brokerage estimate |
-| `modules/ndopify-sandbox/src/main/kotlin/com/wutsi/ndopify/sandbox/world/SandboxListings.kt` | `coBrokerage` uses `SandboxCommissions`; KDoc |
+| `modules/ndopify-sandbox/src/main/kotlin/com/wutsi/ndopify/sandbox/world/SandboxListings.kt` | `coBrokerage` uses `SandboxCommissions`; KDoc; keep #934–#936's lease listings, whose amounts stay whole thousands |
 | `modules/ndopify-sandbox/src/test/kotlin/com/wutsi/ndopify/sandbox/world/SandboxCommissionsTest.kt` | New: the `245 000` example, `50 000`, the floor, the zero share |
-| `modules/ndopify-sandbox/src/test/kotlin/com/wutsi/ndopify/sandbox/world/SandboxListingsTest.kt` | Expected formula calls `SandboxCommissions` (values unchanged) |
-| `modules/ndopify-sandbox/src/test/kotlin/com/wutsi/ndopify/sandbox/world/SandboxMandatesTest.kt` | Expected formula calls `SandboxCommissions` (values unchanged) |
-| `modules/ndopify-sandbox/src/test/kotlin/com/wutsi/ndopify/sandbox/endpoint/MandateEndpointsTest.kt` | AC3: the sandbox co-brokerage amount `144 000` for mandate 3004 |
+| `modules/ndopify-sandbox/src/test/kotlin/com/wutsi/ndopify/sandbox/world/SandboxListingsTest.kt` | Expected formula calls `SandboxCommissions` (values unchanged; keep #934–#936's listing list) |
+| `modules/ndopify-sandbox/src/test/kotlin/com/wutsi/ndopify/sandbox/world/SandboxMandatesTest.kt` | Expected formula calls `SandboxCommissions` (values unchanged; keep #934–#936's lease tests) |
+| `modules/ndopify-sandbox/src/test/kotlin/com/wutsi/ndopify/sandbox/endpoint/MandateEndpointsTest.kt` | AC3: the sandbox co-brokerage amount `144 000` for mandate 3004; keep the lease mandates in the list and status tests |
 
 ## Global Constraints
 
@@ -80,8 +78,10 @@
 - **Do not change:** prices, rents, leases' bases, deal values, closed-deals totals and any other money;
   finalised deals, the closing record, closure e-mails, the closed mandate's recorded commission or *Ma
   performance* (#941–#943); commission rates, contract terms, the base rules or the co-brokerage share rules; the
-  `CoBrokerage` null/zero behavior; #934–#936's lease-agreement sandbox fixtures and page-script tests; the
-  standing prototype's #942/#943 design.
+  `CoBrokerage` null/zero behavior; #934–#936's lease-agreement sandbox fixtures and listings, Partner Central's
+  Contrat de bail tests and page-script fixtures; the standing prototype's lease-agreement pages
+  (`mandate.html`, `mandate/lease-agreement*.html`, `lease.js`, `lease.css`) and README rows and sections, and its
+  #942/#943 design.
 
 ## Review Focus
 
@@ -106,11 +106,15 @@
   `coBrokerageOf`, `commissionLabel`, `initMandateContract`'s estimate and `initMandateCoBrokerage`'s preview);
   never copy the new closed-mandate fixtures (`322`, `324`, `325`), offers `8080`–`8082`, `RECORDED_COMMISSIONS`,
   `recordedCommissionOf`, the closed-state branches (#942) or `performance.html` / `performance.css` (#943).
-- **Shared files with #934–#936.** `SandboxListings.kt` and `page-scripts.test.mjs` carry their lease fixtures and
-  tests; keep them when editing, and do not revert `docs/prototype/partner-central/v2/mandate.html` or its
-  `README.md` rows.
-- **Sandbox immutability.** `SandboxListings.coBrokerage` keeps computing the same fixtures' values (all are
-  already whole thousands); no existing sample, count or route changes.
+- **Shared files with #934–#936 (merged).** `SandboxListings.kt` carries their lease listings (5113–5121) and
+  `page-scripts.test.mjs` their lease fixtures and tests; `MandateViews.kt` formats phones through #934's
+  `PhoneNumbers` helper; `MandateTemplateTest`, `SandboxMandatesTest` and `MandateEndpointsTest` carry their lease
+  tests and mandates. Keep every one of them when editing, and do not revert
+  `docs/prototype/partner-central/v2/mandate.html`, its lease pages and assets, or its `README.md` rows and
+  `## To review #934`–`#936` sections.
+- **Sandbox immutability.** `SandboxListings.coBrokerage` keeps computing the same fixtures' values — the existing
+  samples and #934–#936's lease listings (`295 000 × 12` at `10 %` → `177 000`), all already whole thousands; no
+  existing sample, count or route changes.
 
 ---
 
@@ -355,7 +359,7 @@ In `MandateViewsTest`, update `a rental contract shows its commission on the ren
 
 In `MandateTemplateTest`, make `a rental's terms show its commission` use a `245 000`/month rental over 12 months
 and expect `FORMATTER.compactMoney(245_000, "XAF")` (the row reads `245K FCFA`, not `244,9K FCFA`); the hint and
-the remaining assertions stay.
+the remaining assertions stay, and keep #934–#936's Contrat de bail tests the file now carries.
 
 In `MandateContractTemplateTest`, add:
 
@@ -428,7 +432,8 @@ In `CoBrokerageLabelsTest`, add:
 ```
 
 In `page-scripts.test.mjs`, add to `ALL_FIXTURES` the two fixtures `"mandate-contract-rounding"` and
-`"mandate-co-brokerage-rounding"`, then add:
+`"mandate-co-brokerage-rounding"` after #934–#936's lease-agreement entries (keeping those), then add after the
+lease-agreement tests:
 
 ```js
 test("AC2 - mandate, contract: the commission estimate rounds half-up to the nearest 1 000", async () => {
@@ -504,7 +509,7 @@ after its existing null checks; update its KDoc to “rounded half-up to the nea
 below 1 000)”.
 
 In `MandateViews.commission`, compute the amount with the shared rule and remove the `BigDecimal` / `RoundingMode`
-imports if nothing else uses them:
+imports (nothing else uses them once the commission calls the rule; keep #934's `PhoneNumbers` formatting):
 
 ```kotlin
         val amount = MandateContractRules.base(mandate)?.let { base -> MandateContractRules.commission(rate, base) }
@@ -548,11 +553,12 @@ bring **only**:
 Do **not** copy the PRD prototype's new closed-mandate fixtures (`322`, `324`, `325`), offers `8080`–`8082`,
 `RECORDED_COMMISSIONS`, `recordedCommissionOf`, the closed-state branches (#942) or `performance.html` /
 `performance.css` (#943), and do not change any HTML or CSS. In `docs/prototype/partner-central/v2/README.md`, add
-only a row to the changes table for #940 (commission amounts round half-up to the nearest 1 000 on the mandate
-page, the contract send page, the co-brokerage page, another agent's listing and the match/proposal cards; prices,
-rents and bases stay unrounded) and, if the file's recent sections need it, a short `## To review #940` note naming
-the review URLs (`mandate.html?id=204`, `mandate/contract.html?id=204`, `mandate/co-brokerage.html?id=301`,
-`listing.html?id=5001`); never revert #934–#936's rows or sections.
+only a row to the changes table for #940 right after #936's row (commission amounts round half-up to the nearest
+1 000 on the mandate page, the contract send page, the co-brokerage page, another agent's listing and the
+match/proposal cards; prices, rents and bases stay unrounded) and a short `## To review #940` section after
+`## To review #936` and before `## Out of scope`, naming the review URLs (`mandate.html?id=204`,
+`mandate/contract.html?id=204`, `mandate/co-brokerage.html?id=301`, `listing.html?id=5001`); never revert
+#934–#936's rows or sections, nor touch the lease-agreement pages and assets.
 
 - [ ] **Step 6: Run** `mvn -Pfast -pl modules/ndopify-partner-central -am test -Dtest='MandateContractRulesTest,MandateViewsTest,MandateTemplateTest,MandateContractTemplateTest,MandateCoBrokerageTemplateTest,CoBrokerageLabelsTest' -Dsurefire.failIfNoSpecifiedTests=false`, then `mvn -pl modules/ndopify-partner-central -am test` (which runs the page-script tests). Expected: PASS.
 
@@ -614,12 +620,15 @@ class SandboxCommissionsTest {
 `SandboxListingsTest`'s existing `assertEquals(240_000L * 12, other.base!!.amount)` already pins AC4's unrounded
 base on the sandbox. Update `SandboxListingsTest`'s `AC3 - the stats and co-brokerage shares are the server's`:
 `assertEquals(SandboxCommissions.coBrokerage(SandboxListings.OTHER_COMMISSION_RATE, 240_000L * 12,
-SandboxListings.CO_BROKERAGE_RATE), other.amount!!.amount)` (the value stays `144_000`).
-Update `SandboxMandatesTest`'s `AC6 - ...`:
+SandboxListings.CO_BROKERAGE_RATE), other.amount!!.amount)` (the value stays `144_000`). The #934–#936 lease
+listings (`LEASE_RENT = 295_000` over 12 months at 10 %) stay `177 000` under the two-step rule; leave the listing,
+status and count tests as they are.
+Update `SandboxMandatesTest`'s `AC6 - the sale's owner check is verified and its co-brokerage share follows the
+server's formula` (the file now has a second `AC6 - ` test):
 `assertEquals(SandboxCommissions.coBrokerage(rate, sale.price.amount, share.rate), share.amount!!.amount)` (stays
 `2_125_000`).
 In `MandateEndpointsTest`'s `AC3 - the new rental and its owner check and co-brokerage share`, add
-`assertEquals(144_000, share.coBrokerage.amount!!.amount)`.
+`assertEquals(144_000, share.coBrokerage.amount!!.amount)` (keep the lease mandates in the list and status tests).
 
 - [ ] **Step 2: Run** `mvn -Pfast -pl modules/ndopify-sandbox -am test -Dtest='SandboxCommissionsTest,SandboxListingsTest,SandboxMandatesTest,MandateEndpointsTest' -Dsurefire.failIfNoSpecifiedTests=false`. Expected: fail (the new class is missing).
 
