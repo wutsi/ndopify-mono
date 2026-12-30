@@ -72,6 +72,13 @@ To drive the story workflow you also need the agent runtime, not only the app:
 5. Check the rest with `python3 ~/.bir/tools/bir.py doctor .`, once the kit is installed (below): the `product` agent
    also needs the [`grilling`](https://github.com/mattpocock/skills) skill, and the `designer`, `tester` and
    `investigator` need `playwright-cli` and a browser.
+6. For the `tester`'s checks on TEST, export the variables the profile's `environment.test` and the QA scripts
+   read:
+   - `NDOPIFY_SERVER_URL`: the TEST server base URL (the same variable the three web apps' `test` profile reads);
+   - `QA_SIGN_IN_SECRET`: the TEST QA sign-in secret (the `ndopify-server-test` Heroku config var);
+   - `QA_EMAIL_DOMAIN`: the owner-controlled e-mail domain of the QA persona addresses.
+   The QA scripts read the secret and the domain from the environment only; they never appear in the profile, a
+   command line, output or evidence.
 
 The agents, skills and rule sets are the [bir](https://github.com/wutsi/bir) kit, installed once per machine —
 `git clone https://github.com/wutsi/bir.git ~/.bir && python3 ~/.bir/tools/bir.py install` — into the user agents and
