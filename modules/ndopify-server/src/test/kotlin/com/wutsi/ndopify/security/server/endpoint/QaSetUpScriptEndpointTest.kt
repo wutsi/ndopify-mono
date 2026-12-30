@@ -63,6 +63,8 @@ class QaSetUpScriptEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         private const val CONTRACT_PARTY_PARTY_ID = 141L
         private const val BUSY_AGENT_ID = 1401L
         private const val BUSY_AGENT_PARTY_ID = 142L
+        private const val SECOND_AGENT_ID = 1404L
+        private const val SECOND_AGENT_PARTY_ID = 146L
         private const val NEW_AGENT_ID = 1402L
         private const val NEW_AGENT_PARTY_ID = 143L
         private const val REJECTED_AGENT_PARTY_ID = 144L
@@ -338,9 +340,10 @@ class QaSetUpScriptEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
     @Test
     fun `AC5 - a QA persona whose address is not at the QA domain stops the set-up before it creates anything`() {
-        // The reserved-city guard compares the two Agents' party addresses with the same domain: align them so the
-        // address guard is the guard that refuses the set-up.
+        // The reserved-city guard compares the reserved Agents' party addresses with the same domain: align them so
+        // the address guard is the guard that refuses the set-up.
         jdbc.update("UPDATE T_PARTY SET email = 'busy-agent@autre.invalid' WHERE id = ?", BUSY_AGENT_PARTY_ID)
+        jdbc.update("UPDATE T_PARTY SET email = 'second-agent@autre.invalid' WHERE id = ?", SECOND_AGENT_PARTY_ID)
         jdbc.update("UPDATE T_PARTY SET email = 'new-agent@autre.invalid' WHERE id = ?", NEW_AGENT_PARTY_ID)
 
         val run = runSetup(env = baseEnv(emailDomain = "autre.invalid"))
@@ -350,6 +353,175 @@ class QaSetUpScriptEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertTrue(run.output.contains("check the persona addresses"), run.output)
         assertTrue(run.output.contains("busy-agent"), run.output)
         assertEquals(0, mandateCount())
+    }
+
+    @Test
+    fun `AC2 - a missing second Agent in Ville Test Occupée stops the set-up before it creates anything`() {
+        jdbc.update("UPDATE T_PARTY SET kyc_status = 'REJECTED' WHERE id = ?", SECOND_AGENT_PARTY_ID)
+
+        val run = runSetup()
+
+        assertNotEquals(0, run.exitCode, run.output)
+        assertNoSecretOrToken(run)
+        assertTrue(run.output.contains("9520001"), run.output)
+        assertTrue(run.output.contains("busy-agent"), run.output)
+        assertTrue(run.output.contains("second-agent"), run.output)
+        assertTrue(run.output.contains(BUSY_AGENT_ID.toString()), run.output)
+        assertEquals(0, mandateCount())
+    }
+
+    @Test
+    fun `AC2 - the set-up passes when Ville Test Occupée holds both QA Agents and Ville Test Nouvelle only new-agent`() {
+        val run = runSetup()
+
+        assertEquals(0, run.exitCode, run.output)
+        assertNoSecretOrToken(run)
+        val mandateId = printedValue(run.stdout, "mandate").toLong()
+        assertNotNull(printedValue(run.stdout, "contract"))
+        assertEquals(LABEL, printedValue(run.stdout, "label"))
+        val mandate = row("SELECT * FROM T_MANDATE WHERE id = ?", mandateId)
+        assertEquals("APPROVED", mandate["status"])
+        assertEquals(9520001L, (mandate["city_id"] as Number).toLong())
+        assertEquals(BUSY_AGENT_ID, (mandate["agent_id"] as Number).toLong())
+    }
+
+    @Test
+    fun `AC3 - the address guard checks the address of the second QA Agent`() {
+        jdbc.update("UPDATE T_PARTY SET email = 'busy-agent@autre.invalid' WHERE id = ?", BUSY_AGENT_PARTY_ID)
+        jdbc.update("UPDATE T_PARTY SET email = 'second-agent@autre.invalid' WHERE id = ?", SECOND_AGENT_PARTY_ID)
+        jdbc.update("UPDATE T_PARTY SET email = 'new-agent@autre.invalid' WHERE id = ?", NEW_AGENT_PARTY_ID)
+
+        val run = runSetup(env = baseEnv(emailDomain = "autre.invalid"))
+
+        assertNotEquals(0, run.exitCode, run.output)
+        assertNoSecretOrToken(run)
+        assertTrue(run.output.contains("check the persona addresses"), run.output)
+        assertTrue(run.output.contains("second-agent"), run.output)
+        assertFalse(run.output.contains("autre.invalid"), run.output)
+        assertFalse(run.output.contains("@qa.invalid"), run.output)
+        assertEquals(0, mandateCount())
+    }
+
+    @Test
+    fun `AC4 - the intended Agent takes the Mandate when the other QA Agent declines the first offer`() {
+        jdbc.update("UPDATE T_AGENT SET last_assigned_at = NOW() WHERE id = ?", BUSY_AGENT_ID)
+
+        val run = runSetup(STORY)
+
+        assertEquals(0, run.exitCode, run.output)
+        assertNoSecretOrToken(run)
+        val mandateId = printedValue(run.stdout, "mandate").toLong()
+        val mandate = row("SELECT * FROM T_MANDATE WHERE id = ?", mandateId)
+        assertEquals(BUSY_AGENT_ID, (mandate["agent_id"] as Number).toLong())
+        assertEquals("APPROVED", mandate["status"])
+        assertEquals("SIGNED", contractStatus(printedValue(run.stdout, "contract")))
+        assertEquals(
+            listOf("$BUSY_AGENT_ID|ACCEPTED", "$SECOND_AGENT_ID|DECLINED"),
+            jdbc.query(
+                "SELECT agent_id, status FROM T_ASSIGNMENT WHERE mandate_id = ? ORDER BY agent_id",
+                { rs, _ -> "${rs.getLong("agent_id")}|${rs.getString("status")}" },
+                mandateId,
+            ),
+        )
+    }
+
+    @Test
+    fun `AC5 - the set-up ends a co-brokered Under-offer leftover held by the two QA Agents`() {
+        val first = runSetup(STORY_UNDER_OFFER)
+        assertEquals(0, first.exitCode, first.output)
+        val awaiting = printedState(first, "awaiting")
+        val cancelled = printedState(first, "cancelled")
+        val baseMandateId = printedValue(first.stdout, "mandate").toLong()
+        val baseContractId = printedValue(first.stdout, "contract")
+        val searchMandateIds = listOf(awaiting.offerId, cancelled.offerId).associateWith { offerId ->
+            (row("SELECT mandate_id FROM T_OFFER WHERE id = ?", offerId)["mandate_id"] as Number).toLong()
+        }
+        reassignMandate(searchMandateIds.getValue(awaiting.offerId), SECOND_AGENT_ID)
+        reassignMandate(cancelled.mandateId, SECOND_AGENT_ID)
+        insertMandate(903, MandateStatus.APPROVED, "Portail bleu", agentId = BUSY_AGENT_ID)
+        insertAssignment(903, 903, BUSY_AGENT_ID, "ACCEPTED")
+
+        val second = runSetup(STORY)
+
+        assertEquals(0, second.exitCode, second.output)
+        assertNoSecretOrToken(second)
+        listOf(awaiting.offerId, cancelled.offerId).forEach { offerId ->
+            assertTrue(second.stdout.contains("ended leftover offer: $offerId"), second.stdout)
+            val offer = row("SELECT * FROM T_OFFER WHERE id = ?", offerId)
+            assertEquals("OWNER_APPROVED", offer["status"])
+            assertNotNull(offer["closed_at"])
+            assertEquals("FALL_THROUGH", offer["close_reason"])
+        }
+        (listOf(baseMandateId, awaiting.mandateId, cancelled.mandateId) + searchMandateIds.values).forEach { mandateId ->
+            assertTrue(second.stdout.contains("ended leftover mandate: $mandateId"), second.stdout)
+            assertEquals("CANCELLED", status("T_MANDATE", mandateId))
+        }
+        assertEquals("CANCELLED", contractStatus(baseContractId))
+        assertEquals("CANCELLED", contractStatus(awaiting.leaseId))
+        assertEquals("CANCELLED", contractStatus(cancelled.leaseId))
+        assertEquals("APPROVED", status("T_MANDATE", 903))
+        val newMandate = row("SELECT * FROM T_MANDATE WHERE id = ?", printedValue(second.stdout, "mandate").toLong())
+        assertEquals("APPROVED", newMandate["status"])
+        assertEquals(BUSY_AGENT_ID, (newMandate["agent_id"] as Number).toLong())
+
+        // The personas' states are unchanged
+        assertEquals(
+            "REJECTED",
+            row("SELECT kyc_status FROM T_PARTY WHERE id = ?", REJECTED_AGENT_PARTY_ID)["kyc_status"],
+        )
+        assertEquals(
+            "VERIFIED",
+            row("SELECT kyc_status FROM T_PARTY WHERE id = ?", BUSY_AGENT_PARTY_ID)["kyc_status"],
+        )
+        assertEquals(
+            "VERIFIED",
+            row("SELECT kyc_status FROM T_PARTY WHERE id = ?", SECOND_AGENT_PARTY_ID)["kyc_status"],
+        )
+        assertEquals(
+            0,
+            jdbc.queryForObject("SELECT COUNT(*) FROM T_MANDATE WHERE agent_id = ?", Int::class.java, NEW_AGENT_ID),
+        )
+        assertEquals(
+            0,
+            jdbc.queryForObject("SELECT COUNT(*) FROM T_ASSIGNMENT WHERE agent_id = ?", Int::class.java, NEW_AGENT_ID),
+        )
+    }
+
+    @Test
+    fun `AC6 - the clean-up ends the labelled Mandates of the story held by either QA Agent`() {
+        val setup = runSetup()
+        assertEquals(0, setup.exitCode, setup.output)
+        val setupMandateId = printedValue(setup.stdout, "mandate").toLong()
+        insertMandate(931, MandateStatus.APPROVED, LABEL, agentId = SECOND_AGENT_ID)
+        insertAssignment(931, 931, SECOND_AGENT_ID, "ACCEPTED")
+        insertMandate(932, MandateStatus.PENDING_ASSIGNMENT, LABEL)
+        insertAssignment(932, 932, SECOND_AGENT_ID, "PENDING")
+        insertMandate(933, MandateStatus.APPROVED, "Portail bleu", agentId = SECOND_AGENT_ID)
+        insertAssignment(933, 933, SECOND_AGENT_ID, "ACCEPTED")
+
+        val run = runCleanup()
+
+        assertEquals(0, run.exitCode, run.output)
+        assertNoSecretOrToken(run)
+        listOf(setupMandateId, 931L, 932L).forEach { mandateId ->
+            assertTrue(run.stdout.contains("ended mandate: $mandateId"), run.stdout)
+            assertEquals("CANCELLED", status("T_MANDATE", mandateId))
+        }
+        assertEquals("APPROVED", status("T_MANDATE", 933))
+        assertEquals("ACCEPTED", assignmentStatus(932))
+        assertEquals(
+            0,
+            jdbc.queryForObject(
+                "SELECT COUNT(*) FROM T_ASSIGNMENT WHERE mandate_id = 932 AND status = 'PENDING'",
+                Int::class.java,
+            ),
+        )
+
+        val again = runCleanup()
+
+        assertEquals(0, again.exitCode, again.output)
+        assertNoSecretOrToken(again)
+        assertTrue(again.stdout.contains("nothing to end"), again.stdout)
     }
 
     @Test
@@ -977,6 +1149,16 @@ class QaSetUpScriptEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
             "QA-$id",
             type,
             status.name,
+        )
+    }
+
+    private fun reassignMandate(mandateId: Long, agentId: Long) {
+        jdbc.update("UPDATE T_MANDATE SET agent_id = ? WHERE id = ?", agentId, mandateId)
+        jdbc.update("UPDATE T_LISTING SET agent_id = ? WHERE mandate_id = ?", agentId, mandateId)
+        jdbc.update(
+            "UPDATE T_ASSIGNMENT SET agent_id = ? WHERE mandate_id = ? AND status = 'ACCEPTED'",
+            agentId,
+            mandateId,
         )
     }
 

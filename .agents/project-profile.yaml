@@ -124,7 +124,7 @@ environment:
       # TEST's QA personas (PRD-010 §7): the same keys as the sandbox's and as the QA plans' `as:` values. Sign-in is
       # the command of #952/#953; no persona has a `fresh` command on TEST (only the sandbox makes users).
       busy-agent:
-        description: A verified agent who receives the checks' mandates, alone in Ville Test Occupée (Partner Central)
+        description: One of the two verified agents of Ville Test Occupée, who receive the checks' mandates (Partner Central)
         auth:
           type: command
           run: python3 scripts/qa-sign-in.py busy-agent ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com {state}
@@ -138,6 +138,11 @@ environment:
         auth:
           type: command
           run: python3 scripts/qa-sign-in.py rejected-agent ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com {state}
+      second-agent:
+        description: The second verified agent of Ville Test Occupée, for two-Agent deals (Partner Central)
+        auth:
+          type: command
+          run: python3 scripts/qa-sign-in.py second-agent ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com {state}
       contract-party:
         description: The Customer who signs, whose address counts as confirmed (E-signature portal)
         auth:

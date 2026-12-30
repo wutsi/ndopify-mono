@@ -42,6 +42,8 @@ class QaSignInEndpointTest : TenantAwareEndpointIntegrationTest() {
         private const val REJECTED_PARTY_ID = 1103L
         private const val BUYER_USER_ID = 1004L
         private const val BUYER_PARTY_ID = 1104L
+        private const val SECOND_USER_ID = 1005L
+        private const val SECOND_PARTY_ID = 1105L
         private const val BUSY_MEMBERSHIP_ID = 1201L
     }
 
@@ -57,6 +59,7 @@ class QaSignInEndpointTest : TenantAwareEndpointIntegrationTest() {
             "busy-agent" to (BUSY_USER_ID to BUSY_PARTY_ID),
             "new-agent" to (NEW_USER_ID to NEW_PARTY_ID),
             "rejected-agent" to (REJECTED_USER_ID to REJECTED_PARTY_ID),
+            "second-agent" to (SECOND_USER_ID to SECOND_PARTY_ID),
         )
 
         personas.forEach { (persona, expected) ->
@@ -72,6 +75,22 @@ class QaSignInEndpointTest : TenantAwareEndpointIntegrationTest() {
             assertEquals(ApplicationCode.PARTNER_CENTRAL, principal.getApplication())
             verify(log).success(persona, expected.first)
         }
+    }
+
+    @Test
+    fun `AC1 - the second-agent QA persona signs in as its Partner Central Agent in the tenant`() {
+        val response = success("second-agent")
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val token = response.body!!.accessToken
+        assertFalse(token.contains(SECRET))
+        val principal = tokenService.decode(token)
+        assertEquals(SECOND_USER_ID, principal.getUserId())
+        assertEquals(SECOND_PARTY_ID, principal.getPartyId())
+        assertEquals(TENANT_ID, principal.getTenantId())
+        assertEquals(ApplicationCode.PARTNER_CENTRAL, principal.getApplication())
+        assertFalse(principal.getRoles().contains(RoleCode.ADMIN))
+        verify(log).success("second-agent", SECOND_USER_ID)
     }
 
     @Test

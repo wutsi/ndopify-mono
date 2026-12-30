@@ -50,4 +50,19 @@ class QaTestDataInstructionsTest {
             assertTrue(contributing.contains(name), "CONTRIBUTING.md does not name $name")
         }
     }
+
+    @Test
+    fun `AC7 - the server README documents the second-agent persona, the widened guard and the two-Agent clean-up`() {
+        val readme = File("README.md").readText()
+        listOf(
+            "second-agent",
+            "qa-second-agent.sql",
+            "six fixed QA personas",
+            "decline",
+            "Buyer's Agent",
+            "Ville Test Nouvelle",
+        ).forEach { phrase ->
+            assertTrue(readme.contains(phrase), "the server README does not mention '$phrase'")
+        }
+    }
 }
