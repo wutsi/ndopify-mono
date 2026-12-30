@@ -8,7 +8,7 @@
  ],
  "lanes": null,
  "begun": true,
- "ended": false,
+ "ended": true,
  "stopped": null,
  "resumes": 0,
  "early": [],
@@ -26,8 +26,8 @@
    "priority": null,
    "plan": "https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/952/plan.md",
    "blockers": [],
-   "status": "Ready",
-   "place": "lane",
+   "status": "In Testing",
+   "place": "shipped",
    "components": [
     "dto",
     "mail",
@@ -41,20 +41,10 @@
    ],
    "added": false,
    "assigned": true,
-   "lane": "A",
+   "lane": null,
    "locks": [],
    "waits": [],
-   "phase": {
-    "agent": "developer",
-    "prompt": "implement 952",
-    "text": "",
-    "session": "",
-    "resume": false,
-    "state": "todo",
-    "drift": "check",
-    "lost": false,
-    "answer": false
-   },
+   "phase": null,
    "next": null,
    "awaiting": null,
    "held": [],
@@ -62,17 +52,17 @@
    "asked": null,
    "revised": false,
    "carry": null,
-   "rounds": 0,
-   "pr": null,
-   "branch": "",
-   "worktree": "",
-   "last": "",
-   "outcome": "",
-   "verified": "",
-   "qa_left": "",
-   "reason": "",
+   "rounds": 1,
+   "pr": "961",
+   "branch": "feat/952-server-qa-persona-sign-in",
+   "worktree": "/Users/herve/Projects/ndopify-mono/.worktrees/952-server-qa-persona-sign-in",
+   "last": "verify",
+   "outcome": "done",
+   "verified": "sandbox: 0 pass, 0 fail, 4 not verified",
+   "qa_left": "AC1, AC2, AC7, AC8, 8 Decided",
+   "reason": "verified on sandbox: 0 pass, 0 fail, 4 not verified (test not usable: the profile has no environment.test.urls; commit f858398d272e7e693464ddede7a66268a9d87186); 4 criteria covered by tests; decisions: 0; QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/952/plan.md#qa; comment: https…",
    "given_up": "",
-   "at": ""
+   "at": "2026-12-30T02:09:47Z"
   },
   "953": {
    "id": 953,
@@ -83,8 +73,8 @@
    "blockers": [
     952
    ],
-   "status": "Ready",
-   "place": "wait",
+   "status": "In Testing",
+   "place": "shipped",
    "components": [
     "dto",
     "mail",
@@ -97,12 +87,10 @@
     "web"
    ],
    "added": false,
-   "assigned": false,
+   "assigned": true,
    "lane": null,
    "locks": [],
-   "waits": [
-    "#952"
-   ],
+   "waits": [],
    "phase": null,
    "next": null,
    "awaiting": null,
@@ -111,17 +99,17 @@
    "asked": null,
    "revised": false,
    "carry": null,
-   "rounds": 0,
-   "pr": null,
-   "branch": "",
-   "worktree": "",
-   "last": "",
-   "outcome": "",
-   "verified": "",
-   "qa_left": "",
-   "reason": "",
+   "rounds": 1,
+   "pr": "962",
+   "branch": "feat/953-server-qa-contract-party",
+   "worktree": "/Users/herve/Projects/ndopify-mono-worktrees/953-qa-contract-party",
+   "last": "verify",
+   "outcome": "done",
+   "verified": "sandbox: 0 pass, 0 fail, 3 not verified",
+   "qa_left": "AC1, AC2, AC6, 6 Decided",
+   "reason": "verified on sandbox: 0 pass, 0 fail, 3 not verified (test was not usable: the profile configures no environment.test); 5 criteria covered by tests; decisions: 0; QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/953/plan.md#qa; comment: https://github.com/wutsi/ndopify-mono/issues/953…",
    "given_up": "",
-   "at": ""
+   "at": "2026-12-30T03:10:33Z"
   },
   "954": {
    "id": 954,
@@ -133,8 +121,8 @@
     952,
     953
    ],
-   "status": "Ready",
-   "place": "wait",
+   "status": "In Testing",
+   "place": "shipped",
    "components": [
     "dto",
     "mail",
@@ -147,12 +135,10 @@
     "web"
    ],
    "added": false,
-   "assigned": false,
+   "assigned": true,
    "lane": null,
    "locks": [],
-   "waits": [
-    "#952"
-   ],
+   "waits": [],
    "phase": null,
    "next": null,
    "awaiting": null,
@@ -161,17 +147,17 @@
    "asked": null,
    "revised": false,
    "carry": null,
-   "rounds": 0,
-   "pr": null,
-   "branch": "",
-   "worktree": "",
-   "last": "",
-   "outcome": "",
-   "verified": "",
-   "qa_left": "",
-   "reason": "",
+   "rounds": 1,
+   "pr": "963",
+   "branch": "feat/954-server-qa-signed-mandate",
+   "worktree": "/Users/herve/Projects/ndopify-mono-worktrees/feat-954-server-qa-signed-mandate",
+   "last": "verify",
+   "outcome": "done",
+   "verified": "sandbox: 0 pass, 0 fail, 2 not verified",
+   "qa_left": "AC1, AC4, 7 Decided",
+   "reason": "verified on sandbox: 0 pass, 0 fail, 2 not verified (test was not usable: the profile has no `environment.test.urls`); 4 criteria covered by tests, not rerun; comment: https://github.com/wutsi/ndopify-mono/issues/954#issuecomment-8209186864; QA checklist: https://github.com/wutsi/ndopify-mono/blob/…",
    "given_up": "",
-   "at": ""
+   "at": "2026-12-30T03:52:15Z"
   },
   "955": {
    "id": 955,
@@ -182,8 +168,8 @@
    "blockers": [
     954
    ],
-   "status": "Ready",
-   "place": "wait",
+   "status": "In Testing",
+   "place": "shipped",
    "components": [
     "dto",
     "mail",
@@ -196,12 +182,10 @@
     "web"
    ],
    "added": false,
-   "assigned": false,
+   "assigned": true,
    "lane": null,
    "locks": [],
-   "waits": [
-    "#954"
-   ],
+   "waits": [],
    "phase": null,
    "next": null,
    "awaiting": null,
@@ -210,23 +194,23 @@
    "asked": null,
    "revised": false,
    "carry": null,
-   "rounds": 0,
-   "pr": null,
-   "branch": "",
-   "worktree": "",
-   "last": "",
-   "outcome": "",
-   "verified": "",
-   "qa_left": "",
-   "reason": "",
+   "rounds": 1,
+   "pr": "966",
+   "branch": "feat/955-bir-test-verification",
+   "worktree": "/Users/herve/Projects/ndopify-mono-worktrees/955-bir-test-verification",
+   "last": "verify",
+   "outcome": "done",
+   "verified": "test: 0 pass, 0 fail, 2 not verified",
+   "qa_left": "AC4, AC5, 8 Decided",
+   "reason": "verified on test: 0 pass, 0 fail, 2 not verified; Environment: test @ 4efdfc7114a8c4a7d322b537c283868cf5cd76ac; 3 criteria covered by tests (AC1–AC3, not rerun); 0 decisions recorded; QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/955/plan.md#qa; comment: https://github.com/wutsi/n…",
    "given_up": "",
-   "at": ""
+   "at": "2026-12-30T15:12:41Z"
   }
  },
  "merges": [],
  "verifies": [],
  "failed": [],
  "gates": 0,
- "alarm": null,
- "alarms": 0
+ "alarm": 1798644321.822405,
+ "alarms": 14
 }
