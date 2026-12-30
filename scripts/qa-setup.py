@@ -5,12 +5,14 @@ Usage: qa-setup.py <story-id> <server-url> <partner-central-url>
 
 The QA sign-in secret, the QA e-mail domain and, for story 936, the TEST Mailpit credentials are read from the
 environment (QA_SIGN_IN_SECRET, QA_EMAIL_DOMAIN, MAILPIT_SERVER_URL, MAILPIT_USER, MAILPIT_PASSWORD), never from the
-arguments. The command acts through the product as the QA personas only: every story gets the signed rental Listing
-mandate of scripts/qa-templates/signed-mandate.json; story 953 also gets a contract awaiting contract-party's
-signature; story 936 gets two rental Listing mandates Under offer with their accepted Offer and a Lease agreement
-(one awaiting signature, one cancelled), publishing each Listing, accepting each search mandate's Match and signing
-and approving each Offer as the product allows. On success it prints the discovered ids and the e-signature links
-(invented data only), and never the secret, the Mailpit credentials or a token.
+arguments. The command acts through the product as the QA personas only, both QA Agents (`busy-agent` and
+`second-agent`): every story gets the signed rental Listing mandate of scripts/qa-templates/signed-mandate.json;
+story 953 also gets a contract awaiting contract-party's signature; story 936 gets two rental Listing mandates Under
+offer with their accepted Offer and a Lease agreement (one awaiting signature, one cancelled), publishing each
+Listing, accepting each search mandate's Match and signing and approving each Offer as the product allows. When
+Dispatch offers a Mandate to the other QA Agent first, that Agent declines the Assignment and the intended Agent
+takes it. On success it prints the discovered ids and the e-signature links (invented data only), and never the
+secret, the Mailpit credentials or a token.
 """
 
 from __future__ import annotations
@@ -65,8 +67,7 @@ def create_under_offer_state(
     server_url: str,
     story: int,
     email_domain: str,
-    busy_token: str,
-    busy_id: int,
+    agents: dict[str, tuple[str, int]],
     contract_party_token: str,
     buyer_token: str,
     state: str,
@@ -77,12 +78,11 @@ def create_under_offer_state(
         server_url,
         load_template("signed-mandate.json", story, email_domain),
         contract_party_token,
-        busy_token,
-        busy_id,
+        agents,
     )
     listing_id = qa_common.create_and_publish_listing(
         server_url,
-        busy_token,
+        agents,
         listing_mandate_id,
         load_template("listing.json", story, email_domain, availableFrom=available_from),
         FIXTURES,
@@ -91,13 +91,12 @@ def create_under_offer_state(
         server_url,
         load_template("search-mandate.json", story, email_domain),
         buyer_token,
-        busy_token,
-        busy_id,
+        agents,
     )
-    match_id = qa_common.accept_match(server_url, busy_token, buyer_token, search_mandate_id, listing_id)
+    match_id = qa_common.accept_match(server_url, agents, buyer_token, search_mandate_id, listing_id)
     offer_id = qa_common.create_and_accept_offer(
         server_url,
-        busy_token,
+        agents,
         buyer_token,
         contract_party_token,
         search_mandate_id,
@@ -108,14 +107,14 @@ def create_under_offer_state(
     )
     lease_id, owner_party_id, renter_party_id = qa_common.create_lease_agreement(
         server_url,
-        busy_token,
+        agents,
         listing_mandate_id,
         load_template("lease-agreement.json", story, email_domain, leaseStartDate=lease_start_date),
     )
     if state == "awaiting":
         qa_common.sign_contract_as(server_url, contract_party_token, lease_id, owner_party_id)
     else:
-        qa_common.cancel_lease_agreement(server_url, busy_token, lease_id)
+        qa_common.cancel_lease_agreement(server_url, agents, lease_id)
     print(f"{state}-mandate: {listing_mandate_id}")
     print(f"{state}-offer: {offer_id}")
     print(f"{state}-lease: {lease_id}")
@@ -136,11 +135,8 @@ def main(argv: list[str]) -> int:
             for name in ("MAILPIT_SERVER_URL", "MAILPIT_USER", "MAILPIT_PASSWORD"):
                 qa_common.required_env(name)
 
-        step = "sign in as busy-agent"
-        busy_token = qa_common.sign_in("busy-agent", server_url, partner_central_url)
-        step = "read busy-agent"
-        busy = qa_common.busy_agent(server_url, busy_token)
-        busy_id = int(busy["id"])
+        step = "sign in as the QA agents"
+        agents = qa_common.sign_in_agents(server_url, partner_central_url)
 
         step = "resolve the tenant"
         tenant = qa_common.resolve_tenant(server_url, partner_central_url)
@@ -153,16 +149,14 @@ def main(argv: list[str]) -> int:
             raise QaError("the contract-party session names no party")
 
         step = "end the earlier QA leftovers"
-        leftover_offers, leftover_mandates = qa_common.end_open_qa_mandates(
-            server_url, busy_token, busy_id, None
-        )
+        leftover_offers, leftover_mandates = qa_common.end_open_qa_mandates(server_url, agents, None)
         for offer_id in leftover_offers:
             print(f"ended leftover offer: {offer_id}")
         for mandate_id in leftover_mandates:
             print(f"ended leftover mandate: {mandate_id}")
 
         step = "check the reserved cities"
-        qa_common.check_reserved_cities(server_url, busy_token, email_domain)
+        qa_common.check_reserved_cities(server_url, agents["busy-agent"][0], email_domain)
         step = "check the persona addresses"
         qa_common.check_persona_addresses(
             server_url, partner_central_url, tenant["eSignaturePortalUrl"], email_domain
@@ -173,8 +167,7 @@ def main(argv: list[str]) -> int:
             server_url,
             load_template("signed-mandate.json", story, email_domain),
             contract_party_token,
-            busy_token,
-            busy_id,
+            agents,
         )
         print(f"mandate: {mandate_id}")
         print(f"contract: {contract_id}")
@@ -186,8 +179,7 @@ def main(argv: list[str]) -> int:
                 server_url,
                 load_template("signed-mandate.json", story, email_domain),
                 contract_party_token,
-                busy_token,
-                busy_id,
+                agents,
             )
             print(f"unsigned-mandate: {unsigned_mandate}")
             print(f"unsigned-contract: {unsigned_contract}")
@@ -203,8 +195,7 @@ def main(argv: list[str]) -> int:
                 server_url,
                 story,
                 email_domain,
-                busy_token,
-                busy_id,
+                agents,
                 contract_party_token,
                 buyer_token,
                 "awaiting",
@@ -216,8 +207,7 @@ def main(argv: list[str]) -> int:
                 server_url,
                 story,
                 email_domain,
-                busy_token,
-                busy_id,
+                agents,
                 contract_party_token,
                 buyer_token,
                 "cancelled",

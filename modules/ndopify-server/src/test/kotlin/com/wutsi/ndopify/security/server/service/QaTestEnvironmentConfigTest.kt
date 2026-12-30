@@ -40,12 +40,21 @@ class QaTestEnvironmentConfigTest {
 
         val personas = map(test["personas"])
         assertEquals(
-            setOf("busy-agent", "new-agent", "rejected-agent", "contract-party", "buyer", "visitor"),
+            setOf(
+                "busy-agent",
+                "new-agent",
+                "rejected-agent",
+                "second-agent",
+                "contract-party",
+                "buyer",
+                "visitor",
+            ),
             personas.keys,
         )
         signIn(personas, "busy-agent", PARTNER_CENTRAL)
         signIn(personas, "new-agent", PARTNER_CENTRAL)
         signIn(personas, "rejected-agent", PARTNER_CENTRAL)
+        signIn(personas, "second-agent", PARTNER_CENTRAL)
         signIn(personas, "contract-party", E_SIGNATURE)
         signIn(personas, "buyer", E_SIGNATURE)
         assertEquals(mapOf("type" to "none"), map(map(personas["visitor"])["auth"]))
@@ -66,6 +75,20 @@ class QaTestEnvironmentConfigTest {
 
         assertEquals(listOf("mobile", "desktop"), test["default_viewports"])
         assertEquals(map(sandbox["viewports"]), map(test["viewports"]))
+    }
+
+    @Test
+    fun `AC7 - the profile lists the second-agent persona and names the two verified Agents of Ville Test Occupée`() {
+        val personas = map(test["personas"])
+        val second = map(personas["second-agent"])
+        val busy = map(personas["busy-agent"])
+        val newAgent = map(personas["new-agent"])
+        assertTrue(second["description"].toString().contains("Ville Test Occupée"), second["description"].toString())
+        assertTrue(busy["description"].toString().contains("Ville Test Occupée"), busy["description"].toString())
+        val newAgentDescription = newAgent["description"].toString()
+        assertTrue(newAgentDescription.contains("alone"), newAgentDescription)
+        assertTrue(newAgentDescription.contains("Ville Test Nouvelle"), newAgentDescription)
+        assertNull(second["fresh"])
     }
 
     @Test

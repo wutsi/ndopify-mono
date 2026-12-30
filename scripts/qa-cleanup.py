@@ -4,10 +4,11 @@
 Usage: qa-cleanup.py <story-id> <server-url> <partner-central-url>
 
 The QA sign-in secret is read from QA_SIGN_IN_SECRET, never from the arguments. The command acts through the
-product as busy-agent only: it declares each accepted Offer *Sans suite* first (cancelling its unsigned Lease
-agreements), then accepts a PENDING Assignment when needed and cancels each Mandate labelled for the story (which
-cancels its Contract), leaving other stories' and non-QA Mandates untouched. It is re-runnable, prints each ended
-Offer and Mandate id or `nothing to end`, and never prints the secret or a token.
+product as both QA Agents (`busy-agent` and `second-agent`): it declares each accepted Offer *Sans suite* first as its
+Buyer's Agent (cancelling its unsigned Lease agreements), then accepts a PENDING Assignment when needed and cancels
+each Mandate labelled for the story with its own Agent's token (which cancels its Contract), leaving other stories'
+and non-QA Mandates untouched. It is re-runnable, prints each ended Offer and Mandate id or `nothing to end`, and
+never prints the secret or a token.
 """
 
 from __future__ import annotations
@@ -41,13 +42,11 @@ def main(argv: list[str]) -> int:
         step = "environment"
         qa_common.required_env("QA_SIGN_IN_SECRET")
 
-        step = "sign in as busy-agent"
-        busy_token = qa_common.sign_in("busy-agent", server_url, partner_central_url)
-        step = "read busy-agent"
-        busy = qa_common.busy_agent(server_url, busy_token)
+        step = "sign in as the QA agents"
+        agents = qa_common.sign_in_agents(server_url, partner_central_url)
 
         step = f"end the QA-labelled mandates of story {story}"
-        offers, mandates = qa_common.end_open_qa_mandates(server_url, busy_token, int(busy["id"]), story)
+        offers, mandates = qa_common.end_open_qa_mandates(server_url, agents, story)
         if not offers and not mandates:
             print("nothing to end")
         for offer_id in offers:

@@ -36,11 +36,12 @@ SIGNATURE_USER_AGENT = "qa-setup"
 RETRY_ATTEMPTS = 3
 
 LABEL_PATTERN = re.compile(r"^Vérification QA #(\d+) \(fictif\)$")
-RESERVED_CITIES = {9520001: "busy-agent", 9520002: "new-agent"}
+QA_AGENT_KEYS = ("busy-agent", "second-agent")
+PERSONA_KEYS = ("busy-agent", "new-agent", "rejected-agent", "second-agent", "contract-party", "buyer")
+RESERVED_CITIES = {9520001: ("busy-agent", "second-agent"), 9520002: ("new-agent",)}
 CANCELLATION_CODE = "OTHER"
 CANCELLATION_REASON = "Nettoyage d'une vérification QA"
 FALL_THROUGH_REASON = "OTHER"
-PERSONA_KEYS = ("busy-agent", "new-agent", "rejected-agent", "contract-party", "buyer")
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 SIGN_IN_SCRIPT = SCRIPT_DIR / "qa-sign-in.py"
@@ -261,12 +262,22 @@ def claims(token: str) -> dict:
         raise QaError("the access token's claims cannot be read") from None
 
 
-def busy_agent(server_url: str, token: str) -> dict:
+def current_agent(server_url: str, token: str) -> dict:
     answer = api(server_url, "GET", "/v1/agents/me", token=token) or {}
     agent = answer.get("agent")
     if not agent or agent.get("id") is None:
         raise QaError("the caller has no agent account in this tenant")
     return agent
+
+
+def sign_in_agents(server_url: str, partner_central_url: str) -> dict[str, tuple[str, int]]:
+    """Signs in each QA Agent through `qa-sign-in.py`; maps its persona key to `(token, agent id)`."""
+    agents: dict[str, tuple[str, int]] = {}
+    for key in QA_AGENT_KEYS:
+        token = sign_in(key, server_url, partner_central_url)
+        agent = current_agent(server_url, token)
+        agents[key] = (token, int(agent["id"]))
+    return agents
 
 
 def list_assignments(server_url: str, token: str, agent_id: int) -> list[dict]:
@@ -324,30 +335,61 @@ def get_listing(server_url: str, token: str, listing_id: int) -> dict:
     return listing
 
 
-def wait_for_pending_assignment(server_url: str, token: str, busy_agent_id: int, mandate_id: int) -> dict:
-    def fetch():
-        query = urllib.parse.urlencode(
-            {"agent-id": busy_agent_id, "mandate-id": mandate_id, "status": "PENDING"}
-        )
+def pending_assignment(
+    server_url: str,
+    agents: dict[str, tuple[str, int]],
+    mandate_id: int,
+) -> tuple[str, dict] | None:
+    """The PENDING Assignment of `mandate_id` offered to a QA Agent, with the Agent's persona key."""
+    for key, (token, agent_id) in agents.items():
+        query = urllib.parse.urlencode({"agent-id": agent_id, "mandate-id": mandate_id, "status": "PENDING"})
         answer = api(server_url, "GET", f"/v1/assignments?{query}", token=token) or {}
         assignments = answer.get("assignments", [])
-        return assignments[0] if assignments else None
+        if assignments:
+            return key, assignments[0]
+    return None
 
-    return wait_until(
-        f"no assignment was offered for mandate {mandate_id}",
-        fetch,
-        lambda assignment: assignment,
+
+def take_assignment(
+    server_url: str,
+    agents: dict[str, tuple[str, int]],
+    mandate_id: int,
+    intended: str = "busy-agent",
+) -> None:
+    """Has `intended` accept the Mandate's Assignment; another QA Agent declines it once when Dispatch offers it first."""
+    declined: set[str] = set()
+
+    def poll():
+        pending = pending_assignment(server_url, agents, mandate_id)
+        if pending is None:
+            return None
+        key, assignment = pending
+        if key == intended:
+            api(server_url, "POST", f"/v1/assignments/{assignment['id']}/accept", token=agents[key][0])
+            return True
+        if key in declined:
+            raise QaError(f"mandate {mandate_id} was offered again to {key} after its decline")
+        api(server_url, "POST", f"/v1/assignments/{assignment['id']}/decline", token=agents[key][0])
+        declined.add(key)
+        return None
+
+    wait_until(
+        f"no assignment was offered to {intended} for mandate {mandate_id}",
+        poll,
+        lambda accepted: accepted,
         POLL_TIMEOUT_SECONDS,
     )
 
 
-def accept_assignment(server_url: str, busy_token: str, assignment: dict) -> None:
-    api(server_url, "POST", f"/v1/assignments/{assignment['id']}/accept", token=busy_token)
-
-
-def request_approval(server_url: str, busy_token: str, mandate_id: int) -> str:
-    api(server_url, "POST", f"/v1/mandates/{mandate_id}/request-approval", token=busy_token)
-    mandate = get_mandate(server_url, busy_token, mandate_id)
+def request_approval(
+    server_url: str,
+    agents: dict[str, tuple[str, int]],
+    mandate_id: int,
+    agent: str = "busy-agent",
+) -> str:
+    token = agents[agent][0]
+    api(server_url, "POST", f"/v1/mandates/{mandate_id}/request-approval", token=token)
+    mandate = get_mandate(server_url, token, mandate_id)
     contract_id = mandate.get("contractId")
     if not contract_id:
         raise QaError(f"mandate {mandate_id} has no contract after its approval request")
@@ -373,10 +415,10 @@ def submit_and_sign_mandate(
     server_url: str,
     template_body: dict,
     submitter_token: str,
-    busy_token: str,
-    busy_id: int,
+    agents: dict[str, tuple[str, int]],
+    intended: str = "busy-agent",
 ) -> tuple[int, str]:
-    """Submits an invented mandate, accepts its Assignment as busy-agent and signs its contract as the submitter."""
+    """Submits an invented mandate, has its intended Agent accept its Assignment and signs its contract as the submitter."""
     created = api(server_url, "POST", "/v1/mandates", token=submitter_token, body=template_body) or {}
     mandate_id = int(created.get("mandateId", -1))
     if mandate_id <= 0:
@@ -386,9 +428,8 @@ def submit_and_sign_mandate(
             f"mandate {mandate_id} waits for e-mail confirmation; "
             "the submitter's address must already be confirmed"
         )
-    assignment = wait_for_pending_assignment(server_url, busy_token, busy_id, mandate_id)
-    api(server_url, "POST", f"/v1/assignments/{assignment['id']}/accept", token=busy_token)
-    contract_id = request_approval(server_url, busy_token, mandate_id)
+    take_assignment(server_url, agents, mandate_id, intended)
+    contract_id = request_approval(server_url, agents, mandate_id, intended)
     submitter_party_id = claims(submitter_token).get("partyId")
     if submitter_party_id is None:
         raise QaError(f"the submitter's session of mandate {mandate_id} names no party")
@@ -404,7 +445,7 @@ def submit_and_sign_mandate(
     if signer is None:
         raise QaError(f"contract {contract_id} names no MANDATOR contract party for the submitter")
     sign_contract_as(server_url, submitter_token, contract_id, signer["id"])
-    mandate = get_mandate(server_url, busy_token, mandate_id)
+    mandate = get_mandate(server_url, agents[intended][0], mandate_id)
     if mandate.get("status") != "APPROVED":
         raise QaError(f"mandate {mandate_id} is {mandate.get('status')} after the signature")
     contract = get_contract(server_url, submitter_token, contract_id)
@@ -417,8 +458,8 @@ def request_unsigned_contract(
     server_url: str,
     template_body: dict,
     submitter_token: str,
-    busy_token: str,
-    busy_id: int,
+    agents: dict[str, tuple[str, int]],
+    intended: str = "busy-agent",
 ) -> tuple[int, str, str]:
     """Submits an invented mandate and requests its contract, left PENDING_SIGNATURE and unsigned."""
     created = api(server_url, "POST", "/v1/mandates", token=submitter_token, body=template_body) or {}
@@ -430,9 +471,8 @@ def request_unsigned_contract(
             f"mandate {mandate_id} waits for e-mail confirmation; "
             "the submitter's address must already be confirmed"
         )
-    assignment = wait_for_pending_assignment(server_url, busy_token, busy_id, mandate_id)
-    api(server_url, "POST", f"/v1/assignments/{assignment['id']}/accept", token=busy_token)
-    contract_id = request_approval(server_url, busy_token, mandate_id)
+    take_assignment(server_url, agents, mandate_id, intended)
+    contract_id = request_approval(server_url, agents, mandate_id, intended)
     submitter_party_id = claims(submitter_token).get("partyId")
     if submitter_party_id is None:
         raise QaError(f"the submitter's session of mandate {mandate_id} names no party")
@@ -452,23 +492,25 @@ def request_unsigned_contract(
 
 def create_and_publish_listing(
     server_url: str,
-    busy_token: str,
+    agents: dict[str, tuple[str, int]],
     mandate_id: int,
     listing_template: dict,
     fixture_dir: Path,
+    agent: str = "busy-agent",
 ) -> int:
     """Creates the listing of a listing mandate, saves its checklist, uploads five photos and publishes it."""
-    created = api(server_url, "POST", "/v1/listings", token=busy_token, body={"mandateId": mandate_id}) or {}
+    token = agents[agent][0]
+    created = api(server_url, "POST", "/v1/listings", token=token, body={"mandateId": mandate_id}) or {}
     listing_id = int(created.get("listingId", -1))
     if listing_id <= 0:
         raise QaError(f"the server returned no listing id for mandate {mandate_id}")
 
     for section, fields in listing_template.items():
-        listing = get_listing(server_url, busy_token, listing_id)
+        listing = get_listing(server_url, token, listing_id)
         body = dict(fields)
         body["version"] = listing.get("version", 0)
         body["section"] = section
-        api(server_url, "POST", f"/v1/listings/{listing_id}", token=busy_token, body=body)
+        api(server_url, "POST", f"/v1/listings/{listing_id}", token=token, body=body)
 
     for index in range(1, 6):
         path = Path(fixture_dir) / f"listing-photo-{index}.jpg"
@@ -479,31 +521,31 @@ def create_and_publish_listing(
         upload(
             server_url,
             f"/v1/listings/{listing_id}/images/upload",
-            busy_token,
+            token,
             "multipartFile",
             path.name,
             "image/jpeg",
             data,
         )
 
-    api(server_url, "POST", f"/v1/listings/{listing_id}/verify", token=busy_token)
+    api(server_url, "POST", f"/v1/listings/{listing_id}/verify", token=token)
     wait_until(
         f"listing {listing_id} was not verified",
-        lambda: get_listing(server_url, busy_token, listing_id),
+        lambda: get_listing(server_url, token, listing_id),
         lambda listing: _listing_verified(listing, listing_id),
         LISTING_POLL_TIMEOUT_SECONDS,
     )
-    listing = get_listing(server_url, busy_token, listing_id)
+    listing = get_listing(server_url, token, listing_id)
     if listing.get("status") == "VERIFIED":
         try:
-            api(server_url, "POST", f"/v1/listings/{listing_id}/publish", token=busy_token)
+            api(server_url, "POST", f"/v1/listings/{listing_id}/publish", token=token)
         except ApiError as error:
             # The TEST publish cron (or a concurrent run) may have taken the VERIFIED listing to PUBLISHING first
             if not (error.status == 409 and is_error(error, "listing:not-verified")):
                 raise
     wait_until(
         f"listing {listing_id} was not published",
-        lambda: get_listing(server_url, busy_token, listing_id),
+        lambda: get_listing(server_url, token, listing_id),
         lambda listing: listing if listing.get("status") == "PUBLISHED" else None,
         LISTING_POLL_TIMEOUT_SECONDS,
     )
@@ -522,12 +564,14 @@ def _listing_verified(listing: dict, listing_id: int) -> dict | None:
 
 def accept_match(
     server_url: str,
-    busy_token: str,
+    agents: dict[str, tuple[str, int]],
     buyer_token: str,
     search_mandate_id: int,
     listing_id: int,
+    search_agent: str = "busy-agent",
 ) -> int:
     """Finds the search mandate's match on the listing, proposes it when still ACTIVE, and has buyer accept it."""
+    search_token = agents[search_agent][0]
 
     def find_match():
         query = urllib.parse.urlencode(
@@ -538,7 +582,7 @@ def accept_match(
                 ("limit", PAGE_LIMIT),
             ]
         )
-        answer = api(server_url, "GET", f"/v1/matches?{query}", token=busy_token) or {}
+        answer = api(server_url, "GET", f"/v1/matches?{query}", token=search_token) or {}
         match = next(
             (
                 item
@@ -551,7 +595,7 @@ def accept_match(
             return None
         status = match.get("status")
         if status == "ACTIVE":
-            api(server_url, "POST", f"/v1/matches/{match['id']}/propose", token=busy_token)
+            api(server_url, "POST", f"/v1/matches/{match['id']}/propose", token=search_token)
             return None
         if status == "PROPOSED":
             return match
@@ -633,7 +677,7 @@ def mailpit_offer_link(
 
 def create_and_accept_offer(
     server_url: str,
-    busy_token: str,
+    agents: dict[str, tuple[str, int]],
     buyer_token: str,
     owner_token: str,
     search_mandate_id: int,
@@ -641,25 +685,28 @@ def create_and_accept_offer(
     match_id: int,
     template: dict,
     email_domain: str,
+    search_agent: str = "busy-agent",
+    listing_agent: str = "busy-agent",
 ) -> int:
-    """Drafts an Offer from an accepted match, sends it, has buyer sign its link and the owner approve it."""
+    """Drafts an Offer from an accepted match as the Buyer's Agent, sends it, has buyer sign its link and the owner approve it."""
+    search_token = agents[search_agent][0]
     body = dict(template)
     body["mandateId"] = search_mandate_id
     body["matchId"] = match_id
-    created = api(server_url, "POST", "/v1/offers", token=busy_token, body=body) or {}
+    created = api(server_url, "POST", "/v1/offers", token=search_token, body=body) or {}
     offer_id = int(created.get("offerId", -1))
     if offer_id <= 0:
         raise QaError(f"the server returned no offer id for mandate {search_mandate_id}")
-    offer = get_offer(server_url, busy_token, offer_id)
+    offer = get_offer(server_url, search_token, offer_id)
     number = offer.get("number") or ""
 
     def send():
-        current = get_offer(server_url, busy_token, offer_id)
+        current = get_offer(server_url, search_token, offer_id)
         return api(
             server_url,
             "POST",
             f"/v1/offers/{offer_id}/send",
-            token=busy_token,
+            token=search_token,
             body={"version": current.get("version", 0)},
         )
 
@@ -684,7 +731,7 @@ def create_and_accept_offer(
     )
     wait_until(
         f"offer {offer_id} did not reach the owner",
-        lambda: get_offer(server_url, busy_token, offer_id),
+        lambda: get_offer(server_url, search_token, offer_id),
         lambda current: current if current.get("status") == "WITH_OWNER" else None,
         POLL_TIMEOUT_SECONDS,
     )
@@ -705,10 +752,15 @@ def create_and_accept_offer(
             },
         )
     )
-    for mandate_id in (search_mandate_id, listing_mandate_id):
+    for mandate_id, agent_token in (
+        (search_mandate_id, search_token),
+        (listing_mandate_id, agents[listing_agent][0]),
+    ):
         wait_until(
             f"mandate {mandate_id} is not under offer",
-            lambda mandate_id=mandate_id: get_mandate(server_url, busy_token, mandate_id),
+            lambda mandate_id=mandate_id, agent_token=agent_token: get_mandate(
+                server_url, agent_token, mandate_id
+            ),
             lambda current: current if current.get("status") == "UNDER_OFFER" else None,
             POLL_TIMEOUT_SECONDS,
         )
@@ -717,17 +769,19 @@ def create_and_accept_offer(
 
 def create_lease_agreement(
     server_url: str,
-    busy_token: str,
+    agents: dict[str, tuple[str, int]],
     listing_mandate_id: int,
     template: dict,
+    listing_agent: str = "busy-agent",
 ) -> tuple[str, str, str]:
     """Creates and sends a Lease agreement on a listing mandate Under offer; returns its id and party links."""
+    token = agents[listing_agent][0]
     created = retry_on_version_conflict(
         lambda: api(
             server_url,
             "POST",
             f"/v1/mandates/{listing_mandate_id}/lease-agreement",
-            token=busy_token,
+            token=token,
             body=template,
         )
     ) or {}
@@ -735,9 +789,9 @@ def create_lease_agreement(
     if not lease_id:
         raise QaError(f"the server returned no lease agreement id for mandate {listing_mandate_id}")
     retry_on_version_conflict(
-        lambda: api(server_url, "POST", f"/v1/lease-agreements/{lease_id}/send", token=busy_token)
+        lambda: api(server_url, "POST", f"/v1/lease-agreements/{lease_id}/send", token=token)
     )
-    contract = get_contract(server_url, busy_token, str(lease_id))
+    contract = get_contract(server_url, token, str(lease_id))
     parties = contract.get("parties", [])
     owner = next((party for party in parties if party.get("role") == "OWNER"), None)
     renter = next((party for party in parties if party.get("role") == "RENTER"), None)
@@ -746,9 +800,19 @@ def create_lease_agreement(
     return str(lease_id), str(owner["id"]), str(renter["id"])
 
 
-def cancel_lease_agreement(server_url: str, busy_token: str, lease_id: str) -> None:
+def cancel_lease_agreement(
+    server_url: str,
+    agents: dict[str, tuple[str, int]],
+    lease_id: str,
+    listing_agent: str = "busy-agent",
+) -> None:
     retry_on_version_conflict(
-        lambda: api(server_url, "POST", f"/v1/lease-agreements/{lease_id}/cancel", token=busy_token)
+        lambda: api(
+            server_url,
+            "POST",
+            f"/v1/lease-agreements/{lease_id}/cancel",
+            token=agents[listing_agent][0],
+        )
     )
 
 
@@ -799,28 +863,65 @@ def fall_through_offer(server_url: str, token: str, offer_id: int) -> bool:
     return False
 
 
+def agent_key_for(agents: dict[str, tuple[str, int]], agent_id: int | None) -> str | None:
+    return next((key for key, (_, aid) in agents.items() if aid == agent_id), None)
+
+
+def offer_search_agent_key(
+    server_url: str,
+    agents: dict[str, tuple[str, int]],
+    offer_id: int,
+    reader_token: str,
+) -> str:
+    """The persona key of the Offer's search mandate's Agent, the Buyer's Agent who alone may fall the Offer through."""
+    offer = get_offer(server_url, reader_token, offer_id)
+    search_mandate_id = int(offer.get("mandateId", -1))
+    mandate = next(
+        (
+            found
+            for token, _ in agents.values()
+            if (found := get_mandate_or_none(server_url, token, search_mandate_id)) is not None
+        ),
+        None,
+    )
+    key = agent_key_for(agents, (mandate or {}).get("agentId"))
+    if search_mandate_id <= 0 or mandate is None or key is None:
+        raise QaError(f"offer {offer_id}'s search mandate {search_mandate_id} is not a QA agent's")
+    return key
+
+
 def end_mandate(
     server_url: str,
-    token: str,
-    busy_agent_id: int,
+    agents: dict[str, tuple[str, int]],
+    assignments_by_agent: dict[str, list[dict]],
     mandate: dict,
-    assignments: list[dict],
 ) -> str | None:
     mandate_id = int(mandate["id"])
     if mandate.get("status") in ("CLOSED", "CANCELLED"):
         return None
-    if mandate.get("agentId") != busy_agent_id:
+    owner_key = agent_key_for(agents, mandate.get("agentId"))
+    if owner_key is None:
         pending = next(
             (
-                item
+                (key, item)
+                for key, assignments in assignments_by_agent.items()
                 for item in assignments
                 if int(item.get("mandateId", -1)) == mandate_id and item.get("status") == "PENDING"
             ),
             None,
         )
         if pending is None:
-            raise QaError(f"mandate {mandate_id} is not busy-agent's and has no pending assignment to accept")
-        api(server_url, "POST", f"/v1/assignments/{pending['id']}/accept", token=token)
+            raise QaError(
+                f"mandate {mandate_id} is not a QA agent's and has no pending assignment to accept"
+            )
+        owner_key, assignment = pending
+        api(
+            server_url,
+            "POST",
+            f"/v1/assignments/{assignment['id']}/accept",
+            token=agents[owner_key][0],
+        )
+    token = agents[owner_key][0]
     api(
         server_url,
         "POST",
@@ -836,18 +937,34 @@ def end_mandate(
 
 def end_open_qa_mandates(
     server_url: str,
-    token: str,
-    busy_agent_id: int,
+    agents: dict[str, tuple[str, int]],
     story_id: int | None,
 ) -> tuple[list[int], list[int]]:
     """Ends each open QA-labelled mandate of the story (any story when None): its accepted Offer falls through
-    first, then the mandate and its contract are cancelled. Returns the ended offers and mandates, sorted."""
-    assignments = list_assignments(server_url, token, busy_agent_id)
-    mandate_ids = sorted({int(item["mandateId"]) for item in assignments if "mandateId" in item})
+    as its Buyer's Agent first, then each mandate is cancelled by its own Agent. Returns the ended offers, sorted,
+    and the mandates in the order they were ended."""
+    assignments_by_agent = {
+        key: list_assignments(server_url, token, agent_id)
+        for key, (token, agent_id) in agents.items()
+    }
+    mandate_ids = sorted(
+        {
+            int(item["mandateId"])
+            for assignments in assignments_by_agent.values()
+            for item in assignments
+            if "mandateId" in item
+        }
+    )
     ended_offers: set[int] = set()
     ended_mandates: list[int] = []
     for mandate_id in mandate_ids:
-        mandate = get_mandate_or_none(server_url, token, mandate_id)
+        mandate = None
+        reader_key = None
+        for key, (token, _) in agents.items():
+            mandate = get_mandate_or_none(server_url, token, mandate_id)
+            if mandate is not None:
+                reader_key = key
+                break
         if mandate is None:
             continue
         story = label_story(mandate.get("comments"))
@@ -855,13 +972,17 @@ def end_open_qa_mandates(
             continue
         if mandate.get("status") in ("CLOSED", "CANCELLED"):
             continue
-        offer_id = accepted_offer_for_mandate(server_url, token, mandate)
-        if offer_id is not None and fall_through_offer(server_url, token, offer_id):
-            ended_offers.add(offer_id)
-            mandate = get_mandate_or_none(server_url, token, mandate_id)
-            if mandate is None or mandate.get("status") in ("CLOSED", "CANCELLED"):
-                continue
-        result = end_mandate(server_url, token, busy_agent_id, mandate, assignments)
+        owner_key = agent_key_for(agents, mandate.get("agentId")) or reader_key
+        owner_token = agents[owner_key][0]
+        offer_id = accepted_offer_for_mandate(server_url, owner_token, mandate)
+        if offer_id is not None:
+            buyer_key = offer_search_agent_key(server_url, agents, offer_id, owner_token)
+            if fall_through_offer(server_url, agents[buyer_key][0], offer_id):
+                ended_offers.add(offer_id)
+                mandate = get_mandate_or_none(server_url, owner_token, mandate_id)
+                if mandate is None or mandate.get("status") in ("CLOSED", "CANCELLED"):
+                    continue
+        result = end_mandate(server_url, agents, assignments_by_agent, mandate)
         if result is not None:
             ended_mandates.append(int(result))
     return sorted(ended_offers), ended_mandates
@@ -873,15 +994,17 @@ def check_persona_addresses(
     esignature_portal_url: str,
     email_domain: str,
 ) -> None:
-    """Every QA persona's account address must end with `@<QA_EMAIL_DOMAIN>`; a refusal names the persona key only."""
+    """Every QA persona's account address must end with `@<QA_EMAIL_DOMAIN>`; a refusal names the persona keys only."""
     portals = {
         "busy-agent": partner_central_url,
         "new-agent": partner_central_url,
         "rejected-agent": partner_central_url,
+        "second-agent": partner_central_url,
         "contract-party": esignature_portal_url,
         "buyer": esignature_portal_url,
     }
     suffix = "@" + email_domain.lower()
+    offending: list[str] = []
     for persona in PERSONA_KEYS:
         token = sign_in(persona, server_url, portals[persona])
         user_id = claims(token).get("userId")
@@ -890,20 +1013,23 @@ def check_persona_addresses(
         answer = api(server_url, "GET", f"/v1/users/{user_id}", token=token) or {}
         email = (answer.get("user") or {}).get("email") or ""
         if not email.lower().endswith(suffix):
-            raise QaError(f"QA persona {persona} address is not at the QA domain")
+            offending.append(persona)
+    if len(offending) == 1:
+        raise QaError(f"QA persona {offending[0]} address is not at the QA domain")
+    if offending:
+        raise QaError(f"QA personas {', '.join(offending)} addresses are not at the QA domain")
 
 
 def check_reserved_cities(server_url: str, token: str, email_domain: str) -> None:
-    for city_id, persona in RESERVED_CITIES.items():
+    for city_id, personas in RESERVED_CITIES.items():
         query = urllib.parse.urlencode({"city-id": city_id, "kyc-status": "VERIFIED", "limit": PAGE_LIMIT})
         answer = api(server_url, "GET", f"/v1/agents?{query}", token=token) or {}
         agents = answer.get("agents", [])
-        expected_email = f"{persona}@{email_domain}".lower()
-        found = ", ".join(str(agent.get("id")) for agent in agents) or "none"
-        only_persona = len(agents) == 1 and (
-            (agents[0].get("party", {}).get("email") or "").lower() == expected_email
-        )
-        if not only_persona:
+        expected_emails = {f"{persona}@{email_domain}".lower() for persona in personas}
+        found_emails = {(agent.get("party", {}).get("email") or "").lower() for agent in agents}
+        found = ", ".join(str(agent_id) for agent_id in sorted(int(agent.get("id", -1)) for agent in agents)) or "none"
+        if len(agents) != len(personas) or found_emails != expected_emails:
             raise QaError(
-                f"reserved city {city_id} must hold only the verified QA persona {persona}; found agent(s): {found}"
+                f"reserved city {city_id} must hold only the verified QA personas {', '.join(personas)}; "
+                f"found agent(s): {found}"
             )
