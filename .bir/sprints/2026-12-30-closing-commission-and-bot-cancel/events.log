@@ -1,0 +1,7 @@
+2026-12-30T22:44:00Z event="run.start" lanes="1" cap="4" queued="1"
+2026-12-30T22:44:00Z event="story.skipped" story="940" reason="not in Ready: Deploying"
+2026-12-30T22:44:00Z event="story.dropped" story="941" reason="blocked by #940" blocked_by="940" unblock="bir-ship 940"
+2026-12-30T22:44:00Z event="story.dropped" story="942" reason="blocked by #941 (dropped)" blocked_by="941" unblock="bir-ship 941"
+2026-12-30T22:44:00Z event="story.dropped" story="943" reason="blocked by #942 (dropped)" blocked_by="942" unblock="bir-ship 942"
+2026-12-30T22:44:00Z event="story.queued" story="945" position="1" reason="no blocker, priority unset" components="server"
+2026-12-30T22:44:00Z event="lane.assign" story="945" lane="A" locks="none"
