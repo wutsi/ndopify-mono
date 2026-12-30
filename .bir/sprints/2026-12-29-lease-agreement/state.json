@@ -7,7 +7,7 @@
  ],
  "lanes": null,
  "begun": true,
- "ended": false,
+ "ended": true,
  "stopped": null,
  "resumes": 0,
  "early": [],
@@ -113,8 +113,8 @@
     934,
     935
    ],
-   "status": "Ready",
-   "place": "lane",
+   "status": "In Testing",
+   "place": "shipped",
    "components": [
     "server",
     "sandbox",
@@ -122,20 +122,10 @@
    ],
    "added": false,
    "assigned": true,
-   "lane": "A",
+   "lane": null,
    "locks": [],
    "waits": [],
-   "phase": {
-    "agent": "developer",
-    "prompt": "implement 936",
-    "text": "",
-    "session": "ses_d3bf84430ffeAFwtQCExW57NqY",
-    "resume": false,
-    "state": "running",
-    "drift": "checked",
-    "lost": false,
-    "answer": false
-   },
+   "phase": null,
    "next": null,
    "awaiting": null,
    "held": [],
@@ -143,17 +133,17 @@
    "asked": null,
    "revised": false,
    "carry": null,
-   "rounds": 0,
-   "pr": null,
+   "rounds": 1,
+   "pr": "957",
    "branch": "feat/936-npc-sandbox-server-lease-agreement-cancel",
    "worktree": "/Users/herve/Projects/ndopify-mono/.worktrees/936-lease-agreement-cancel",
-   "last": "revise",
+   "last": "verify",
    "outcome": "done",
-   "verified": "",
-   "qa_left": "",
-   "reason": "0 decisions recorded (the 7 existing Decided checklist items are unchanged). Base set to 731bb6085886d4762e25098880044f2a663e2e90; closed blockers #934 and #935 removed from blockedBy, none added; QA checklist still matches the plan's ## QA; plan revised comment posted. Not verified: tasks were not…",
+   "verified": "sandbox: 4 pass, 0 fail, 0 not verified",
+   "qa_left": "7 Decided",
+   "reason": "verified on sandbox: 4 pass, 0 fail, 0 not verified; story stays in In Testing because 7 Decided items are unticked — QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/936/plan.md#qa; comment: https://github.com/wutsi/ndopify-mono/issues/936#issuecomment-8203707256; decisions recorded…",
    "given_up": "",
-   "at": ""
+   "at": "2026-12-29T23:38:18Z"
   },
   "956": {
    "id": 956,
@@ -164,18 +154,55 @@
    "blockers": [
     936
    ],
-   "status": "Ready",
-   "place": "wait",
+   "status": "In Testing",
+   "place": "shipped",
    "components": [
     "partner-central"
    ],
    "added": true,
+   "assigned": true,
+   "lane": null,
+   "locks": [],
+   "waits": [],
+   "phase": null,
+   "next": null,
+   "awaiting": null,
+   "held": [],
+   "gate": null,
+   "asked": null,
+   "revised": false,
+   "carry": null,
+   "rounds": 1,
+   "pr": "960",
+   "branch": "fix/956-npc-lease-alert-icons",
+   "worktree": "/Users/herve/Projects/ndopify-mono/.worktrees/956-npc-lease-alert-icons",
+   "last": "verify",
+   "outcome": "done",
+   "verified": "sandbox: 2 pass, 0 fail, 0 not verified",
+   "qa_left": "Decided",
+   "reason": "verified on sandbox: 2 pass, 0 fail, 0 not verified; 2 criteria covered by tests, not rerun; 1 decision recorded (AC1 QA start path names ctr-3014 but the draft is ctr-3014, opened from mandate 3014); QA left to the user: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/956/plan.md#qa; c…",
+   "given_up": "",
+   "at": "2026-12-29T23:53:06Z"
+  },
+  "958": {
+   "id": 958,
+   "title": "npc: a closed listing mandate repeats its offers in Offres reçues",
+   "parent": null,
+   "priority": null,
+   "plan": "https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/958/plan.md",
+   "blockers": [
+    940,
+    942,
+    943
+   ],
+   "status": "Ready",
+   "place": "skipped",
+   "components": null,
+   "added": false,
    "assigned": false,
    "lane": null,
    "locks": [],
-   "waits": [
-    "#936"
-   ],
+   "waits": [],
    "phase": null,
    "next": null,
    "awaiting": null,
@@ -192,7 +219,7 @@
    "outcome": "",
    "verified": "",
    "qa_left": "",
-   "reason": "",
+   "reason": "blocked by #940",
    "given_up": "",
    "at": ""
   }
@@ -201,6 +228,6 @@
  "verifies": [],
  "failed": [],
  "gates": 0,
- "alarm": 1798586973.7986062,
- "alarms": 14
+ "alarm": 1798589303.071408,
+ "alarms": 17
 }
