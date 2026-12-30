@@ -217,7 +217,11 @@ class OnboardingTelegramCommandTest {
         assertNull(TenantContext.get())
 
         doReturn(ChatReply(emptyList())).whenever(conversation).cancel(AGENT_ID)
-        assertEquals(emptyList(), command.replyTo(message("  /ANNULER@$BOT_USERNAME  "))?.messages)
+        doReturn(OnboardingCopy.nothingToCancel()).whenever(conversation).nothingToCancel(AGENT_ID)
+        assertEquals(
+            TelegramOnboardingMapping.toReply(OnboardingCopy.nothingToCancel()).messages,
+            command.replyTo(message("  /ANNULER@$BOT_USERNAME  "))?.messages,
+        )
         verify(conversation, times(2)).cancel(AGENT_ID)
     }
 
@@ -238,15 +242,21 @@ class OnboardingTelegramCommandTest {
     }
 
     @Test
-    fun `AC3 - annuler with no draft sends no message`() {
+    fun `AC3 - cancel with nothing in progress returns the idle reply with Ajouter un bien`() {
         doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
         doReturn(ChatReply(emptyList())).whenever(conversation).cancel(AGENT_ID)
+        doReturn(OnboardingCopy.nothingToCancel()).whenever(conversation).nothingToCancel(AGENT_ID)
 
         val reply = command.replyTo(message("/annuler"))
 
-        assertEquals(TelegramReply(emptyList()), reply)
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.nothingToCancel()), reply)
+        assertEquals(
+            "onb:start",
+            reply?.messages?.single()?.buttons?.single()?.callbackData,
+        )
         verify(tenantSession).reopen()
         verify(conversation).cancel(AGENT_ID)
+        verify(conversation).nothingToCancel(AGENT_ID)
         assertNull(TenantContext.get())
     }
 
@@ -331,6 +341,42 @@ class OnboardingTelegramCommandTest {
     }
 
     @Test
+    fun `AC2 - cancel clears the position selection, then the photo selection, then the draft and sends their replies in order`() {
+        val positionCancelled = ChatReply.one(
+            ChatMessage(
+                OnboardingCopy.POSITION_CANCELLED,
+                listOf(ChatButton(OnboardingCopy.CAPTURER_POSITION, action = OnboardingActions.POSITION)),
+            ),
+        )
+        val photoCancelled = OnboardingCopy.photoUploadCancelled()
+        val draftCancelled = ChatReply.one(
+            ChatMessage(
+                OnboardingCopy.cancelled("Location · Appartement · Yaoundé — Bastos"),
+                listOf(ChatButton(OnboardingCopy.AJOUTER_UN_BIEN, action = OnboardingActions.START)),
+            ),
+        )
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(positionCancelled).whenever(positionService).cancelCommand(AGENT_ID)
+        doReturn(photoCancelled).whenever(photoUploadService).cancelCommand(AGENT_ID)
+        doReturn(draftCancelled).whenever(conversation).cancel(AGENT_ID)
+
+        val reply = command.replyTo(message("/cancel"))
+
+        assertEquals(
+            TelegramOnboardingMapping.toReply(
+                ChatReply(positionCancelled.messages + photoCancelled.messages + draftCancelled.messages),
+            ),
+            reply,
+        )
+        val order = inOrder(positionService, photoUploadService, conversation)
+        order.verify(positionService).cancelCommand(AGENT_ID)
+        order.verify(photoUploadService).cancelCommand(AGENT_ID)
+        order.verify(conversation).cancel(AGENT_ID)
+        verify(conversation, never()).nothingToCancel(AGENT_ID)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
     fun `AC3 - cancel clears the position selection, then the photo selection, then the onboarding draft`() {
         val photoCancelled = OnboardingCopy.photoUploadCancelled()
         doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
@@ -344,6 +390,20 @@ class OnboardingTelegramCommandTest {
         order.verify(positionService).cancelCommand(AGENT_ID)
         order.verify(photoUploadService).cancelCommand(AGENT_ID)
         order.verify(conversation).cancel(AGENT_ID)
+        verify(conversation, never()).nothingToCancel(AGENT_ID)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC4 - cancel for an unverified agent with nothing in progress sends no message`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(ChatReply(emptyList())).whenever(conversation).cancel(AGENT_ID)
+        doReturn(ChatReply(emptyList())).whenever(conversation).nothingToCancel(AGENT_ID)
+
+        val reply = command.replyTo(message("/cancel"))
+
+        assertEquals(TelegramReply(emptyList()), reply)
+        verify(conversation).nothingToCancel(AGENT_ID)
         assertNull(TenantContext.get())
     }
 
@@ -1478,7 +1538,7 @@ class OnboardingTelegramCommandTest {
     }
 
     @Test
-    fun `AC8 - annuler clears the position selection, then the photo selection, then the onboarding draft, and sends no message when all are empty`() {
+    fun `AC8 - annuler clears the position selection, then the photo selection, then the onboarding draft, and replies the idle copy when all are empty`() {
         val selectionCancelled = ChatReply.one(
             ChatMessage(
                 OnboardingCopy.POSITION_CANCELLED,
@@ -1519,7 +1579,11 @@ class OnboardingTelegramCommandTest {
         doReturn(null).whenever(positionService).cancelCommand(AGENT_ID)
         doReturn(null).whenever(photoUploadService).cancelCommand(AGENT_ID)
         doReturn(ChatReply(emptyList())).whenever(conversation).cancel(AGENT_ID)
-        assertEquals(TelegramReply(emptyList()), command.replyTo(message("/annuler")))
+        doReturn(OnboardingCopy.nothingToCancel()).whenever(conversation).nothingToCancel(AGENT_ID)
+        assertEquals(
+            TelegramOnboardingMapping.toReply(OnboardingCopy.nothingToCancel()),
+            command.replyTo(message("/annuler")),
+        )
         assertNull(TenantContext.get())
     }
 

@@ -373,14 +373,25 @@ class OnboardingConversationService(
     /**
      * Cancels the agent's active draft (the `/cancel` command, its unlisted `/annuler` alias, and the *Annuler*
      * button): an expired draft is discarded with the expired reply; an active one is discarded and explained with its
-     * summary; no draft sends no message (an empty [ChatReply]) and changes nothing. Never creates a customer, mandate
-     * or listing.
+     * summary; no draft sends no message (an empty [ChatReply]) and changes nothing, and the `/cancel` command answers
+     * [nothingToCancel] when no flow had anything to cancel. Never creates a customer, mandate or listing.
      */
     fun cancel(agentId: Long): ChatReply {
         val draft = draftDao.findByAgentId(agentId) ?: return ChatReply(emptyList())
         val tenant = tenant()
         expireIfStale(draft)?.let { return it }
         return cancelDraft(draft)
+    }
+
+    /**
+     * Answers `/cancel` once the position-capture, photo-upload and onboarding-draft flows have nothing to cancel for
+     * the agent: a verified agent gets the idle reply offering *Ajouter un bien*; an unverified agent gets no message,
+     * as `/done`'s idle reply does. Reads only the agent's KYC status; never deletes or saves anything.
+     */
+    fun nothingToCancel(agentId: Long): ChatReply {
+        val agent = agentService.findWithNeighborhoodsById(agentId)
+        if (agent.party.kycStatus != KycStatus.VERIFIED) return ChatReply(emptyList())
+        return OnboardingCopy.nothingToCancel()
     }
 
     /**

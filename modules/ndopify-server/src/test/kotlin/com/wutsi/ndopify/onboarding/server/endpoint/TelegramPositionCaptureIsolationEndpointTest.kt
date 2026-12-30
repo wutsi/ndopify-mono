@@ -92,7 +92,7 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
         assertEquals(tenant1Selection, positionSelection(20L, 1L))
         assertNull(listing(1001)!!.latitude)
 
-        // Tenant 2's /annuler discards only its own selection; without one it sends no message
+        // Tenant 2's /annuler discards only its own selection; without one it replies the idle copy
         tap(OTHER_TENANT_CHAT_ID, "onb:position-listing:900")
         assertNotNull(positionSelection(90L, 2L))
         val cancelled = sendText(OTHER_TENANT_CHAT_ID, "/annuler")
@@ -102,7 +102,15 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
         assertEquals(tenant1Selection, positionSelection(20L, 1L))
 
         val nothing = sendText(OTHER_TENANT_CHAT_ID, "/annuler")
-        assertTrue(nothing.isEmpty())
+        assertEquals(1, nothing.size)
+        assertEquals(
+            "Aucune action en cours à annuler. Envoyez /add pour ajouter un bien.",
+            nothing.single().text,
+        )
+        assertEquals(
+            listOf(TelegramButton("Ajouter un bien", callbackData = "onb:start")),
+            nothing.single().buttons,
+        )
         assertEquals(tenant1Selection, positionSelection(20L, 1L))
         assertEquals(1, countTableForTenant("T_POSITION_SELECTION", 1L))
         assertEquals(0, countTableForTenant("T_POSITION_SELECTION", 2L))

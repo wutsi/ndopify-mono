@@ -179,6 +179,30 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
     }
 
     @Test
+    fun `AC3 - cancel with nothing in progress replies the idle copy with Ajouter un bien and changes nothing`() {
+        for (command in listOf("/cancel", "/annuler")) {
+            val sent = sendText(CHAT_ID, command)
+            assertEquals(1, sent.size, command)
+            assertEquals(
+                "Aucune action en cours à annuler. Envoyez /add pour ajouter un bien.",
+                sent.single().text,
+                command,
+            )
+            assertEquals(
+                listOf(TelegramButton("Ajouter un bien", callbackData = "onb:start")),
+                sent.single().buttons,
+                command,
+            )
+            assertTrue(sent.single().entities.isEmpty())
+        }
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+        assertEquals(0, countTable("T_PHOTO_SELECTION"))
+        assertEquals(0, countTable("T_POSITION_SELECTION"))
+        assertNull(draft(20L))
+        assertNoConversationCreation()
+    }
+
+    @Test
     fun `AC1 - the bot menu registers add cancel photos position and mandates in order and position answers on a linked chat`() {
         assertEquals(
             listOf(
