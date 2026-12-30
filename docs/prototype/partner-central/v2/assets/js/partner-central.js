@@ -12337,7 +12337,8 @@
         if (params.get("value") != null) input.value = params.get("value");
         // #440 follow-up: the new estimate as the agent types, in addition to the saved offer. It is derived from
         // the current server estimate — its amount and share — so no commission rate is invented:
-        // newAmount = currentAmount × newShare / currentShare, rounded to the whole unit. Without a current
+        // newAmount = currentAmount × newShare / currentShare, rounded by the commission rule (half-up to the nearest
+        // 1 000). Without a current
         // amount/base, with a current share of 0 or with a typed 0, the typed share alone (never "0 FCFA" nor
         // "NaN"). Hidden as long as the field is empty or not a whole number 0..50.
         var preview = $("[data-co-brokerage-preview]");

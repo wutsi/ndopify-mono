@@ -523,7 +523,8 @@
 
     // The commission in money as the rate is typed: the rate (1..20, two decimals at most, a comma or a dot — what
     // MandateRates accepts) of the base the page renders (data-commission-base: a sale's price, a rental's rent × its
-    // lease term). Hidden for an invalid rate, never "0 FCFA" nor "NaN"; the page renders none without a base.
+    // lease term), rounded by the commission rule. Hidden for an invalid rate, never "0 FCFA" nor "NaN"; the page
+    // renders none without a base.
     function initCommissionEstimate() {
         var input = $("#commissionRate");
         var estimate = $("[data-commission-estimate]");
@@ -548,9 +549,10 @@
 
     /* ---------- mandate/co-brokerage.html (#440) ---------- */
 
-    // The new estimate as the agent types, derived from the saved offer: current amount × typed rate ÷ current rate.
-    // It is hidden for an empty or invalid value, and shows the typed share alone when the current share is 0 or
-    // there is no current amount/base — never "0 FCFA" nor "NaN". The saved line never changes.
+    // The new estimate as the agent types, derived from the saved offer: current amount × typed rate ÷ current rate,
+    // rounded by the commission rule. It is hidden for an empty or invalid value, and shows the typed share alone
+    // when the current share is 0 or there is no current amount/base — never "0 FCFA" nor "NaN". The saved line never
+    // changes.
     function initMandateCoBrokerage() {
         var input = $("input[name=rate]");
         var panel = $("[data-co-brokerage-current]");
