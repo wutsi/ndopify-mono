@@ -18,11 +18,13 @@ import org.springframework.web.bind.annotation.RestController
 @ConditionalOnProperty(name = ["ndopify.qa.sign-in.enabled"], havingValue = "true")
 class QaSignInEndpoints(private val service: QaSignInService) {
     /**
-     * Signs in as one of the fixed QA personas (`busy-agent`, `new-agent`, `rejected-agent`) without an e-mailed code,
-     * public by its own `X-QA-Secret` header and the `X-Tenant-ID` header, answering a Partner Central access token.
-     * Errors, in order: 401 [ErrorCode.AUTH_UNAUTHORIZED] when the secret is missing or wrong, 400
+     * Signs in as one of the fixed QA personas (`busy-agent`, `new-agent`, `rejected-agent`, `contract-party`) without
+     * an e-mailed code, public by its own `X-QA-Secret` header and the `X-Tenant-ID` header, answering an access token
+     * for the persona's application (Partner Central for the Agents, E-signature for `contract-party`). Errors, in
+     * order: 401 [ErrorCode.AUTH_UNAUTHORIZED] when the secret is missing or wrong, 400
      * [ErrorCode.HTTP_INVALID_PARAMETER] when `persona` is not a fixed key (the value is never echoed), 409
-     * [ErrorCode.AUTH_ACCESS_DENIED] when the persona's account, tenant membership or Partner Central access is absent.
+     * [ErrorCode.AUTH_ACCESS_DENIED] when the persona's account, tenant membership or access to its application is
+     * absent.
      */
     @PostMapping("/sign-in")
     fun signIn(

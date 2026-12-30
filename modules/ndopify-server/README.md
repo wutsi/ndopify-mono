@@ -129,28 +129,34 @@ curl "http://localhost:8080/v1/locations/import?country=<ISO-country-code>"
 
 TEST only, off by default (`ndopify.qa.sign-in.enabled: false`); the TEST deployment sets `QA_SIGN_IN_ENABLED=true`
 and the two secrets `QA_SIGN_IN_SECRET` and `QA_EMAIL_DOMAIN`. The server refuses to start when the feature is enabled
-without either. The TEST migration `db/migration/test/V65_0__qa-personas.sql` creates the three fixed QA persona
-Agents — `busy-agent` (verified, in *Ville Test Occupée*), `new-agent` (verified and owning nothing, in *Ville Test
-Nouvelle*) and `rejected-agent` (KYC rejected, in *Ville Test Occupée*) — with Partner Central access only, addresses
-`<persona key>@<QA_EMAIL_DOMAIN>` and invented French names.
+without either. The TEST migrations `db/migration/test/V65_0__qa-personas.sql` and
+`db/migration/test/V66_0__qa-contract-party.sql` create the four fixed QA personas — the three Agents `busy-agent`
+(verified, in *Ville Test Occupée*), `new-agent` (verified and owning nothing, in *Ville Test Nouvelle*) and
+`rejected-agent` (KYC rejected, in *Ville Test Occupée*) with Partner Central access only, and the Customer
+`contract-party` (Marc Locataire (fictif)) with E-signature access only, no role and its address already in the
+confirmed-address store — with addresses `<persona key>@<QA_EMAIL_DOMAIN>` and invented French names.
 
 `POST /v1/qa/sign-in` takes the `X-QA-Secret` header, the `X-Tenant-ID` header and the body `{"persona": "<key>"}`, and
-answers `{"accessToken": "..."}`: a one-hour, non-renewable Partner Central token for that persona's Agent in the
-Tenant (never an admin-console one), with no e-mail code sent or read. A missing or wrong secret answers 401
-`AUTH_UNAUTHORIZED`, an unknown persona or an e-mail address answers 400 `HTTP_INVALID_PARAMETER`, and a missing
-account, membership or Partner Central access answers 409 `AUTH_ACCESS_DENIED`. Each attempt logs one `KVLogger` line
-with the fixed persona key, the outcome and reason, the account when known and the Tenant — never the token or the
-secret.
+answers `{"accessToken": "..."}`: a one-hour, non-renewable token for the persona's application — Partner Central for
+its Agent, E-signature for `contract-party` — in the Tenant (never an admin-console one), with no e-mail code sent or
+read. A missing or wrong secret answers 401 `AUTH_UNAUTHORIZED`, an unknown persona or an e-mail address answers 400
+`HTTP_INVALID_PARAMETER`, and a missing account, membership or access to the persona's application answers 409
+`AUTH_ACCESS_DENIED`. Each attempt logs one `KVLogger` line with the fixed persona key, the outcome and reason, the
+account when known and the Tenant — never the token or the secret.
 
 To sign in from a command, with `QA_SIGN_IN_SECRET` in the environment:
 
 ```bash
 python3 scripts/qa-sign-in.py busy-agent <TEST server URL> <TEST Partner Central URL> <state file>
+python3 scripts/qa-sign-in.py contract-party <TEST server URL> <TEST E-signature portal URL> <state file>
 ```
 
-It resolves the Tenant from `/v1/tenants?active=true` by its Partner Central URL and writes a Playwright storageState
-holding the `__npc_access_token` cookie for that host (`{state}` in bir's command auth); it prints neither the token nor
-the secret. The TEST URLs and the secret are never committed.
+The third argument is the persona's portal URL (Partner Central's or the E-signature portal's). It resolves the Tenant
+from `/v1/tenants?active=true` by matching that URL against `partnerCentralUrl` or `eSignaturePortalUrl`, reads the
+cookie name from the returned token's `application` claim (`__npc_access_token` or `__nes_access_token`), refuses a
+portal that is not the persona's application's portal before writing anything, and writes a Playwright storageState
+holding that cookie for the portal's host (`{state}` in bir's command auth); it prints neither the token nor the
+secret. The TEST URLs and the secret are never committed.
 
 ## Build & Test
 
