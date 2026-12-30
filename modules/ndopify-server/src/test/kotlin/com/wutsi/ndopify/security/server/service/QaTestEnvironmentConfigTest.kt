@@ -39,16 +39,21 @@ class QaTestEnvironmentConfigTest {
         ).forEach { assertTrue(it in origins, "missing origin $it") }
 
         val personas = map(test["personas"])
-        assertEquals(setOf("busy-agent", "new-agent", "rejected-agent", "contract-party", "visitor"), personas.keys)
+        assertEquals(
+            setOf("busy-agent", "new-agent", "rejected-agent", "contract-party", "buyer", "visitor"),
+            personas.keys,
+        )
         signIn(personas, "busy-agent", PARTNER_CENTRAL)
         signIn(personas, "new-agent", PARTNER_CENTRAL)
         signIn(personas, "rejected-agent", PARTNER_CENTRAL)
         signIn(personas, "contract-party", E_SIGNATURE)
+        signIn(personas, "buyer", E_SIGNATURE)
         assertEquals(mapOf("type" to "none"), map(map(personas["visitor"])["auth"]))
         personas.forEach { (name, value) -> assertNull(map(value)["fresh"], "$name has a fresh command on TEST") }
 
         val setUp = map((test["before"] as List<*>).single())
         assertEquals("python3 scripts/qa-setup.py {story} \${NDOPIFY_SERVER_URL} $PARTNER_CENTRAL", setUp["run"])
+        assertEquals(1800, setUp["timeout"])
         assertNull(setUp["background"])
         assertNull(setUp["ready"])
         val cleanUp = map((test["after"] as List<*>).single())
@@ -126,6 +131,38 @@ class QaTestEnvironmentConfigTest {
             assertTrue(it in contributing, "CONTRIBUTING.md does not name $it")
         }
     }
+
+    @Test
+    fun `AC8 - only TEST shortens the Listing crons and raises the new-search cap`() {
+        val base = yaml("application.yml")
+        val test = yaml("application-test.yml")
+        val prod = yaml("application-prod.yml")
+        val qa = yaml("application-qa.yml")
+
+        assertEquals("0 */15 * * * ?", value(base, "ndopify", "listing", "verify", "cron"))
+        assertEquals("0 */15 * * * ?", value(base, "ndopify", "listing", "publish", "cron"))
+        assertEquals(3, value(base, "ndopify", "mandate", "max-new-searches-per-day"))
+
+        assertEquals("* * * * * ?", value(test, "ndopify", "listing", "verify", "cron"))
+        assertEquals("* * * * * ?", value(test, "ndopify", "listing", "publish", "cron"))
+        assertEquals(200, value(test, "ndopify", "mandate", "max-new-searches-per-day"))
+
+        // PROD keeps its own hourly crons and the base cap of 3: it overrides neither with TEST's every-minute crons nor a cap
+        assertEquals("0 15 */1 * * ?", value(prod, "ndopify", "listing", "verify", "cron"))
+        assertEquals("0 0 */1 * * ?", value(prod, "ndopify", "listing", "publish", "cron"))
+        assertNull(value(prod, "ndopify", "mandate", "max-new-searches-per-day"))
+
+        // The test suite keeps the crons off and the base cap of 3
+        assertEquals("-", value(qa, "ndopify", "listing", "verify", "cron"))
+        assertEquals("-", value(qa, "ndopify", "listing", "publish", "cron"))
+        assertNull(value(qa, "ndopify", "mandate", "max-new-searches-per-day"))
+    }
+
+    private fun yaml(name: String): Map<String, Any?> =
+        Yaml().load(requireNotNull(javaClass.classLoader.getResource(name)).readText())
+
+    private fun value(map: Map<String, Any?>, vararg keys: String): Any? =
+        keys.fold(map as Any?) { current, key -> (current as? Map<*, *>)?.get(key) }
 
     private fun signIn(personas: Map<String, Any?>, name: String, portal: String) {
         val auth = map(map(personas[name])["auth"])

@@ -1,0 +1,33 @@
+{
+  "LOCATION": {
+    "neighborhoodId": 9520011,
+    "landmark": "Carrefour (fictif)",
+    "accessDirections": "Rue en face du carrefour (fictif)"
+  },
+  "GPS": {"latitude": 3.8667, "longitude": 11.5167},
+  "PROPERTY": {
+    "propertyCategory": "RESIDENTIAL",
+    "propertyType": "APARTMENT",
+    "furnitureType": "UNFURNISHED",
+    "rooms": 2,
+    "bathrooms": 1,
+    "livingRooms": 1,
+    "kitchens": 1,
+    "parkings": 1,
+    "area": 70
+  },
+  "AMENITIES": {
+    "waterTank": true,
+    "electricityMeter": true,
+    "roadPaved": true,
+    "securityGuard": true
+  },
+  "TERMS": {
+    "price": 150000,
+    "securityDeposit": 2,
+    "advanceRent": 3,
+    "leaseTerm": 12,
+    "noticePeriod": 1,
+    "availableFrom": "{{availableFrom}}"
+  }
+}

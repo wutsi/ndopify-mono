@@ -115,8 +115,9 @@ environment:
       - https://fonts.googleapis.com
       - https://fonts.gstatic.com
       - https://cdn.jsdelivr.net
-    before: # once per story before its checks: ends earlier QA leftovers, guards the reserved cities, signs the Mandate
+    before: # once per story before its checks: ends earlier QA leftovers, guards the reserved cities and QA addresses, then creates the story's starting states
       - run: python3 scripts/qa-setup.py {story} ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com
+        timeout: 1800                   # Second: the story-936 set-up waits on the TEST Listing verify/publish crons and the models
     after: # once per story, whatever the result
       - run: python3 scripts/qa-cleanup.py {story} ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com
     personas:
@@ -142,6 +143,11 @@ environment:
         auth:
           type: command
           run: python3 scripts/qa-sign-in.py contract-party ${NDOPIFY_SERVER_URL} https://ndopify-esignature-test-5e4fb3a7b0eb.herokuapp.com {state}
+      buyer:
+        description: The second Customer QA persona, the buyer and renter of the checks' deals (E-signature portal)
+        auth:
+          type: command
+          run: python3 scripts/qa-sign-in.py buyer ${NDOPIFY_SERVER_URL} https://ndopify-esignature-test-5e4fb3a7b0eb.herokuapp.com {state}
       visitor:
         description: An anonymous visitor of the public site or Partner Central's public wizards
         auth: { type: none }

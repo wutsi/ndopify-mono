@@ -1,0 +1,16 @@
+{
+  "leaseStartDate": "{{leaseStartDate}}",
+  "ownerIdType": "NATIONAL_ID",
+  "ownerIdNumber": "FICTIF-000201",
+  "renterIdType": "NATIONAL_ID",
+  "renterIdNumber": "FICTIF-000202",
+  "permittedUse": "Habitation principale (fictif)",
+  "restrictions": "Aucune (fictif)",
+  "taxesBearer": "RENTER",
+  "upkeepBearer": "RENTER",
+  "structureBearer": "OWNER",
+  "alterationsBearer": "RENTER",
+  "utilitiesBearer": "RENTER",
+  "specialConditions": "Vérification QA #{{story}} (fictif)",
+  "autoRenewal": false
+}

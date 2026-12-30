@@ -1,27 +1,33 @@
 #!/usr/bin/env python3
-"""Set up the starting state of a story's check on TEST: one signed Mandate labelled for that story.
+"""Set up the starting states of a story's check on TEST.
 
 Usage: qa-setup.py <story-id> <server-url> <partner-central-url>
 
-The QA sign-in secret and the QA e-mail domain are read from QA_SIGN_IN_SECRET and QA_EMAIL_DOMAIN, never
-from the arguments. The command acts through the product as the QA personas only: contract-party submits the
-invented rental Listing mandate of scripts/qa-templates/signed-mandate.json, Dispatch offers it to
-busy-agent, busy-agent accepts the Assignment and requests its contract, and contract-party signs it. On
-success it prints the mandate id, the contract id and the label, and never the secret or a token.
+The QA sign-in secret, the QA e-mail domain and, for story 936, the TEST Mailpit credentials are read from the
+environment (QA_SIGN_IN_SECRET, QA_EMAIL_DOMAIN, MAILPIT_SERVER_URL, MAILPIT_USER, MAILPIT_PASSWORD), never from the
+arguments. The command acts through the product as the QA personas only: every story gets the signed rental Listing
+mandate of scripts/qa-templates/signed-mandate.json; story 953 also gets a contract awaiting contract-party's
+signature; story 936 gets two rental Listing mandates Under offer with their accepted Offer and a Lease agreement
+(one awaiting signature, one cancelled), publishing each Listing, accepting each search mandate's Match and signing
+and approving each Offer as the product allows. On success it prints the discovered ids and the e-signature links
+(invented data only), and never the secret, the Mailpit credentials or a token.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
-import time
+from datetime import date, timedelta
 from pathlib import Path
 
 import qa_common
 from qa_common import ApiError, QaError
 
-TEMPLATE = Path(__file__).resolve().parent / "qa-templates" / "signed-mandate.json"
+TEMPLATES = Path(__file__).resolve().parent / "qa-templates"
+FIXTURES = Path(__file__).resolve().parent / "qa-fixtures"
+
+STORY_UNSIGNED_CONTRACT = 953
+STORY_UNDER_OFFER = 936
 
 
 def parse_args(argv: list[str]) -> tuple[int, str, str]:
@@ -40,39 +46,81 @@ def parse_args(argv: list[str]) -> tuple[int, str, str]:
     return story, server_url, partner_central_url
 
 
-def load_template(story: int, email_domain: str) -> dict:
+def load_template(name: str, story: int, email_domain: str, **dates: str) -> dict:
+    path = TEMPLATES / name
     try:
-        raw = TEMPLATE.read_text(encoding="utf-8")
+        raw = path.read_text(encoding="utf-8")
     except OSError as error:
-        raise QaError(f"cannot read {TEMPLATE.name}: {error}") from None
+        raise QaError(f"cannot read {path.name}: {error}") from None
     body = raw.replace("{{story}}", str(story)).replace("{{qaEmailDomain}}", email_domain)
+    for key, value in dates.items():
+        body = body.replace("{{" + key + "}}", value)
     try:
         return json.loads(body)
     except ValueError as error:
-        raise QaError(f"{TEMPLATE.name} is not valid JSON after its substitutions: {error}") from None
+        raise QaError(f"{path.name} is not valid JSON after its substitutions: {error}") from None
 
 
-def wait_for_assignment(server_url: str, token: str, busy_agent_id: int, mandate_id: int) -> dict:
-    deadline = time.monotonic() + qa_common.POLL_TIMEOUT_SECONDS
-    while True:
-        answer = (
-            qa_common.api(
-                server_url,
-                "GET",
-                f"/v1/assignments?agent-id={busy_agent_id}&mandate-id={mandate_id}&status=PENDING",
-                token=token,
-            )
-            or {}
-        )
-        assignments = answer.get("assignments", [])
-        if assignments:
-            return assignments[0]
-        if time.monotonic() >= deadline:
-            raise QaError(
-                f"no assignment was offered for mandate {mandate_id} within "
-                f"{qa_common.POLL_TIMEOUT_SECONDS} s"
-            )
-        time.sleep(qa_common.POLL_INTERVAL_SECONDS)
+def create_under_offer_state(
+    server_url: str,
+    story: int,
+    email_domain: str,
+    busy_token: str,
+    busy_id: int,
+    contract_party_token: str,
+    buyer_token: str,
+    state: str,
+    available_from: str,
+    lease_start_date: str,
+) -> None:
+    listing_mandate_id, _ = qa_common.submit_and_sign_mandate(
+        server_url,
+        load_template("signed-mandate.json", story, email_domain),
+        contract_party_token,
+        busy_token,
+        busy_id,
+    )
+    listing_id = qa_common.create_and_publish_listing(
+        server_url,
+        busy_token,
+        listing_mandate_id,
+        load_template("listing.json", story, email_domain, availableFrom=available_from),
+        FIXTURES,
+    )
+    search_mandate_id, _ = qa_common.submit_and_sign_mandate(
+        server_url,
+        load_template("search-mandate.json", story, email_domain),
+        buyer_token,
+        busy_token,
+        busy_id,
+    )
+    match_id = qa_common.accept_match(server_url, busy_token, buyer_token, search_mandate_id, listing_id)
+    offer_id = qa_common.create_and_accept_offer(
+        server_url,
+        busy_token,
+        buyer_token,
+        contract_party_token,
+        search_mandate_id,
+        listing_mandate_id,
+        match_id,
+        load_template("offer.json", story, email_domain),
+        email_domain,
+    )
+    lease_id, owner_party_id, renter_party_id = qa_common.create_lease_agreement(
+        server_url,
+        busy_token,
+        listing_mandate_id,
+        load_template("lease-agreement.json", story, email_domain, leaseStartDate=lease_start_date),
+    )
+    if state == "awaiting":
+        qa_common.sign_contract_as(server_url, contract_party_token, lease_id, owner_party_id)
+    else:
+        qa_common.cancel_lease_agreement(server_url, busy_token, lease_id)
+    print(f"{state}-mandate: {listing_mandate_id}")
+    print(f"{state}-offer: {offer_id}")
+    print(f"{state}-lease: {lease_id}")
+    print(f"{state}-owner-link: /sign/{owner_party_id}")
+    print(f"{state}-renter-link: /sign/{renter_party_id}")
 
 
 def main(argv: list[str]) -> int:
@@ -84,19 +132,15 @@ def main(argv: list[str]) -> int:
         email_domain = qa_common.required_env("QA_EMAIL_DOMAIN").strip()
         if not email_domain:
             raise QaError("QA_EMAIL_DOMAIN is not set")
+        if story == STORY_UNDER_OFFER:
+            for name in ("MAILPIT_SERVER_URL", "MAILPIT_USER", "MAILPIT_PASSWORD"):
+                qa_common.required_env(name)
 
         step = "sign in as busy-agent"
         busy_token = qa_common.sign_in("busy-agent", server_url, partner_central_url)
         step = "read busy-agent"
         busy = qa_common.busy_agent(server_url, busy_token)
         busy_id = int(busy["id"])
-
-        step = "end the earlier QA leftovers"
-        for leftover_id in qa_common.end_open_qa_mandates(server_url, busy_token, busy_id, None):
-            print(f"ended leftover mandate: {leftover_id}")
-
-        step = "check the reserved cities"
-        qa_common.check_reserved_cities(server_url, busy_token, email_domain)
 
         step = "resolve the tenant"
         tenant = qa_common.resolve_tenant(server_url, partner_central_url)
@@ -108,80 +152,78 @@ def main(argv: list[str]) -> int:
         if contract_party_party_id is None:
             raise QaError("the contract-party session names no party")
 
-        step = "create the mandate"
-        mandate_body = load_template(story, email_domain)
-        created = qa_common.api(
-            server_url, "POST", "/v1/mandates", token=contract_party_token, body=mandate_body
-        ) or {}
-        mandate_id = int(created.get("mandateId", -1))
-        if mandate_id <= 0:
-            raise QaError("the server returned no mandate id")
-        if created.get("confirmationRequired") is True:
-            raise QaError(
-                f"mandate {mandate_id} waits for e-mail confirmation; "
-                "the contract-party address must already be confirmed"
-            )
-
-        step = f"wait for the assignment of mandate {mandate_id}"
-        assignment = wait_for_assignment(server_url, busy_token, busy_id, mandate_id)
-        step = f"accept assignment {assignment['id']}"
-        qa_common.api(server_url, "POST", f"/v1/assignments/{assignment['id']}/accept", token=busy_token)
-
-        step = f"request the contract of mandate {mandate_id}"
-        qa_common.api(server_url, "POST", f"/v1/mandates/{mandate_id}/request-approval", token=busy_token)
-        mandate = (
-            qa_common.api(server_url, "GET", f"/v1/mandates/{mandate_id}", token=busy_token) or {}
-        ).get("mandate") or {}
-        contract_id = mandate.get("contractId")
-        if not contract_id:
-            raise QaError(f"mandate {mandate_id} has no contract after its approval request")
-
-        step = f"read the contract {contract_id}"
-        contract = (
-            qa_common.api(server_url, "GET", f"/v1/contracts/{contract_id}", token=contract_party_token)
-            or {}
-        ).get("contract") or {}
-        signer = next(
-            (
-                party
-                for party in contract.get("parties", [])
-                if party.get("role") == "MANDATOR"
-                and party.get("partyId") == contract_party_party_id
-            ),
-            None,
+        step = "end the earlier QA leftovers"
+        leftover_offers, leftover_mandates = qa_common.end_open_qa_mandates(
+            server_url, busy_token, busy_id, None
         )
-        if signer is None:
-            raise QaError(f"contract {contract_id} names no MANDATOR contract party for contract-party")
-        content_url = contract.get("contentUrl")
-        if not content_url:
-            raise QaError(f"contract {contract_id} has no content URL")
+        for offer_id in leftover_offers:
+            print(f"ended leftover offer: {offer_id}")
+        for mandate_id in leftover_mandates:
+            print(f"ended leftover mandate: {mandate_id}")
 
-        step = f"sign the contract {contract_id}"
-        content_hash = hashlib.sha256(qa_common.download(content_url)).hexdigest()
-        qa_common.api(
+        step = "check the reserved cities"
+        qa_common.check_reserved_cities(server_url, busy_token, email_domain)
+        step = "check the persona addresses"
+        qa_common.check_persona_addresses(
+            server_url, partner_central_url, tenant["eSignaturePortalUrl"], email_domain
+        )
+
+        step = "create the signed mandate"
+        mandate_id, contract_id = qa_common.submit_and_sign_mandate(
             server_url,
-            "POST",
-            f"/v1/contracts/{contract_id}/sign",
-            token=contract_party_token,
-            body={"partyId": signer["id"], "contentHash": content_hash},
+            load_template("signed-mandate.json", story, email_domain),
+            contract_party_token,
+            busy_token,
+            busy_id,
         )
-
-        step = "confirm the mandate and its contract"
-        mandate = (
-            qa_common.api(server_url, "GET", f"/v1/mandates/{mandate_id}", token=busy_token) or {}
-        ).get("mandate") or {}
-        if mandate.get("status") != "APPROVED":
-            raise QaError(f"mandate {mandate_id} is {mandate.get('status')} after the signature")
-        contract = (
-            qa_common.api(server_url, "GET", f"/v1/contracts/{contract_id}", token=contract_party_token)
-            or {}
-        ).get("contract") or {}
-        if contract.get("status") != "SIGNED":
-            raise QaError(f"contract {contract_id} is {contract.get('status')} after the signature")
-
         print(f"mandate: {mandate_id}")
         print(f"contract: {contract_id}")
         print(f"label: {qa_common.label(story)}")
+
+        if story == STORY_UNSIGNED_CONTRACT:
+            step = "create the unsigned mandate"
+            unsigned_mandate, unsigned_contract, unsigned_party = qa_common.request_unsigned_contract(
+                server_url,
+                load_template("signed-mandate.json", story, email_domain),
+                contract_party_token,
+                busy_token,
+                busy_id,
+            )
+            print(f"unsigned-mandate: {unsigned_mandate}")
+            print(f"unsigned-contract: {unsigned_contract}")
+            print(f"unsigned-link: /sign/{unsigned_party}")
+        elif story == STORY_UNDER_OFFER:
+            step = "sign in as buyer"
+            buyer_token = qa_common.sign_in("buyer", server_url, tenant["eSignaturePortalUrl"])
+            today = date.today()
+            available_from = (today + timedelta(days=7)).isoformat()
+            lease_start_date = (today + timedelta(days=30)).isoformat()
+            step = "create the awaiting under-offer state"
+            create_under_offer_state(
+                server_url,
+                story,
+                email_domain,
+                busy_token,
+                busy_id,
+                contract_party_token,
+                buyer_token,
+                "awaiting",
+                available_from,
+                lease_start_date,
+            )
+            step = "create the cancelled under-offer state"
+            create_under_offer_state(
+                server_url,
+                story,
+                email_domain,
+                busy_token,
+                busy_id,
+                contract_party_token,
+                buyer_token,
+                "cancelled",
+                available_from,
+                lease_start_date,
+            )
         return 0
     except (ApiError, QaError) as error:
         print(f"qa-setup: {step}: {error}", file=sys.stderr)

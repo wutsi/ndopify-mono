@@ -152,17 +152,20 @@ one attempt, no retry, no SMTP fallback.
 
 TEST only, off by default (`ndopify.qa.sign-in.enabled: false`); the TEST deployment sets `QA_SIGN_IN_ENABLED=true`
 and the two secrets `QA_SIGN_IN_SECRET` and `QA_EMAIL_DOMAIN`. The server refuses to start when the feature is enabled
-without either. The TEST migrations `db/migration/test/V65_0__qa-personas.sql` and
-`db/migration/test/V66_0__qa-contract-party.sql` create the four fixed QA personas — the three Agents `busy-agent`
-(verified, in *Ville Test Occupée*), `new-agent` (verified and owning nothing, in *Ville Test Nouvelle*) and
-`rejected-agent` (KYC rejected, in *Ville Test Occupée*) with Partner Central access only, and the Customer
-`contract-party` (Marc Locataire (fictif)) with E-signature access only, no role and its address already in the
-confirmed-address store — with addresses `<persona key>@<QA_EMAIL_DOMAIN>` and invented French names.
+without either. The TEST migrations `db/migration/test/V65_0__qa-personas.sql`,
+`db/migration/test/V66_0__qa-contract-party.sql` and `db/migration/test/V67_0__qa-buyer.sql` create the five fixed QA
+personas — the three Agents `busy-agent` (verified, in *Ville Test Occupée*), `new-agent` (verified and owning nothing,
+in *Ville Test Nouvelle*) and `rejected-agent` (KYC rejected, in *Ville Test Occupée*) with Partner Central access only,
+and the two Customers `contract-party` (Marc Locataire (fictif)) and `buyer` (Awa Acheteur (fictif), the Buyer and
+Renter of the checks' deals) with E-signature access only, no role and their addresses already in the
+confirmed-address store — with addresses `<persona key>@<QA_EMAIL_DOMAIN>` and invented French names. The TEST profile
+lists the five account personas and `visitor`, who needs no account; LOCAL and PROD create no QA persona.
 
 `POST /v1/qa/sign-in` takes the `X-QA-Secret` header, the `X-Tenant-ID` header and the body `{"persona": "<key>"}`, and
 answers `{"accessToken": "..."}`: a one-hour, non-renewable token for the persona's application — Partner Central for
-its Agent, E-signature for `contract-party` — in the Tenant (never an admin-console one), with no e-mail code sent or
-read. A missing or wrong secret answers 401 `AUTH_UNAUTHORIZED`, an unknown persona or an e-mail address answers 400
+its Agent, E-signature for its Customer (`contract-party` or `buyer`) — in the Tenant (never an admin-console one), with
+no e-mail code sent or read. It accepts the five fixed persona keys and refuses any other value. A missing or wrong
+secret answers 401 `AUTH_UNAUTHORIZED`, an unknown persona or an e-mail address answers 400
 `HTTP_INVALID_PARAMETER`, and a missing account, membership or access to the persona's application answers 409
 `AUTH_ACCESS_DENIED`. Each attempt logs one `KVLogger` line with the fixed persona key, the outcome and reason, the
 account when known and the Tenant — never the token or the secret.
@@ -172,6 +175,7 @@ To sign in from a command, with `QA_SIGN_IN_SECRET` in the environment:
 ```bash
 python3 scripts/qa-sign-in.py busy-agent <TEST server URL> <TEST Partner Central URL> <state file>
 python3 scripts/qa-sign-in.py contract-party <TEST server URL> <TEST E-signature portal URL> <state file>
+python3 scripts/qa-sign-in.py buyer <TEST server URL> <TEST E-signature portal URL> <state file>
 ```
 
 The third argument is the persona's portal URL (Partner Central's or the E-signature portal's). It resolves the Tenant
@@ -185,26 +189,55 @@ secret. The TEST URLs and the secret are never committed.
 
 A story's check on TEST creates its own invented data through the product as the QA personas — never by a migration or
 a database write, and never data it finds — and ends it afterwards. Two commands do it, with `QA_SIGN_IN_SECRET` in the
-environment (and `QA_EMAIL_DOMAIN` for the set-up):
+environment, `QA_EMAIL_DOMAIN` for the set-up and, for story 936, the three Mailpit variables `MAILPIT_SERVER_URL`,
+`MAILPIT_USER` and `MAILPIT_PASSWORD`; they read those five from the environment only:
 
 ```bash
 python3 scripts/qa-setup.py <story-id> <TEST server URL> <TEST Partner Central URL>
 python3 scripts/qa-cleanup.py <story-id> <TEST server URL> <TEST Partner Central URL>
 ```
 
-The set-up signs in as `busy-agent`, ends every open Mandate whose `comments` carries the QA label
-`Vérification QA #<story> (fictif)` from any earlier check, and checks that both reserved cities still hold only
-their QA persona as a verified Agent (`busy-agent` in *Ville Test Occupée*, `new-agent` in *Ville Test Nouvelle*); any
-other verified Agent, or a missing one, stops it before it creates anything, naming the city and the Agent ids. It then
-signs in as `contract-party` and submits the rental Listing mandate of `scripts/qa-templates/signed-mandate.json`
-(placeholders `{{story}}` and `{{qaEmailDomain}}`) through `POST /v1/mandates`; Dispatch offers it to `busy-agent`,
-which accepts the Assignment and requests its contract, and `contract-party` signs it with the SHA-256 of the content
-it downloaded. It prints the new Mandate id, the Contract id and the label. The clean-up ends the open Mandates
-labelled for its story, accepting a PENDING Assignment first when needed and cancelling each Mandate with its
-Contract; it prints each ended id, or `nothing to end`, and is re-runnable. Neither command prints the secret or a
-token, and both read only the two environment variables. `QaSetUpScriptEndpointTest` runs them against the test server,
-so a change to a contract, an endpoint or a template that breaks the flow fails that pull request, naming the failing
-step.
+The set-up signs in as `busy-agent` and `contract-party`, resolves the Tenant, then ends every open Mandate whose
+`comments` carries the QA label `Vérification QA #<story> (fictif)` from any earlier check: its accepted Offer is
+declared *Sans suite* first (cancelling its unsigned Lease agreements), then the Mandate and its Contract are
+cancelled. It checks that both reserved cities still hold only their QA persona as a verified Agent (`busy-agent` in
+*Ville Test Occupée*, `new-agent` in *Ville Test Nouvelle*); any other verified Agent, or a missing one, stops it
+before it creates anything, naming the city and the Agent ids. It then checks that every QA persona's account address
+ends with `QA_EMAIL_DOMAIN` (a refusal names the persona key alone, never the address). Every story gets the signed
+rental Listing mandate of `scripts/qa-templates/signed-mandate.json` (placeholders `{{story}}` and `{{qaEmailDomain}}`)
+through `POST /v1/mandates`: Dispatch offers it to `busy-agent`, which accepts the Assignment and requests its contract,
+and `contract-party` signs it with the SHA-256 of the content it downloaded. It prints the Mandate id, the Contract id
+and the label.
+
+A story's starting states are keyed by its id:
+
+- **953:** a second rental Listing mandate, submitted the same way and left at request-approval, with its Contract
+  `PENDING_SIGNATURE` and unsigned; the set-up prints `unsigned-mandate`, `unsigned-contract` and
+  `unsigned-link: /sign/<contractPartyId>`.
+- **936:** two rental Listing mandates Under offer in *Ville Test Occupée*, each created as the product requires: the
+  Listing's checklist saved section by section from `scripts/qa-templates/listing.json` (placeholders `{{story}}`,
+  `{{qaEmailDomain}}` and `{{availableFrom}}`), five photo fixtures `scripts/qa-fixtures/listing-photo-1.jpg` …
+  `listing-photo-5.jpg` uploaded to `POST /v1/listings/{id}/images/upload`, then `verify` and `publish` while the
+  TEST-only Listing verify and publish crons run (`ndopify.listing.verify.cron` and `ndopify.listing.publish.cron`
+  every minute in `application-test.yml` only); a SEARCH mandate of `buyer` from `scripts/qa-templates/search-mandate.json`
+  signed through its contract, its Match proposed then accepted by `buyer`, an Offer from `scripts/qa-templates/offer.json`
+  signed by `buyer` and approved by `contract-party` (the buyer's Offer link is read from the TEST Mailpit inbox, never
+  printed or logged, through `GET /api/v1/search` and `GET /api/v1/message/{id}`), and a Lease agreement from
+  `scripts/qa-templates/lease-agreement.json` (placeholder `{{story}}` and `{{leaseStartDate}}`) sent to its parties.
+  For the `awaiting` state `contract-party` signs as Owner and the Renter waits (`PENDING_SIGNATURE`); for the
+  `cancelled` state the listing Agent cancels it. The set-up prints for each state `awaiting-mandate`, `awaiting-offer`,
+  `awaiting-lease`, `awaiting-owner-link` and `awaiting-renter-link`, and the same with `cancelled-`
+  (`cancelled-mandate`, `cancelled-offer`, `cancelled-lease`, `cancelled-owner-link` and `cancelled-renter-link`).
+- **any other story:** the signed Mandate alone.
+
+`application-test.yml` also raises `ndopify.mandate.max-new-searches-per-day` to 200 so a story's check and its
+re-runs fit the 24 h search cap (base and PROD keep 3). The clean-up ends the open Mandates labelled for its story,
+accepting a PENDING Assignment first when needed: each accepted Offer falls through first (cancelling its unsigned
+Lease agreements), then each Mandate is cancelled with its Contract. It prints `ended offer: <id>`, `ended mandate:
+<id>` or `nothing to end`, and is re-runnable. Neither command prints the secret, a Mailpit credential, an e-mail
+address or a token. `QaSetUpScriptEndpointTest` runs the commands against the test server with a local Mailpit stub and
+the vision and text models mocked, so a change to a contract, an endpoint or a template that breaks the flow fails
+that pull request, naming the failing step.
 
 ## Build & Test
 

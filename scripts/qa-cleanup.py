@@ -4,9 +4,10 @@
 Usage: qa-cleanup.py <story-id> <server-url> <partner-central-url>
 
 The QA sign-in secret is read from QA_SIGN_IN_SECRET, never from the arguments. The command acts through the
-product as busy-agent only: it accepts a PENDING Assignment when needed and cancels each Mandate labelled for
-the story (which cancels its Contract), leaving other stories' and non-QA Mandates untouched. It is re-runnable,
-prints each ended Mandate id or `nothing to end`, and never prints the secret or a token.
+product as busy-agent only: it declares each accepted Offer *Sans suite* first (cancelling its unsigned Lease
+agreements), then accepts a PENDING Assignment when needed and cancels each Mandate labelled for the story (which
+cancels its Contract), leaving other stories' and non-QA Mandates untouched. It is re-runnable, prints each ended
+Offer and Mandate id or `nothing to end`, and never prints the secret or a token.
 """
 
 from __future__ import annotations
@@ -46,10 +47,12 @@ def main(argv: list[str]) -> int:
         busy = qa_common.busy_agent(server_url, busy_token)
 
         step = f"end the QA-labelled mandates of story {story}"
-        ended = qa_common.end_open_qa_mandates(server_url, busy_token, int(busy["id"]), story)
-        if not ended:
+        offers, mandates = qa_common.end_open_qa_mandates(server_url, busy_token, int(busy["id"]), story)
+        if not offers and not mandates:
             print("nothing to end")
-        for mandate_id in ended:
+        for offer_id in offers:
+            print(f"ended offer: {offer_id}")
+        for mandate_id in mandates:
             print(f"ended mandate: {mandate_id}")
         return 0
     except (ApiError, QaError) as error:

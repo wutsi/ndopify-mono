@@ -76,9 +76,11 @@ To drive the story workflow you also need the agent runtime, not only the app:
    read:
    - `NDOPIFY_SERVER_URL`: the TEST server base URL (the same variable the three web apps' `test` profile reads);
    - `QA_SIGN_IN_SECRET`: the TEST QA sign-in secret (the `ndopify-server-test` Heroku config var);
-   - `QA_EMAIL_DOMAIN`: the owner-controlled e-mail domain of the QA persona addresses.
-   The QA scripts read the secret and the domain from the environment only; they never appear in the profile, a
-   command line, output or evidence.
+   - `QA_EMAIL_DOMAIN`: the owner-controlled e-mail domain of the QA persona addresses;
+   - `MAILPIT_SERVER_URL`: the TEST Mailpit base URL, whose hosted inbox holds the QA-domain TEST e-mail;
+   - `MAILPIT_USER`, `MAILPIT_PASSWORD`: the inbox's basic-auth credentials (the `ndopify-server-test` config vars).
+   The QA scripts read them from the environment only; they never appear in the profile, a command line, output or
+   evidence.
 
 The agents, skills and rule sets are the [bir](https://github.com/wutsi/bir) kit, installed once per machine —
 `git clone https://github.com/wutsi/bir.git ~/.bir && python3 ~/.bir/tools/bir.py install` — into the user agents and

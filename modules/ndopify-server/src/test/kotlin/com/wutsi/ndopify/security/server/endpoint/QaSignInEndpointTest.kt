@@ -40,6 +40,8 @@ class QaSignInEndpointTest : TenantAwareEndpointIntegrationTest() {
         private const val BUSY_PARTY_ID = 1101L
         private const val NEW_PARTY_ID = 1102L
         private const val REJECTED_PARTY_ID = 1103L
+        private const val BUYER_USER_ID = 1004L
+        private const val BUYER_PARTY_ID = 1104L
         private const val BUSY_MEMBERSHIP_ID = 1201L
     }
 
@@ -70,6 +72,22 @@ class QaSignInEndpointTest : TenantAwareEndpointIntegrationTest() {
             assertEquals(ApplicationCode.PARTNER_CENTRAL, principal.getApplication())
             verify(log).success(persona, expected.first)
         }
+    }
+
+    @Test
+    fun `AC4 - the buyer QA persona signs in as its E-signature Customer in the tenant`() {
+        val response = success("buyer")
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val token = response.body!!.accessToken
+        assertFalse(token.contains(SECRET))
+        val principal = tokenService.decode(token)
+        assertEquals(BUYER_USER_ID, principal.getUserId())
+        assertEquals(BUYER_PARTY_ID, principal.getPartyId())
+        assertEquals(TENANT_ID, principal.getTenantId())
+        assertEquals(ApplicationCode.E_SIGNATURE, principal.getApplication())
+        assertEquals(0, principal.getRoles().size)
+        verify(log).success("buyer", BUYER_USER_ID)
     }
 
     @Test
