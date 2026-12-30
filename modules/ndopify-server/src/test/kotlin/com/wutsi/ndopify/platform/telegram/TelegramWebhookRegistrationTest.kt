@@ -4,9 +4,15 @@ import com.nhaarman.mockitokotlin2.verify
 import com.wutsi.ndopify.BaseEndpointIntegrationTest
 import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
 import org.junit.jupiter.api.Test
+import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 
+/**
+ * The calls are made when the context starts: a context another class has used no longer has them, its mocks being reset
+ * after each test.
+ */
+@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
 @TestPropertySource(
     properties = [
         "ndopify.telegram.transport=webhook",
