@@ -61,6 +61,7 @@ class ListingVerifierImageTest {
 
     private val listing = ListingEntity(id = LISTING_ID)
     private lateinit var server: HttpServer
+    private val served = mutableListOf<ByteArray>()
 
     @BeforeEach
     fun setUp() {
@@ -82,6 +83,7 @@ class ListingVerifierImageTest {
     }
 
     private fun serve(path: String, contentType: String, content: ByteArray) {
+        served.add(content)
         server.createContext(path) { exchange ->
             exchange.responseHeaders.add("Content-Type", contentType)
             exchange.sendResponseHeaders(200, content.size.toLong())
@@ -94,6 +96,8 @@ class ListingVerifierImageTest {
         ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "png", out)
         return out.toByteArray()
     }
+
+    private fun isServed(content: ByteArray): Boolean = served.any { it.contentEquals(content) }
 
     private fun url(path: String) = "http://localhost:${server.address.port}$path"
 
@@ -427,8 +431,11 @@ class ListingVerifierImageTest {
         val file = argumentCaptor<File>()
         verify(extractor).extract(file.capture(), eq(listing))
         assertFalse(file.firstValue.exists())
-        val leaked = tempDir.listFiles()!!.toSet() - before
-        assertTrue(leaked.none { it.extension == "png" || it.extension == "jpg" }, "leaked: $leaked")
+        val leaked = (tempDir.listFiles()!!.toSet() - before)
+            .filter { it.extension == "png" || it.extension == "jpg" }
+            // The other test JVMs write images here too: only this server's content is the verifier's
+            .filter { file -> runCatching { file.readBytes() }.getOrNull()?.let(::isServed) == true }
+        assertTrue(leaked.isEmpty(), "leaked: $leaked")
     }
 
     @Test

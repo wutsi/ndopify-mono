@@ -16,6 +16,11 @@
     <packaging>jar</packaging>
 
     <properties>
+        <!--
+            The test JVMs, run in parallel: each has its own MySQL schema and SMTP port (TestEnvironment). Two leave room
+            for MySQL on CI's runner; override with -DforkCount=N.
+        -->
+        <forkCount>2</forkCount>
         <jacoco.threshold.line>0.95</jacoco.threshold.line>
         <!--
         <jacoco.threshold.class>0.90</jacoco.threshold.class>
@@ -265,6 +270,16 @@
     <build>
         <finalName>${project.artifactId}</finalName>
         <plugins>
+            <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <!-- A local storage per test JVM, not the developer's ~/ndopify -->
+                        <ndopify.storage.local.directory>${project.build.directory}/test-storage-${surefire.forkNumber}</ndopify.storage.local.directory>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+
             <!-- Git Info -->
             <plugin>
                 <groupId>pl.project13.maven</groupId>
