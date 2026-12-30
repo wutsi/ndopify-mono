@@ -72,6 +72,26 @@ def is_error(error: ApiError, code: str) -> bool:
     return isinstance(error.code, str) and error.code.endswith(":" + code)
 
 
+def retry_on_version_conflict(call):
+    """Runs `call()`, retrying a transient `409 offer:version-conflict` up to RETRY_ATTEMPTS times.
+
+    The asynchronous offer e-mail and final-PDF listeners update the Offer's version right after a send, a
+    signature or an approval, so an immediate read-then-lock on the script's side can lose that race once.
+    """
+    for attempt in range(RETRY_ATTEMPTS):
+        try:
+            return call()
+        except ApiError as error:
+            if (
+                error.status == 409
+                and is_error(error, "offer:version-conflict")
+                and attempt + 1 < RETRY_ATTEMPTS
+            ):
+                time.sleep(POLL_INTERVAL_SECONDS)
+                continue
+            raise
+
+
 def label(story: int) -> str:
     return f"Vérification QA #{story} (fictif)"
 
@@ -632,28 +652,35 @@ def create_and_accept_offer(
         raise QaError(f"the server returned no offer id for mandate {search_mandate_id}")
     offer = get_offer(server_url, busy_token, offer_id)
     number = offer.get("number") or ""
-    api(
-        server_url,
-        "POST",
-        f"/v1/offers/{offer_id}/send",
-        token=busy_token,
-        body={"version": offer.get("version", 0)},
-    )
+
+    def send():
+        current = get_offer(server_url, busy_token, offer_id)
+        return api(
+            server_url,
+            "POST",
+            f"/v1/offers/{offer_id}/send",
+            token=busy_token,
+            body={"version": current.get("version", 0)},
+        )
+
+    retry_on_version_conflict(send)
     link_id = mailpit_offer_link(number, search_mandate_id, f"buyer@{email_domain}", email_domain)
     buyer_offer = (api(server_url, "GET", f"/v1/offers/links/{link_id}", token=buyer_token) or {}).get("offer") or {}
     buyer_hash = buyer_offer.get("contentHash")
     if not buyer_hash:
         raise QaError(f"offer {offer_id}'s link carries no content hash")
-    api(
-        server_url,
-        "POST",
-        f"/v1/offers/links/{link_id}/sign",
-        token=buyer_token,
-        body={
-            "contentHash": buyer_hash,
-            "ipAddress": SIGNATURE_IP_ADDRESS,
-            "userAgent": SIGNATURE_USER_AGENT,
-        },
+    retry_on_version_conflict(
+        lambda: api(
+            server_url,
+            "POST",
+            f"/v1/offers/links/{link_id}/sign",
+            token=buyer_token,
+            body={
+                "contentHash": buyer_hash,
+                "ipAddress": SIGNATURE_IP_ADDRESS,
+                "userAgent": SIGNATURE_USER_AGENT,
+            },
+        )
     )
     wait_until(
         f"offer {offer_id} did not reach the owner",
@@ -665,16 +692,18 @@ def create_and_accept_offer(
     owner_hash = owner_offer.get("contentHash")
     if not owner_hash:
         raise QaError(f"offer {offer_id}'s owner link carries no content hash")
-    api(
-        server_url,
-        "POST",
-        f"/v1/offers/links/{link_id}/approve",
-        token=owner_token,
-        body={
-            "contentHash": owner_hash,
-            "ipAddress": SIGNATURE_IP_ADDRESS,
-            "userAgent": SIGNATURE_USER_AGENT,
-        },
+    retry_on_version_conflict(
+        lambda: api(
+            server_url,
+            "POST",
+            f"/v1/offers/links/{link_id}/approve",
+            token=owner_token,
+            body={
+                "contentHash": owner_hash,
+                "ipAddress": SIGNATURE_IP_ADDRESS,
+                "userAgent": SIGNATURE_USER_AGENT,
+            },
+        )
     )
     for mandate_id in (search_mandate_id, listing_mandate_id):
         wait_until(
@@ -693,32 +722,21 @@ def create_lease_agreement(
     template: dict,
 ) -> tuple[str, str, str]:
     """Creates and sends a Lease agreement on a listing mandate Under offer; returns its id and party links."""
-    created = None
-    for attempt in range(RETRY_ATTEMPTS):
-        try:
-            created = api(
-                server_url,
-                "POST",
-                f"/v1/mandates/{listing_mandate_id}/lease-agreement",
-                token=busy_token,
-                body=template,
-            ) or {}
-            break
-        except ApiError as error:
-            # The async final-PDF listener updates the accepted Offer's version right after the owner's approval:
-            # a lost optimistic-lock race is retried, bounded
-            if (
-                error.status == 409
-                and is_error(error, "offer:version-conflict")
-                and attempt + 1 < RETRY_ATTEMPTS
-            ):
-                time.sleep(POLL_INTERVAL_SECONDS)
-                continue
-            raise
-    lease_id = created.get("leaseAgreementId") if created else None
+    created = retry_on_version_conflict(
+        lambda: api(
+            server_url,
+            "POST",
+            f"/v1/mandates/{listing_mandate_id}/lease-agreement",
+            token=busy_token,
+            body=template,
+        )
+    ) or {}
+    lease_id = created.get("leaseAgreementId")
     if not lease_id:
         raise QaError(f"the server returned no lease agreement id for mandate {listing_mandate_id}")
-    api(server_url, "POST", f"/v1/lease-agreements/{lease_id}/send", token=busy_token)
+    retry_on_version_conflict(
+        lambda: api(server_url, "POST", f"/v1/lease-agreements/{lease_id}/send", token=busy_token)
+    )
     contract = get_contract(server_url, busy_token, str(lease_id))
     parties = contract.get("parties", [])
     owner = next((party for party in parties if party.get("role") == "OWNER"), None)
@@ -729,7 +747,9 @@ def create_lease_agreement(
 
 
 def cancel_lease_agreement(server_url: str, busy_token: str, lease_id: str) -> None:
-    api(server_url, "POST", f"/v1/lease-agreements/{lease_id}/cancel", token=busy_token)
+    retry_on_version_conflict(
+        lambda: api(server_url, "POST", f"/v1/lease-agreements/{lease_id}/cancel", token=busy_token)
+    )
 
 
 def accepted_offer_for_mandate(server_url: str, token: str, mandate: dict) -> int | None:
