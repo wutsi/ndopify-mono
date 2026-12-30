@@ -41,8 +41,8 @@ them as its Contract parties.
 _Avoid_: entity, person, account
 
 **Contract party** · *Contractant*:
-A Party named on a Contract, in a role: Mandator, Agent or Guarantor. Only a Contract party signs a Contract, and only
-for themselves.
+A Party named on a Contract, in a role: Mandator, Agent, Guarantor, Owner or Renter. Only a Contract party signs a
+Contract, and only for themselves.
 _Avoid_: signatory (not every party signs)
 
 **Mandator** · *Mandant*:
@@ -80,6 +80,11 @@ _Avoid_: property offer, listing request
 **Listing type** · *Type d'annonce*:
 Whether a Mandate or Listing is a Rental (*Location*) or a Sale (*Vente*).
 _Avoid_: transaction type, deal type
+
+**E-mail confirmation** · *Confirmation d'e-mail*:
+A Customer confirming the e-mail address given with a Mandate submitted from a public form, by opening the one-time
+link e-mailed for it. The Mandate is dispatched only once confirmed; the link expires.
+_Avoid_: verification, validation (see Approval)
 
 **Dispatch** · *Répartition*:
 Routing a new Mandate, exclusively and for a limited time, to the best-scoring Agent. If the Agent doesn't answer in
@@ -141,6 +146,11 @@ _Avoid_: title check, due diligence
 A document about a Property's title. A *Titre foncier* or a *Certificat de propriété* proves ownership; a *Plan de
 bornage* only describes the land.
 _Avoid_: deed, property paper
+
+**Mandate document** · *Document du mandat*:
+A document attached to a Mandate, such as an identity document, a proof of ownership or a financial document, with its
+pages and the fields the platform reads on it. An Offer announces some of them, never an identity document.
+_Avoid_: attachment, file, upload
 
 ## Visibility
 
@@ -314,3 +324,7 @@ _Avoid_: API key, token, password
 A fictitious account that plays one role, such as an Agent or a Contract party, so that a story can be verified without
 a real person's account. It has the rights of its role and nothing more.
 _Avoid_: test user, dummy account, demo user, bot
+
+**QA domain** · *Domaine de test*:
+The e-mail domain reserved for QA personas' addresses. On TEST, e-mail addressed to it goes to Mailpit instead of SMTP.
+_Avoid_: test domain, dummy domain, QA mailbox
