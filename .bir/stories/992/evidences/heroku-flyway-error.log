@@ -1,0 +1,20 @@
+2026-12-31T13:20:20.498144+00:00 app[web.1]: Caused by: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'flywayInitializer' defined in class path resource [org/springframework/boot/flyway/autoconfigure/FlywayAutoConfiguration$FlywayConfiguration.class]: Found more than one migration with version 65.0
+2026-12-31T13:20:20.498145+00:00 app[web.1]: -> /app/nested:/app/ndopify-server.jar/!BOOT-INF/classes/!/db/migration/test/V65_0__qa-personas.sql (SQL)
+2026-12-31T13:20:20.498145+00:00 app[web.1]: -> /app/nested:/app/ndopify-server.jar/!BOOT-INF/classes/!/db/migration/common/V65_0__earned-commission.sql (SQL)
+2026-12-31T13:20:20.498150+00:00 app[web.1]: Caused by: org.flywaydb.core.api.FlywayException: Found more than one migration with version 65.0
+2026-12-31T13:20:20.498151+00:00 app[web.1]: -> /app/nested:/app/ndopify-server.jar/!BOOT-INF/classes/!/db/migration/test/V65_0__qa-personas.sql (SQL)
+2026-12-31T13:20:20.498151+00:00 app[web.1]: -> /app/nested:/app/ndopify-server.jar/!BOOT-INF/classes/!/db/migration/common/V65_0__earned-commission.sql (SQL)
+2026-12-31T13:48:25.098130+00:00 app[web.1]: 2026-12-31 13:48:25,095 level=ERROR logger=o.s.b.SpringApplication Application run failed
+2026-12-31T13:48:25.098235+00:00 app[web.1]: Caused by: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'flywayInitializer' defined in class path resource [org/springframework/boot/flyway/autoconfigure/FlywayAutoConfiguration$FlywayConfiguration.class]: Found more than one migration with version 65.0
+2026-12-31T13:48:25.098235+00:00 app[web.1]: -> /app/nested:/app/ndopify-server.jar/!BOOT-INF/classes/!/db/migration/common/V65_0__earned-commission.sql (SQL)
+2026-12-31T13:48:25.098235+00:00 app[web.1]: -> /app/nested:/app/ndopify-server.jar/!BOOT-INF/classes/!/db/migration/test/V65_0__qa-personas.sql (SQL)
+2026-12-31T13:48:25.098311+00:00 app[web.1]: Caused by: org.flywaydb.core.api.FlywayException: Found more than one migration with version 65.0
+2026-12-31T13:48:25.098312+00:00 app[web.1]: -> /app/nested:/app/ndopify-server.jar/!BOOT-INF/classes/!/db/migration/common/V65_0__earned-commission.sql (SQL)
+2026-12-31T13:48:25.098314+00:00 app[web.1]: -> /app/nested:/app/ndopify-server.jar/!BOOT-INF/classes/!/db/migration/test/V65_0__qa-personas.sql (SQL)
+2026-12-31T13:48:43.080523+00:00 app[web.1]: 2026-12-31 13:48:43,078 level=ERROR logger=o.s.b.SpringApplication Application run failed
+2026-12-31T13:48:43.080588+00:00 app[web.1]: Caused by: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'flywayInitializer' defined in class path resource [org/springframework/boot/flyway/autoconfigure/FlywayAutoConfiguration$FlywayConfiguration.class]: Found more than one migration with version 65.0
+2026-12-31T13:48:43.080589+00:00 app[web.1]: -> /app/nested:/app/ndopify-server.jar/!BOOT-INF/classes/!/db/migration/common/V65_0__earned-commission.sql (SQL)
+2026-12-31T13:48:43.080589+00:00 app[web.1]: -> /app/nested:/app/ndopify-server.jar/!BOOT-INF/classes/!/db/migration/test/V65_0__qa-personas.sql (SQL)
+2026-12-31T13:48:43.080594+00:00 app[web.1]: Caused by: org.flywaydb.core.api.FlywayException: Found more than one migration with version 65.0
+2026-12-31T13:48:43.080594+00:00 app[web.1]: -> /app/nested:/app/ndopify-server.jar/!BOOT-INF/classes/!/db/migration/common/V65_0__earned-commission.sql (SQL)
+2026-12-31T13:48:43.080595+00:00 app[web.1]: -> /app/nested:/app/ndopify-server.jar/!BOOT-INF/classes/!/db/migration/test/V65_0__qa-personas.sql (SQL)
