@@ -30,6 +30,8 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.listing.dto.UpdateListingRequest
 import com.wutsi.ndopify.listing.server.dao.ListingRepository
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.listing.server.event.ListingPublicationRequestedEvent
+import com.wutsi.ndopify.listing.server.event.ListingVerificationRequestedEvent
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.OwnershipVerification
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationReason
@@ -43,6 +45,7 @@ import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.domain.LocationEntity
 import com.wutsi.ndopify.refdata.server.service.LocationService
 import org.mockito.Mockito.verifyNoInteractions
+import org.springframework.context.ApplicationEventPublisher
 import java.time.Clock
 import java.time.LocalDate
 import java.util.Date
@@ -66,6 +69,7 @@ class ListingServiceTest {
     private val accessService = mock<ListingAccessService>()
     private val ownershipVerdictService = mock<OwnershipVerdictService>()
     private val clock = mock<Clock>()
+    private val eventPublisher = mock<ApplicationEventPublisher>()
     private val service = ListingService(
         dao,
         mandateService,
@@ -79,6 +83,7 @@ class ListingServiceTest {
         ownershipVerdictService,
         true,
         clock,
+        eventPublisher,
     )
 
     private val openService = ListingService(
@@ -94,6 +99,7 @@ class ListingServiceTest {
         ownershipVerdictService,
         false,
         clock,
+        eventPublisher,
     )
 
     private val agent = AgentEntity(id = 20L)
@@ -238,6 +244,27 @@ class ListingServiceTest {
     }
 
     @Test
+    fun `verify publishes a verification requested event`() {
+        doReturn(Optional.of(building)).whenever(dao).findById(102L)
+        doAnswer { it.getArgument<ListingEntity>(0) }.whenever(dao).save(any())
+        doReturn(sections()).whenever(sectionService).summaries(building)
+
+        service.verify(102L)
+
+        verify(eventPublisher).publishEvent(ListingVerificationRequestedEvent(listingId = 102L, tenantId = 1L))
+    }
+
+    @Test
+    fun `a refused verify publishes no event`() {
+        doReturn(Optional.of(listing.copy(status = ListingStatus.VERIFIED))).whenever(dao).findById(101L)
+
+        val ex = assertFailsWith<ConflictException> { service.verify(101L) }
+
+        assertEquals(ErrorCode.LISTING_NOT_DRAFT, ex.error.code)
+        verifyNoInteractions(eventPublisher)
+    }
+
+    @Test
     fun `a verified listing with a verified owner is sent for publication`() {
         val verified = listing.copy(status = ListingStatus.VERIFIED)
         doReturn(OwnershipVerification(status = OwnershipVerificationStatus.VERIFIED))
@@ -249,6 +276,30 @@ class ListingServiceTest {
         assertEquals(ListingStatus.PUBLISHING, result.status)
         assertEquals(0, result.retries)
         assertTrue(result.ownershipVerified)
+        verifyNoInteractions(eventPublisher)
+    }
+
+    @Test
+    fun `publish publishes a publication requested event`() {
+        val verified = listing.copy(status = ListingStatus.VERIFIED)
+        doReturn(Optional.of(verified)).whenever(dao).findById(101L)
+        doReturn(OwnershipVerification(status = OwnershipVerificationStatus.VERIFIED))
+            .whenever(ownershipVerdictService).verify(verified.mandate)
+        doAnswer { it.getArgument<ListingEntity>(0) }.whenever(dao).save(any())
+
+        service.publish(101L)
+
+        verify(eventPublisher).publishEvent(ListingPublicationRequestedEvent(listingId = 101L, tenantId = 1L))
+    }
+
+    @Test
+    fun `a refused publish publishes no event`() {
+        doReturn(Optional.of(listing)).whenever(dao).findById(101L)
+
+        val ex = assertFailsWith<ConflictException> { service.publish(101L) }
+
+        assertEquals(ErrorCode.LISTING_NOT_VERIFIED, ex.error.code)
+        verifyNoInteractions(eventPublisher)
     }
 
     @Test

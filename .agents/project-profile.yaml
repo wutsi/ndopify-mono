@@ -122,7 +122,7 @@ environment:
       - https://cdn.jsdelivr.net
     before: # once per story before its checks: ends earlier QA leftovers, guards the reserved cities and QA addresses, then creates the story's starting states
       - run: python3 scripts/qa-setup.py {story} ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com
-        timeout: 1800                   # Second: the story-936 set-up waits on the TEST Listing verify/publish crons and the models
+        timeout: 1800                   # Second: the story-936 set-up waits on the Listing verification and publication models
     after: # once per story, whatever the result
       - run: python3 scripts/qa-cleanup.py {story} ${NDOPIFY_SERVER_URL} https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com
     personas:

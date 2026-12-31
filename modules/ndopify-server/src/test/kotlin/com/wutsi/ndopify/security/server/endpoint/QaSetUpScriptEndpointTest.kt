@@ -14,7 +14,6 @@ import com.wutsi.ndopify.contract.dto.ContractType
 import com.wutsi.ndopify.contract.server.dao.ContractPartyRepository
 import com.wutsi.ndopify.contract.server.dao.ContractRepository
 import com.wutsi.ndopify.contract.server.service.ContractHasher
-import com.wutsi.ndopify.listing.server.job.ListingJobs
 import com.wutsi.ndopify.listing.server.service.publisher.ListingContentGenerator
 import com.wutsi.ndopify.listing.server.service.publisher.ListingContentInfo
 import com.wutsi.ndopify.listing.server.service.verifier.ListingImageInfo
@@ -22,7 +21,6 @@ import com.wutsi.ndopify.listing.server.service.verifier.ListingImageInfoExtract
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.platform.storage.local.StorageServiceLocal
-import com.wutsi.ndopify.platform.tenant.TenantContext
 import org.jsoup.parser.Parser
 import org.junit.jupiter.api.AfterAll
 import org.springframework.beans.factory.annotation.Autowired
@@ -119,9 +117,6 @@ class QaSetUpScriptEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
     @Autowired
     private lateinit var contractPartyDao: ContractPartyRepository
-
-    @Autowired
-    private lateinit var jobs: ListingJobs
 
     @MockitoBean
     private lateinit var storageProvider: StorageServiceProvider
@@ -234,7 +229,7 @@ class QaSetUpScriptEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `AC3 - story 936 gets two rental Listing mandates Under offer, one awaiting its Lease agreement's signatures and one cancelled`() {
+    fun `AC4 - story 936 gets two rental Listing mandates Under offer, one awaiting its Lease agreement's signatures and one cancelled`() {
         val run = runSetup(STORY_UNDER_OFFER)
 
         assertEquals(0, run.exitCode, run.output)
@@ -1053,7 +1048,6 @@ class QaSetUpScriptEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(COMMAND_TIMEOUT_SECONDS)
         var timedOut = false
         while (process.isAlive) {
-            driveJobs()
             if (System.currentTimeMillis() > deadline) {
                 timedOut = true
                 process.destroyForcibly()
@@ -1066,30 +1060,6 @@ class QaSetUpScriptEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         errReader.join(5000)
         assertFalse(timedOut, "$script timed out")
         return Run(process.exitValue(), stdout.toString(), stderr.toString())
-    }
-
-    // Drives the TEST Listing crons' jobs while a command waits for its Listing to be verified and published. The jobs
-    // set and clear TenantContext on this thread, so the test's own tenant is restored afterwards.
-    private fun driveJobs() {
-        val tenant = TenantContext.get()
-        try {
-            val toVerify = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM T_LISTING WHERE status = 'UNDER_VERIFICATION'",
-                Int::class.java,
-            )!!
-            if (toVerify > 0) {
-                jobs.verify()
-            }
-            val toPublish = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM T_LISTING WHERE status IN ('VERIFIED', 'PUBLISHING')",
-                Int::class.java,
-            )!!
-            if (toPublish > 0) {
-                jobs.publish()
-            }
-        } finally {
-            if (tenant != null) TenantContext.set(tenant) else TenantContext.remove()
-        }
     }
 
     private fun printedValue(stdout: String, key: String): String {

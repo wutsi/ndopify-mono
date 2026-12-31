@@ -1,15 +1,22 @@
 package com.wutsi.ndopify.listing.server.endpoint
 
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.server.dao.ListingRepository
+import com.wutsi.ndopify.listing.server.service.publisher.ListingContentGenerator
+import com.wutsi.ndopify.listing.server.service.publisher.ListingContentInfo
 import com.wutsi.ndopify.mandate.dto.OverrideOwnershipVerificationRequest
 import com.wutsi.ndopify.refdata.dto.RoleCode
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.jdbc.Sql
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -24,6 +31,15 @@ class OverrideOwnershipPublishEndpointTest : AuthorizationAwareEndpointIntegrati
     @Autowired
     private lateinit var listingDao: ListingRepository
 
+    @MockitoBean
+    private lateinit var generator: ListingContentGenerator
+
+    @BeforeTest
+    fun setUpGenerator() {
+        doReturn(ListingContentInfo(title = "Appartement à louer, 3 chambres, Yaoundé (Bastos)"))
+            .whenever(generator).generate(any())
+    }
+
     @Test
     fun `an override lets the gate publish`() {
         assertEquals(HttpStatus.CONFLICT, publish(104).statusCode)
@@ -31,7 +47,8 @@ class OverrideOwnershipPublishEndpointTest : AuthorizationAwareEndpointIntegrati
         assertEquals(HttpStatus.NO_CONTENT, override(5).statusCode)
 
         assertEquals(HttpStatus.OK, publish(104).statusCode)
-        assertEquals(ListingStatus.PUBLISHING, listingDao.findById(104L).get().status)
+        awaitAsyncTasks()
+        assertEquals(ListingStatus.PUBLISHED, listingDao.findById(104L).get().status)
     }
 
     @Test
