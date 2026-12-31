@@ -3,6 +3,7 @@ package com.wutsi.ndopify.sandbox.world
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.match.dto.MatchStatus
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -16,6 +17,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -292,6 +294,29 @@ class SandboxVisitsAndOffersTest {
     }
 
     @Test
+    fun `AC5 - the closed Deals' offers are closed accepted Offers`() {
+        val world = SandboxWorld(Clock.fixed(Instant.parse("2026-12-18T22:30:00Z"), ZoneOffset.UTC))
+        val mandates = SandboxMandates(world, Personas(world))
+        val visitsAndOffers = SandboxVisitsAndOffers(world, mandates, SandboxListings(world, mandates))
+
+        listOf(
+            Triple(SandboxVisitsAndOffers.CLOSED_SALE_OFFER, SandboxListings.CLOSED_SALE_LISTING, SandboxListings.CLOSED_SALE_MATCH),
+            Triple(SandboxVisitsAndOffers.CLOSED_CO_BROKERED_OFFER, SandboxListings.CLOSED_CO_BROKERED_LISTING, SandboxListings.CLOSED_CO_BROKERED_MATCH),
+            Triple(SandboxVisitsAndOffers.CLOSED_NO_RATE_OFFER, SandboxListings.CLOSED_NO_RATE_LISTING, SandboxListings.CLOSED_NO_RATE_MATCH),
+            Triple(SandboxVisitsAndOffers.CLOSED_RENTAL_OFFER, SandboxListings.CLOSED_RENTAL_LISTING, SandboxListings.CLOSED_RENTAL_MATCH),
+        ).forEach { (id, listingId, matchId) ->
+            val offer = visitsAndOffers.offer(id)!!
+            assertEquals(OfferStatus.OWNER_APPROVED, offer.status, "$id")
+            assertEquals(listingId, offer.listingId, "$id")
+            assertEquals(matchId, offer.matchId, "$id")
+            assertEquals(OfferCloseReason.DEAL_CLOSED, offer.closeReason, "$id")
+            assertNotNull(offer.closedAt, "$id")
+            assertTrue(offer.closedAt!!.toInstant().isBefore(world.startedAt), "$id")
+            assertTrue(!offer.closedAt!!.before(offer.createdAt), "$id")
+        }
+    }
+
+    @Test
     fun `AC6 - one request is bookable and the other no longer is, whatever the start's hour`() {
         // 22:30Z is 23:30 in Douala and 23:30Z the next day there; 05:00Z is before both slots, 15:00Z after the start day's
         listOf("2026-12-18T22:30:00Z", "2026-12-18T23:30:00Z", "2026-03-10T05:00:00Z", "2026-03-10T15:00:00Z").forEach { start ->
@@ -345,8 +370,18 @@ class SandboxVisitsAndOffersTest {
             assertEquals(ListingStatus.PUBLISHED, listings.listing(match.listingId)!!.status)
             assertTrue(match.answeredAt!!.before(visit.createdAt), "${visit.id}")
         }
-        // Last, so that the photos of the listings before them, rotated by position, stay as they were
-        assertEquals(listOf(5111L, 5112L), listings.listings.takeLast(2).map { it.id })
+        // The new closed listings come after them, so every earlier listing keeps its position and its rotated photos
+        assertEquals(
+            listOf(
+                SandboxListings.REQUESTED_VISIT_LISTING,
+                SandboxListings.UNBOOKABLE_VISIT_LISTING,
+                SandboxListings.CLOSED_SALE_LISTING,
+                SandboxListings.CLOSED_CO_BROKERED_LISTING,
+                SandboxListings.CLOSED_NO_RATE_LISTING,
+                SandboxListings.CLOSED_RENTAL_LISTING,
+            ),
+            listings.listings.takeLast(6).map { it.id },
+        )
     }
 
     @Test

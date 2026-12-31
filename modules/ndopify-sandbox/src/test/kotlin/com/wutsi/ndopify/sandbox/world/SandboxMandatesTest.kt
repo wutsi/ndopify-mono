@@ -6,6 +6,7 @@ import com.wutsi.ndopify.contract.dto.ContractType
 import com.wutsi.ndopify.contract.dto.LeaseChargeBearer
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.refdata.dto.Money
@@ -378,6 +379,50 @@ class SandboxMandatesTest {
     }
 
     @Test
+    fun `AC5 - the busy agent's closed mandates record their Earned commission`() {
+        val closed = mandates.mandates.filter { it.status == MandateStatus.CLOSED && it.agentId == Personas.BUSY_AGENT_ID }
+        assertEquals(
+            listOf(
+                SandboxMandates.CLOSED_SALE,
+                SandboxMandates.CLOSED_SAME_AGENT_LISTING,
+                SandboxMandates.CLOSED_CO_BROKERED_LISTING,
+                SandboxMandates.CLOSED_NO_RATE_LISTING,
+                SandboxMandates.CLOSED_RENTAL,
+            ),
+            closed.map { it.id },
+        )
+        val start = world.startedAt
+        closed.forEach { mandate ->
+            assertNotNull(mandate.closedAt, "${mandate.id}")
+            assertTrue(mandate.closedAt!!.toInstant().isBefore(start), "${mandate.id}")
+            assertTrue(!mandate.closedAt!!.before(mandate.approvedAt), "${mandate.id}")
+            assertTrue(!mandate.createdAt.before(mandates.customers.single { it.id == mandate.customerId }.createdAt), "${mandate.id}")
+        }
+
+        val sale = closed.first { it.id == SandboxMandates.CLOSED_SALE }
+        assertEquals(Money(12_000_000, "XAF"), sale.earnedCommission!!.commission)
+        assertEquals(Money(240_000_000, "XAF"), sale.earnedCommission!!.base)
+        assertNull(sale.earnedCommission!!.leaseTerm)
+
+        // The recorded 245 000, not 8,33 % of the mandate's own 200 000 x 12 (199 920 -> 200 000)
+        val rental = closed.first { it.id == SandboxMandates.CLOSED_RENTAL }
+        assertEquals(200_000L, rental.price.amount)
+        assertEquals(Money(245_000, "XAF"), rental.earnedCommission!!.commission)
+        assertEquals(Money(2_940_000, "XAF"), rental.earnedCommission!!.base)
+        assertEquals(12, rental.earnedCommission!!.leaseTerm)
+
+        val coBrokered = closed.first { it.id == SandboxMandates.CLOSED_CO_BROKERED_LISTING }
+        assertEquals(CoBrokerage(50, Money(150_000, "XAF"), Money(3_600_000, "XAF")), mandates.coBrokerage(coBrokered.id))
+        assertEquals(Money(150_000, "XAF"), coBrokered.earnedCommission!!.coBrokerageShare)
+        assertEquals(Money(150_000, "XAF"), coBrokered.earnedCommission!!.earned)
+        listOf(SandboxMandates.CLOSED_SAME_AGENT_LISTING, SandboxMandates.CLOSED_NO_RATE_LISTING).forEach { id ->
+            assertEquals(CoBrokerage(50), mandates.coBrokerage(id), "$id")
+        }
+        assertNull(closed.first { it.id == SandboxMandates.CLOSED_NO_RATE_LISTING }.contractId)
+        assertNull(closed.first { it.id == SandboxMandates.CLOSED_NO_RATE_LISTING }.earnedCommission)
+    }
+
+    @Test
     fun `AC7 - the new mandates are states the server produces at any start`() {
         // None for ASSIGNED: no contract yet
         val contractStatuses = mapOf(
@@ -385,6 +430,7 @@ class SandboxMandatesTest {
             MandateStatus.APPROVED to ContractStatus.SIGNED,
             MandateStatus.UNDER_OFFER to ContractStatus.SIGNED,
             MandateStatus.CANCELLED to ContractStatus.CANCELLED,
+            MandateStatus.CLOSED to ContractStatus.SIGNED,
         )
         listOf(
             "2026-03-10T09:00:00Z",
@@ -400,9 +446,17 @@ class SandboxMandatesTest {
                 val customer = mandates.customers.single { it.id == mandate.customerId }
                 assertFalse(mandate.createdAt.before(customer.createdAt), "$start ${mandate.id}")
                 val contract = mandates.contracts.singleOrNull { it.id == mandate.contractId }
-                assertEquals(contractStatuses[mandate.status], contract?.status, "$start ${mandate.id}")
-                contract?.let {
-                    assertEquals(mandate.status == MandateStatus.CANCELLED, it.renewalEnded, "$start ${it.id}")
+                if (mandate.contractId == null) {
+                    assertNull(contract, "$start ${mandate.id}")
+                } else {
+                    assertEquals(contractStatuses[mandate.status], contract?.status, "$start ${mandate.id}")
+                    contract?.let {
+                        assertEquals(
+                            mandate.status in setOf(MandateStatus.CANCELLED, MandateStatus.CLOSED),
+                            it.renewalEnded,
+                            "$start ${it.id}",
+                        )
+                    }
                 }
             }
 

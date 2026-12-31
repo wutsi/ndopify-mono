@@ -74,6 +74,7 @@ class MandateEndpoints(
                 visitFee = service.visitFee(mandate),
                 tenantCountry = tenantCountry(),
                 withNationality = access.canSeeNationality(mandate), // Never the agent it's only offered to
+                earnedCommission = if (access.canSeeCommission(mandate)) service.earnedCommission(mandate) else null,
             )
         )
     }

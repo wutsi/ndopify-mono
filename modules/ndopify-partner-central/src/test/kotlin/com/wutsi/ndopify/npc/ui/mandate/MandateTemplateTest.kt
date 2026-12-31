@@ -24,6 +24,7 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.DocumentStatus
 import com.wutsi.ndopify.mandate.dto.DocumentType
+import com.wutsi.ndopify.mandate.dto.EarnedCommission
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateCancellationCode
 import com.wutsi.ndopify.mandate.dto.MandateDocument
@@ -551,6 +552,67 @@ class MandateTemplateTest {
             listOf("Durée", "Commission"),
             section.select(".review__term").map { it.text() }.take(2),
         )
+    }
+
+    @Test
+    fun `AC1 - a closed mandate's Commission row reads its recorded Commission`() {
+        doReturn(
+            APPROVED.copy(
+                status = MandateStatus.CLOSED,
+                closedAt = date("2026-12-22T10:00:00Z"),
+                listingType = ListingType.RENTAL,
+                leaseTerm = 12,
+                earnedCommission = EarnedCommission(
+                    rate = 8.33,
+                    commission = Money(245_000, "XAF"),
+                    base = Money(2_940_000, "XAF"),
+                    leaseTerm = 12,
+                ),
+            ),
+        ).whenever(mandateClient).get(201)
+        doReturn(CONTRACT.copy(commissionRate = 8.33)).whenever(contractClient).get("c-201")
+
+        val section = render(get("/mandates/201")).selectFirst("[data-terms-section]")!!
+
+        assertEquals(
+            ("8,33 %\u00A0—\u00A0" + FORMATTER.compactMoney(245_000, "XAF")).replace('\u00A0', ' '),
+            section.selectFirst("[data-terms-commission]")?.text(),
+        )
+        val hint = section.selectFirst("[data-terms-commission-hint]")!!
+        assertTrue(hint.hasClass("hint"))
+        assertEquals("Commission", hint.closest(".review__item")?.selectFirst(".review__term")?.text())
+        assertEquals("Calculée sur 12 mois du loyer convenu.", hint.text().replace('\u00A0', ' '))
+    }
+
+    @Test
+    fun `AC3 - a closed mandate with no record keeps its rate alone without a hint`() {
+        doReturn(APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-12-22T10:00:00Z")))
+            .whenever(mandateClient).get(201)
+        doReturn(CONTRACT.copy(commissionRate = 8.33)).whenever(contractClient).get("c-201")
+
+        val section = render(get("/mandates/201")).selectFirst("[data-terms-section]")!!
+
+        assertEquals("8,33 % du loyer total sur la durée du bail signé", section.selectFirst("[data-terms-commission]")?.text())
+        assertNull(section.selectFirst("[data-terms-commission-hint]"))
+    }
+
+    @Test
+    fun `AC3 - a closed chat-onboarded listing has no Commission row`() {
+        doReturn(
+            MANDATE.copy(
+                status = MandateStatus.CLOSED,
+                closedAt = date("2026-12-22T10:00:00Z"),
+                mandateType = MandateType.LISTING,
+                listingType = ListingType.RENTAL,
+                contractId = null,
+            ),
+        ).whenever(mandateClient).get(201)
+
+        val section = render(get("/mandates/201")).selectFirst("[data-terms-section]")!!
+
+        assertTrue(section.text().contains("Le contrat n'a pas été envoyé."))
+        assertNull(section.selectFirst("[data-terms-commission]"))
+        assertFalse(section.select(".review__term").any { it.text() == "Commission" })
     }
 
     @Test

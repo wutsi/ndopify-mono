@@ -1,7 +1,9 @@
 package com.wutsi.ndopify.mandate.server.mapper
 
+import com.wutsi.ndopify.mandate.dto.EarnedCommission
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateSummary
+import com.wutsi.ndopify.mandate.server.domain.EarnedCommissionEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.service.MandateNationality
 import com.wutsi.ndopify.refdata.dto.Money
@@ -19,6 +21,7 @@ class MandateMapper {
         visitFee: Money = Money(),
         tenantCountry: String? = null,
         withNationality: Boolean = false,
+        earnedCommission: EarnedCommissionEntity? = null,
     ): Mandate {
         return Mandate(
             id = entity.id ?: -1,
@@ -77,6 +80,7 @@ class MandateMapper {
             dealOfferId = entity.dealOfferId,
             dealMatchId = entity.dealMatchId,
             dealOutside = entity.dealOutside,
+            earnedCommission = earnedCommission?.let { toEarnedCommission(it) },
             cancellationCode = entity.cancellationCode,
             cancellationReason = entity.cancellationReason,
             version = entity.version ?: 0,
@@ -121,6 +125,24 @@ class MandateMapper {
             closedAt = entity.closedAt,
             createdAt = entity.createdAt,
             modifiedAt = entity.modifiedAt,
+        )
+    }
+
+    /**
+     * The recorded closing figures (#941, PRD-009 §7) as a closed Mandate's Agent reads them (#942): the contract's
+     * Commission rate, the Mandate's own rounded Commission, the Deal's base and lease term, the Co-brokerage rate and
+     * share when two Agents shared the Deal, and the Earned commission.
+     */
+    fun toEarnedCommission(entity: EarnedCommissionEntity): EarnedCommission {
+        val currency = entity.currencyCode
+        return EarnedCommission(
+            rate = entity.commissionRate.toDouble(),
+            commission = Money(entity.commissionAmount, currency),
+            base = Money(entity.base, currency),
+            leaseTerm = entity.leaseTerm,
+            coBrokerageRate = entity.coBrokerageRate,
+            coBrokerageShare = entity.coBrokerageShare?.let { Money(it, currency) },
+            earned = Money(entity.earnedAmount, currency),
         )
     }
 

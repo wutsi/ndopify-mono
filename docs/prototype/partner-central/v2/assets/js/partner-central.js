@@ -2358,6 +2358,99 @@
                 movingPeriod: "WITHIN_1_MONTH"
             }
         },
+        322: {
+            party: "bailleur",
+            listingType: "SALE",
+            createdAt: -40,
+            initial: { status: "CLOSED", acceptedAt: -38, requestedAt: -36, approvedAt: -34, closedAt: -1,
+                finalPrice: 500000000, dealOfferId: "8080", buyerApprovedAt: -5, ownerApprovedAt: -1,
+                closedClientName: "Ariane Tchouta", closedClientMandate: "331" },
+            coBrokerageShare: 50,
+            contact: {
+                firstName: "Léonie",
+                lastName: "Ngo Bassong",
+                whatsapp: "+237699667788",
+                email: "l.ngobassong@example.com",
+                period: "Matin"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonapriso"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "VILLA",
+                rooms: "5",
+                parkings: "2",
+                area: 400,
+                amenities: ["dedicatedWaterMeter", "waterTank", "dedicatedElectricityMeter", "generatorSet",
+                    "roadPaved", "securedFenced", "securityGuard"],
+                price: 500000000,
+                movingPeriod: "WITHIN_1_MONTH",
+                comments: "Villa avec titre foncier, visite sur rendez-vous."
+            }
+        },
+        324: {
+            party: "bailleur",
+            createdAt: -30,
+            initial: { status: "CLOSED", acceptedAt: -30, approvedAt: -30, closedAt: -1,
+                finalPrice: 180000, dealOfferId: "8082", buyerApprovedAt: -4, ownerApprovedAt: -1,
+                closedClientName: "Boris Tchatchoua", closedClientMandate: "333" },
+            contact: {
+                firstName: "Hervé",
+                lastName: "Ekambi",
+                whatsapp: "+237699440312",
+                email: "h.ekambi@example.com",
+                period: "Soirée"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Akwa"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "STUDIO",
+                furnitureType: "FURNISHED",
+                rooms: "1",
+                parkings: "0",
+                area: 35,
+                amenities: ["dedicatedElectricityMeter", "waterTank"],
+                price: 180000,
+                movingPeriod: "WITHIN_1_MONTH",
+                securityDeposit: 2,
+                advanceRent: 2,
+                leaseTerm: 12,
+                comments: "Ajouté depuis le chat."
+            }
+        },
+        325: {
+            party: "bailleur",
+            createdAt: -35,
+            initial: { status: "CLOSED", acceptedAt: -33, requestedAt: -31, approvedAt: -29, closedAt: -1,
+                finalPrice: 300000, dealOfferId: "8081", buyerApprovedAt: -6, ownerApprovedAt: -1,
+                closedClientName: "Ariane Tchouta", closedClientMandate: "332" },
+            coBrokerageShare: 50,
+            contact: {
+                firstName: "Emmanuel",
+                lastName: "Nkolo",
+                whatsapp: "+237699771122",
+                email: "e.nkolo@example.com",
+                period: "Matin"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonapriso"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT",
+                furnitureType: "FURNISHED",
+                rooms: "3",
+                parkings: "1",
+                area: 110,
+                amenities: ["dedicatedWaterMeter", "dedicatedElectricityMeter", "securedFenced", "generatorSet"],
+                price: 300000,
+                movingPeriod: "WITHIN_1_MONTH",
+                securityDeposit: 2,
+                advanceRent: 2,
+                leaseTerm: 12,
+                comments: "Meublé, disponible immédiatement."
+            }
+        },
         // #738: the search mandates of the new proposal-card samples on mandates 203 / 314 / 319 (the agent's own
         // clients: their cards link to their search mandate page). No card on index.html: opened by URL only.
         231: {
@@ -2873,6 +2966,15 @@
         302: { commissionRate: "7" }
     };
 
+    var RECORDED_COMMISSIONS = {
+        301: { rate: "5", base: 240000000, leaseTerm: null, coBrokerageShare: null },
+        304: { rate: "5", base: 240000000, leaseTerm: null, coBrokerageShare: null },
+        313: { rate: "8,33", base: 2940000, leaseTerm: 12, coBrokerageShare: null },
+        314: { rate: "8,33", base: 2940000, leaseTerm: 12, coBrokerageShare: null },
+        322: { rate: "5", base: 500000000, leaseTerm: null, coBrokerageShare: 12500000 },
+        325: { rate: "8,33", base: 3600000, leaseTerm: 12, coBrokerageShare: 150000 }
+    };
+
     var STATUS_TAGS = {
         ASSIGNED: ["Assigné", "info"],
         PENDING_APPROVAL: ["En approbation", "warning"],
@@ -3103,6 +3205,19 @@
         return closed
             ? "Calculée sur " + months + " du loyer convenu."
             : "Estimée sur " + months + " de loyer ; le montant définitif dépend du bail\u00A0signé.";
+    }
+
+    function recordedCommissionOf(id) {
+        var record = RECORDED_COMMISSIONS[id];
+        if (!record) return null;
+        var value = Number(String(record.rate).replace(",", "."));
+        return {
+            rate: record.rate,
+            base: record.base,
+            leaseTerm: record.leaseTerm,
+            amount: isFinite(value) ? roundCommissionAmount(record.base * value / 100) : null,
+            coBrokerageShare: record.coBrokerageShare
+        };
     }
 
     function partyWords(mandate) {
@@ -4108,6 +4223,36 @@
             price: 235000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
             comment: "Le client propose 235 000 FCFA.", documents: [],
             initial: { status: "EXPIRED", createdAt: -9, sentAt: -8, deadline: -4, expiredAt: -4 }
+        },
+        8080: {
+            matchId: "9701", searchMandateId: "331", listingMandateId: "322", listingId: "604",
+            listingType: "SALE", selfA: false, selfB: true,
+            property: { type: "VILLA", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Ariane Tchouta", ownerName: "Léonie Ngo Bassong",
+            price: 500000000, depositAmount: 10000000,
+            comment: "Offre au prix demandé, financement déjà accordé.", documents: [],
+            initial: { status: "ACCEPTED", createdAt: -10, submittedAt: -9, buyerApprovedAt: -5, forwardedAt: -5,
+                expiresAt: -3, answeredAt: -1, answeredBy: "OWNER", ownerApprovedAt: -1 }
+        },
+        8081: {
+            matchId: "9702", searchMandateId: "332", listingMandateId: "325", listingId: "605",
+            listingType: "RENTAL", selfA: false, selfB: true,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Ariane Tchouta", ownerName: "Emmanuel Nkolo",
+            price: 300000, advanceRent: 2, securityDeposit: 2, leaseTerm: 12,
+            comment: "Bail de 12 mois, entrée au 1er janvier.", documents: [],
+            initial: { status: "ACCEPTED", createdAt: -11, submittedAt: -10, buyerApprovedAt: -6, forwardedAt: -6,
+                expiresAt: -4, answeredAt: -1, answeredBy: "OWNER", ownerApprovedAt: -1 }
+        },
+        8082: {
+            matchId: "9703", searchMandateId: "333", listingMandateId: "324", listingId: "606",
+            listingType: "RENTAL", selfA: false, selfB: true,
+            property: { type: "STUDIO", neighbourhood: "Akwa", city: "Douala" },
+            buyerName: "Boris Tchatchoua", ownerName: "Hervé Ekambi",
+            price: 180000, advanceRent: 2, securityDeposit: 2, leaseTerm: 12,
+            comment: "Studio meublé, bail de 12 mois.", documents: [],
+            initial: { status: "ACCEPTED", createdAt: -9, submittedAt: -8, buyerApprovedAt: -4, forwardedAt: -4,
+                expiresAt: -2, answeredAt: -1, answeredBy: "OWNER", ownerApprovedAt: -1 }
         },
         // #737: the single ended offer of search 317's stayed match 9317 (#43's expired offer); ended yesterday,
         // within #731's grace window, so the stayed card and the search's activity line both count it.
@@ -6177,8 +6322,25 @@
                 return;
             }
             $("[data-terms-duration]").textContent = contract.durationMonths + " mois";
-            $("[data-terms-commission]").textContent = commissionLabel(id, contract.commissionRate);
-            var commissionNote = commissionHint(id);
+            var commissionText;
+            var commissionNote;
+            if (state.status === "CLOSED") {
+                var recorded = recordedCommissionOf(id);
+                if (recorded) {
+                    commissionText = formatRate(recorded.rate) + " %\u00A0—\u00A0" + formatMoney(recorded.amount);
+                    commissionNote = isSale(id)
+                        ? "Calculée sur le prix de vente final."
+                        : "Calculée sur " + recorded.leaseTerm + "\u00A0mois du loyer convenu.";
+                } else {
+                    commissionText = formatRate(contract.commissionRate) + " % " +
+                        (isSale(id) ? "du prix de vente" : "du loyer total sur la durée du bail\u00A0signé");
+                    commissionNote = null;
+                }
+            } else {
+                commissionText = commissionLabel(id, contract.commissionRate);
+                commissionNote = commissionHint(id);
+            }
+            $("[data-terms-commission]").textContent = commissionText;
             var commissionHintEl = $("[data-terms-commission-hint]");
             commissionHintEl.hidden = commissionNote == null;
             if (commissionNote) $("[data-terms-commission-hint-text]", commissionHintEl).textContent = commissionNote;
@@ -6257,7 +6419,18 @@
                 return;
             }
             section.hidden = false;
-            var info = coBrokerageOf(id);
+            var info;
+            if (state.status === "CLOSED") {
+                var recorded = recordedCommissionOf(id);
+                var recordedShare = recorded && recorded.coBrokerageShare != null ? recorded.coBrokerageShare : null;
+                info = {
+                    share: coBrokerageShareOf(id),
+                    amount: recordedShare,
+                    base: recordedShare != null ? recorded.base : null
+                };
+            } else {
+                info = coBrokerageOf(id);
+            }
             var frozen = coBrokerageFrozen(state);
             var edit = $("[data-co-brokerage-edit]", section);
             edit.hidden = frozen || ACTIVE_STATUSES.indexOf(state.status) === -1;
@@ -6617,13 +6790,16 @@
                     if (closedSample[key]) state[key] = Date.now() + closedSample[key] * DAY_MS;
                 });
                 if (params.get("state") === "closed-sale") {
-                    state.closedListingId = state.closedListingId || "601";
+                    if (MANDATES[id].party === "bailleur") {
+                        state.closedListingId = state.closedListingId || "601";
+                    }
                     if (id === "304") state.closedByMandate = "301";
                     if (id === "301") {
                         state.closedClientName = state.closedClientName || "Patrice Owona";
                         state.closedClientMandate = "304";
                     }
                 }
+                saveState(id, state);
             }
             // #516: ?offers=under-offer is the approved "Sous offre" state, on a search or a listing mandate. The
             // accepted offer is the mandate's own first received offer; nothing is saved.

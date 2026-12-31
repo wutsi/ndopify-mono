@@ -39,11 +39,30 @@ class GetMandateCoBrokerageEndpointTest : AuthorizationAwareEndpointIntegrationT
     }
 
     @Test
-    fun `get - a closed sale uses the final price`() {
+    fun `AC2 - a closed listing reads its recorded Co-brokerage share`() {
         val offer = offer(3)
 
+        assertEquals(50, offer.rate)
         assertEquals(750_000, offer.amount!!.amount)
         assertEquals(30_000_000, offer.base!!.amount)
+    }
+
+    @Test
+    fun `AC2 - a closed listing with no record has the share alone`() {
+        val offer = offer(10)
+
+        assertEquals(50, offer.rate)
+        assertNull(offer.amount)
+        assertNull(offer.base)
+    }
+
+    @Test
+    fun `AC2 - a same-Agent close has the share alone`() {
+        val offer = offer(11)
+
+        assertEquals(40, offer.rate)
+        assertNull(offer.amount)
+        assertNull(offer.base)
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
@@ -36,10 +37,37 @@ class OfferEndpointsTest : SandboxTest() {
 
         // NdOfferClient.home (HomeController.loadHomeOffers)
         val home = get("/v1/offers/home?agent-id=1003", token, SearchAgentOffersResponse::class.java).body!!
-        assertEquals(listOf(9002L, 9001L), home.sent.map { it.id })
-        assertEquals(listOf(OfferStatus.AWAITING_BUYER, OfferStatus.DRAFT), home.sent.map { it.status })
-        assertTrue(home.sent.all { it.customerName == "Marc Locataire (démo)" })
+        assertEquals(listOf(9013L, 9010L, 9002L, 9001L), home.sent.map { it.id })
+        assertEquals(
+            listOf(OfferStatus.OWNER_APPROVED, OfferStatus.OWNER_APPROVED, OfferStatus.AWAITING_BUYER, OfferStatus.DRAFT),
+            home.sent.map { it.status },
+        )
+        assertEquals(
+            listOf(
+                "Sophie Locataire (démo)",
+                "Sophie Locataire (démo)",
+                "Marc Locataire (démo)",
+                "Marc Locataire (démo)",
+            ),
+            home.sent.map { it.customerName },
+        )
         assertTrue(home.received.isEmpty())
+    }
+
+    @Test
+    fun `AC5 - a closed listing's Agent reads its received closed Offer`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val offer = get("/v1/offers/9011", token, GetOfferResponse::class.java).body!!.offer
+        assertEquals(OfferStatus.OWNER_APPROVED, offer.status)
+        assertEquals(OfferCloseReason.DEAL_CLOSED, offer.closeReason)
+        assertEquals(
+            listOf(9011L),
+            get("/v1/offers?listing-mandate-id=3029&limit=100", token, SearchOfferResponse::class.java).body!!.offers.map { it.id },
+        )
+
+        val denied = signIn(Personas.NEW_AGENT)
+        assertError(get("/v1/offers/9011", denied, ErrorResponse::class.java), 403, ErrorCode.MANDATE_ACCESS_DENIED)
     }
 
     @Test

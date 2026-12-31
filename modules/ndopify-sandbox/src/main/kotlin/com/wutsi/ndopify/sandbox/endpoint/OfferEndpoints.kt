@@ -28,10 +28,12 @@ import org.springframework.web.bind.annotation.RestController
  * `OfferEndpoints` and `OfferService` check them ([VisitOfferAccess], [MandateAccess]).
  * - a thread needs exactly one of `mandate-id` and `listing-mandate-id`: neither is `400 HTTP_MISSING_PARAMETER` (on
  *   `mandate-id`), both too (on `listing-mandate-id`). A search mandate's thread is its offers newest first, for whoever
- *   may read the mandate ([MandateAccess.readMandate]). A listing mandate's is the offers it received, none in the world,
- *   after the same read check and the server's `400 MANDATE_NOT_LISTING` for a SEARCH mandate;
+ *   may read the mandate ([MandateAccess.readMandate]). A listing mandate's is the offers it received (the closed Offers
+ *   9011 and 9012 on its closed listings included), after the same read check and the server's `400 MANDATE_NOT_LISTING`
+ *   for a SEARCH mandate;
  * - the home is the persona's own (`400 HTTP_MISSING_PARAMETER` without `agent-id`): `sent` its offers in the server's
- *   `OfferStatuses.HOME_SENT`, `received` none, since no other agent's buyer made an offer on its listings.
+ *   `OfferStatuses.HOME_SENT`, `received` none: the world's closed received Offers 9011 and 9012 on its listings stay off
+ *   the home (#942, out of scope).
  *
  * The draft's actions Partner Central offers (save, send, delete) answer what the server answers on success (an empty
  * `200`, a `204` for the delete) and change nothing: the server's `409`s are not copied, since the world never moves.

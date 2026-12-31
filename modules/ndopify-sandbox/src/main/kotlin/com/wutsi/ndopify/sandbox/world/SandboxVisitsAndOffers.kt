@@ -3,9 +3,11 @@ package com.wutsi.ndopify.sandbox.world
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.match.dto.Match
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.refdata.dto.Money
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.visit.dto.Visit
 import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.dto.VisitSummary
@@ -75,6 +77,12 @@ class SandboxVisitsAndOffers(
         /** The accepted rental Offer of the cancelled Lease agreement's mandate (3025). */
         const val LEASE_CANCELLED_OFFER = 9009L
 
+        /** The four closed accepted Offers of the busy agent's closed Deals (#942). */
+        const val CLOSED_SALE_OFFER = 9010L
+        const val CLOSED_CO_BROKERED_OFFER = 9011L
+        const val CLOSED_NO_RATE_OFFER = 9012L
+        const val CLOSED_RENTAL_OFFER = 9013L
+
         /** The sent offer's e-signature link id: UUID-shaped, as the server makes one at sending. */
         const val SENT_OFFER_LINK = "00000000-0000-4000-8000-000000009002"
 
@@ -125,6 +133,10 @@ class SandboxVisitsAndOffers(
         private const val LEASE_SIGNED_OFFER_SEQUENCE = 7
         private const val LEASE_EXPIRED_OFFER_SEQUENCE = 8
         private const val LEASE_CANCELLED_OFFER_SEQUENCE = 9
+        private const val CLOSED_SALE_OFFER_SEQUENCE = 10
+        private const val CLOSED_CO_BROKERED_OFFER_SEQUENCE = 11
+        private const val CLOSED_NO_RATE_OFFER_SEQUENCE = 12
+        private const val CLOSED_RENTAL_OFFER_SEQUENCE = 13
 
         /** The offers a listing's agent received (OfferStatuses.RECEIVED on the server). */
         private val RECEIVED = setOf(
@@ -239,6 +251,51 @@ class SandboxVisitsAndOffers(
             listingId = SandboxListings.LEASE_CANCELLED_LISTING,
             createdDaysAgo = 3,
             acceptedDaysAgo = 1,
+        ),
+        closedOffer(
+            id = CLOSED_SALE_OFFER,
+            sequence = CLOSED_SALE_OFFER_SEQUENCE,
+            searchMandateId = SandboxMandates.CLOSED_SALE,
+            listingId = SandboxListings.CLOSED_SALE_LISTING,
+            matchId = SandboxListings.CLOSED_SALE_MATCH,
+            price = Money(240_000_000L, "XAF", PeriodicityType.NONE),
+            closedDaysAgo = 2,
+        ),
+        closedOffer(
+            id = CLOSED_CO_BROKERED_OFFER,
+            sequence = CLOSED_CO_BROKERED_OFFER_SEQUENCE,
+            searchMandateId = SandboxMandates.CLOSED_CO_BROKERED_SEARCH,
+            listingId = SandboxListings.CLOSED_CO_BROKERED_LISTING,
+            matchId = SandboxListings.CLOSED_CO_BROKERED_MATCH,
+            price = Money(300_000L, "XAF", PeriodicityType.MONTHLY),
+            closedDaysAgo = 3,
+            advanceRent = 2,
+            securityDeposit = 2,
+            leaseTerm = LEASE_TERM,
+        ),
+        closedOffer(
+            id = CLOSED_NO_RATE_OFFER,
+            sequence = CLOSED_NO_RATE_OFFER_SEQUENCE,
+            searchMandateId = SandboxMandates.CLOSED_NO_RATE_SEARCH,
+            listingId = SandboxListings.CLOSED_NO_RATE_LISTING,
+            matchId = SandboxListings.CLOSED_NO_RATE_MATCH,
+            price = Money(180_000L, "XAF", PeriodicityType.MONTHLY),
+            closedDaysAgo = 4,
+            advanceRent = 2,
+            securityDeposit = 2,
+            leaseTerm = LEASE_TERM,
+        ),
+        closedOffer(
+            id = CLOSED_RENTAL_OFFER,
+            sequence = CLOSED_RENTAL_OFFER_SEQUENCE,
+            searchMandateId = SandboxMandates.CLOSED_RENTAL,
+            listingId = SandboxListings.CLOSED_RENTAL_LISTING,
+            matchId = SandboxListings.CLOSED_RENTAL_MATCH,
+            price = Money(245_000L, "XAF", PeriodicityType.MONTHLY),
+            closedDaysAgo = 5,
+            advanceRent = 2,
+            securityDeposit = 2,
+            leaseTerm = LEASE_TERM,
         ),
     )
 
@@ -441,6 +498,57 @@ class SandboxVisitsAndOffers(
             transmittedAt = world.daysAgo(createdDaysAgo),
             createdAt = world.daysAgo(createdDaysAgo),
             modifiedAt = acceptedAt,
+            version = 3,
+        )
+    }
+
+    /**
+     * A closed accepted Offer of a closed Deal (#942): its search and listing mandates, its listing, its accepted match,
+     * closed at [closedDaysAgo] with [OfferCloseReason.DEAL_CLOSED].
+     */
+    private fun closedOffer(
+        id: Long,
+        sequence: Int,
+        searchMandateId: Long,
+        listingId: Long,
+        matchId: Long,
+        price: Money,
+        closedDaysAgo: Long,
+        advanceRent: Int? = null,
+        securityDeposit: Int? = null,
+        leaseTerm: Int? = null,
+    ): Offer {
+        val search = mandatesById.getValue(searchMandateId)
+        val listing = listings.listing(listingId)!!
+        val listingMandate = mandatesById.getValue(listing.mandateId)
+        val searchCustomer = mandates.customers.single { it.id == search.customerId }.party
+        val listingCustomer = mandates.customers.single { it.id == listingMandate.customerId }.party
+        val year = world.startedAt.atZone(zone).year
+        val closedAt = world.daysAgo(closedDaysAgo)
+        return Offer(
+            id = id,
+            number = NUMBER_FORMAT.format(year, sequence),
+            mandateId = searchMandateId,
+            matchId = matchId,
+            listingId = listingId,
+            status = OfferStatus.OWNER_APPROVED,
+            listingType = listing.listingType,
+            price = price,
+            advanceRent = advanceRent,
+            securityDeposit = securityDeposit,
+            leaseTerm = leaseTerm,
+            comment = "Offre acceptée par le propriétaire (démo).",
+            customerName = "${searchCustomer.firstName} ${searchCustomer.lastName}",
+            sellerName = "${listingCustomer.firstName} ${listingCustomer.lastName}",
+            sellerAgentId = listing.agentId,
+            buyerAgentId = search.agentId!!,
+            sentAt = world.daysAgo(closedDaysAgo + 3),
+            forwardedAt = world.daysAgo(closedDaysAgo + 3),
+            transmittedAt = world.daysAgo(closedDaysAgo + 3),
+            createdAt = world.daysAgo(closedDaysAgo + 4),
+            closedAt = closedAt,
+            closeReason = OfferCloseReason.DEAL_CLOSED,
+            modifiedAt = closedAt,
             version = 3,
         )
     }

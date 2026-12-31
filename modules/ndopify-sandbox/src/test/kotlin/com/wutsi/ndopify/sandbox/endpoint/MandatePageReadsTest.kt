@@ -231,6 +231,70 @@ class MandatePageReadsTest : SandboxTest() {
         }
     }
 
+    @Test
+    fun `AC5 - every read of a closed mandate's page answers`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        // MandateController.render for the CLOSED search mandates 3027 (sale) and 3033 (rental)
+        val searches = listOf(3027L to "ctr-3027", 3033L to "ctr-3033").flatMap { (mandateId, contractId) ->
+            val offerId = if (mandateId == 3027L) 9010L else 9013L
+            listOf(
+                "/v1/mandates/$mandateId", // NdMandateClient.get
+                "/v1/mandates/$mandateId/documents", // NdMandateDocumentClient.search
+                "/v1/contracts/$contractId", // NdContractClient.get
+                "/v1/customers/2005", // NdCustomerClient.get
+                "/v1/assignments?mandate-id=$mandateId&status=ACCEPTED", // NdAssignmentClient.accepted
+                "/v1/offers/$offerId", // NdOfferClient.get, the deal's Offer
+            )
+        }
+        // MandateController.render for the CLOSED listing mandates 3028, 3029 and 3031
+        val listings = listOf(
+            Triple(3028L, 5122L, "ctr-3028"),
+            Triple(3029L, 5123L, "ctr-3029"),
+            Triple(3031L, 5124L, null),
+        ).flatMap { (mandateId, listingId, contractId) ->
+            val customerId = if (mandateId == 3028L) 2002L else 2004L
+            val offerId = when (mandateId) {
+                3028L -> 9010L
+                3029L -> 9011L
+                else -> 9012L
+            }
+            val searchId = when (mandateId) {
+                3028L -> 3027L
+                3029L -> 3030L
+                else -> 3032L
+            }
+            val searchCustomerId = if (mandateId == 3028L) 2005L else 2003L
+            listOf(
+                "/v1/mandates/$mandateId", // NdMandateClient.get
+                "/v1/mandates/$mandateId/documents", // NdMandateDocumentClient.search
+                "/v1/customers/$customerId", // NdCustomerClient.get
+                "/v1/assignments?mandate-id=$mandateId&status=ACCEPTED", // NdAssignmentClient.accepted
+                "/v1/offers/$offerId", // NdOfferClient.get, the deal's Offer
+                "/v1/mandates/$mandateId/co-brokerage", // NdMandateClient.coBrokerage
+                "/v1/offers?listing-mandate-id=$mandateId&limit=100", // NdOfferClient.searchByListingMandate
+                "/v1/listings?mandate-id=$mandateId&agent-id=1003&limit=1", // NdListingClient.findIdByMandate
+                "/v1/listings/$listingId", // NdListingClient.get
+                "/v1/listings/$listingId/images", // NdListingClient.images
+                "/v1/listings/stats?listing-id=$listingId", // NdListingClient.stats
+                "/v1/matches?listing-id=$listingId&status=ACCEPTED&status=REJECTED&limit=100", // descendants
+                "/v1/mandates?id=$searchId&agent-id=1003&limit=1", // NdMandateClient.searchByIds
+                "/v1/customers?id=$searchCustomerId&limit=1", // NdCustomerClient.search
+                "/v1/visits?agent-id=1003&status=REQUESTED&status=CONFIRMED&status=CHECKED_IN&status=COMPLETED" +
+                    "&listing-id=$listingId&limit=100",
+                "/v1/visits/co-brokerage?listing-id=$listingId", // NdVisitClient.coBrokerageOnListing
+            ) + listOfNotNull(contractId?.let { "/v1/contracts/$it" })
+        }
+        val home = listOf(
+            "/v1/mandates?agent-id=1003&status=CLOSED&status=CANCELLED&closed-from=$since&limit=100",
+        )
+        val locations = listOf(
+            "/v1/locations?id=$DOUALA&id=$AKWA&id=$BONANJO&id=$BONAPRISO",
+        )
+
+        (searches + listings + home + locations).forEach { path -> assertAnswered(path, token) }
+    }
+
     private fun assertAnswered(path: String, token: String) {
         val status = get(path, token, String::class.java).statusCode.value()
         assertTrue(status != 501 && status < 500, "$path answered $status")

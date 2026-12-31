@@ -20,6 +20,7 @@ import com.wutsi.ndopify.mandate.dto.Assignment
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.AssignmentSummary
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.mandate.dto.EarnedCommission
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateCancellationCode
 import com.wutsi.ndopify.mandate.dto.MandateStatus
@@ -77,6 +78,11 @@ import java.util.HexFormat
  *   visitors, never to a persona, and the busy agent's pages must not change. As on the server, under offer is an
  *   `UNDER_OFFER` mandate whose listing stays PUBLISHED, and a sold or let listing's mandate is `CLOSED` at the
  *   listing's `closedAt` (`ListingService.onMandateClosed`). No customer, no contract, no match.
+ *
+ * - [CLOSED_SALE], [CLOSED_SAME_AGENT_LISTING], [CLOSED_CO_BROKERED_LISTING], [CLOSED_NO_RATE_LISTING] and
+ *   [CLOSED_RENTAL]: the busy agent's five CLOSED mandates of #942, each with its recorded Earned commission and its
+ *   closing Deal; [CLOSED_CO_BROKERED_SEARCH], [CLOSED_NO_RATE_SEARCH] and [CLOSED_RENTAL_LISTING] are the other
+ *   agent's three counterpart CLOSED mandates, held as data like [OTHER_MANDATES].
  *
  * Every date is relative to the start ([SandboxWorld]); no request changes this book, so an accept or a decline leaves the
  * assignment pending. Who may read what is decided by the endpoints, as the server does.
@@ -166,6 +172,28 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
 
         /** The cancelled Lease agreement Contract of [LEASE_CANCELLED_MANDATE]'s accepted Offer. */
         const val LEASE_CANCELLED_CONTRACT = "ctr-lease-3025"
+
+        /** The busy Agent's five CLOSED mandates of #942: the closed sale, same-Agent listing, co-brokered listing, no-rate listing and closed rental. */
+        const val CLOSED_SALE = 3027L
+        const val CLOSED_SAME_AGENT_LISTING = 3028L
+        const val CLOSED_CO_BROKERED_LISTING = 3029L
+        const val CLOSED_NO_RATE_LISTING = 3031L
+        const val CLOSED_RENTAL = 3033L
+
+        /** The other Agent's three counterpart CLOSED mandates of those Deals (data only, never readable by the busy Agent). */
+        const val CLOSED_CO_BROKERED_SEARCH = 3030L
+        const val CLOSED_NO_RATE_SEARCH = 3032L
+        const val CLOSED_RENTAL_LISTING = 3034L
+
+        const val CLOSED_SALE_ASSIGNMENT = 4027L
+        const val CLOSED_SAME_AGENT_ASSIGNMENT = 4028L
+        const val CLOSED_CO_BROKERED_ASSIGNMENT = 4029L
+        const val CLOSED_RENTAL_ASSIGNMENT = 4033L
+
+        const val CLOSED_SALE_CONTRACT = "ctr-3027"
+        const val CLOSED_SAME_AGENT_CONTRACT = "ctr-3028"
+        const val CLOSED_CO_BROKERED_CONTRACT = "ctr-3029"
+        const val CLOSED_RENTAL_CONTRACT = "ctr-3033"
 
         /** The static contract files served under `/sandbox/contracts/` (the new lease agreements and the signed copy). */
         const val LEASE_AWAITING_CONTENT_FILE = "ctr-lease-3017.html"
@@ -670,6 +698,184 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
             approvedDaysAgo = 9,
             modifiedDaysAgo = 1,
         ),
+        closedMandate(
+            id = CLOSED_SALE,
+            customerId = VISITING_CUSTOMER,
+            contractId = CLOSED_SALE_CONTRACT,
+            mandateType = MandateType.SEARCH,
+            listingType = ListingType.SALE,
+            price = 250_000_000L,
+            neighborhoodId = SandboxLocations.BONAPRISO,
+            createdDaysAgo = 12,
+            approvedDaysAgo = 10,
+            closedDaysAgo = 2,
+            finalPrice = 240_000_000L,
+            dealOfferId = SandboxVisitsAndOffers.CLOSED_SALE_OFFER,
+            earnedCommission = EarnedCommission(
+                rate = 5.0,
+                commission = Money(12_000_000L, CURRENCY),
+                base = Money(240_000_000L, CURRENCY),
+                earned = Money(12_000_000L, CURRENCY),
+            ),
+        ),
+        closedMandate(
+            id = CLOSED_SAME_AGENT_LISTING,
+            customerId = OWNER_CUSTOMER,
+            contractId = CLOSED_SAME_AGENT_CONTRACT,
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.SALE,
+            price = 250_000_000L,
+            neighborhoodId = SandboxLocations.BONAPRISO,
+            createdDaysAgo = 12,
+            approvedDaysAgo = 10,
+            closedDaysAgo = 2,
+            finalPrice = 240_000_000L,
+            dealOfferId = SandboxVisitsAndOffers.CLOSED_SALE_OFFER,
+            earnedCommission = EarnedCommission(
+                rate = 5.0,
+                commission = Money(12_000_000L, CURRENCY),
+                base = Money(240_000_000L, CURRENCY),
+                earned = Money(12_000_000L, CURRENCY),
+            ),
+        ),
+        closedMandate(
+            id = CLOSED_CO_BROKERED_LISTING,
+            customerId = LANDLORD_CUSTOMER,
+            contractId = CLOSED_CO_BROKERED_CONTRACT,
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.RENTAL,
+            price = 300_000L,
+            leaseTerm = 12,
+            neighborhoodId = SandboxLocations.BONANJO,
+            createdDaysAgo = 25,
+            approvedDaysAgo = 20,
+            closedDaysAgo = 3,
+            finalPrice = 300_000L,
+            dealOfferId = SandboxVisitsAndOffers.CLOSED_CO_BROKERED_OFFER,
+            earnedCommission = EarnedCommission(
+                rate = 8.33,
+                commission = Money(300_000L, CURRENCY),
+                base = Money(3_600_000L, CURRENCY),
+                leaseTerm = 12,
+                coBrokerageRate = CO_BROKERAGE_RATE,
+                coBrokerageShare = Money(150_000L, CURRENCY),
+                earned = Money(150_000L, CURRENCY),
+            ),
+        ),
+        closedMandate(
+            id = CLOSED_CO_BROKERED_SEARCH,
+            customerId = TENANT_CUSTOMER,
+            contractId = null,
+            mandateType = MandateType.SEARCH,
+            listingType = ListingType.RENTAL,
+            price = 300_000L,
+            leaseTerm = 12,
+            neighborhoodId = SandboxLocations.BONANJO,
+            agentId = SandboxListings.OTHER_AGENT_ID,
+            createdDaysAgo = 9,
+            approvedDaysAgo = 8,
+            closedDaysAgo = 3,
+            finalPrice = 300_000L,
+            dealOfferId = SandboxVisitsAndOffers.CLOSED_CO_BROKERED_OFFER,
+            earnedCommission = EarnedCommission(
+                rate = 8.33,
+                commission = Money(300_000L, CURRENCY),
+                base = Money(3_600_000L, CURRENCY),
+                leaseTerm = 12,
+                coBrokerageRate = CO_BROKERAGE_RATE,
+                coBrokerageShare = Money(150_000L, CURRENCY),
+                earned = Money(450_000L, CURRENCY),
+            ),
+        ),
+        closedMandate(
+            id = CLOSED_NO_RATE_LISTING,
+            customerId = LANDLORD_CUSTOMER,
+            contractId = null,
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.RENTAL,
+            price = 180_000L,
+            leaseTerm = 12,
+            neighborhoodId = SandboxLocations.AKWA,
+            createdDaysAgo = 26,
+            approvedDaysAgo = 24,
+            closedDaysAgo = 4,
+            finalPrice = 180_000L,
+            dealOfferId = SandboxVisitsAndOffers.CLOSED_NO_RATE_OFFER,
+            earnedCommission = null,
+        ),
+        closedMandate(
+            id = CLOSED_NO_RATE_SEARCH,
+            customerId = TENANT_CUSTOMER,
+            contractId = null,
+            mandateType = MandateType.SEARCH,
+            listingType = ListingType.RENTAL,
+            price = 180_000L,
+            leaseTerm = 12,
+            neighborhoodId = SandboxLocations.AKWA,
+            agentId = SandboxListings.OTHER_AGENT_ID,
+            createdDaysAgo = 8,
+            approvedDaysAgo = 7,
+            closedDaysAgo = 4,
+            finalPrice = 180_000L,
+            dealOfferId = SandboxVisitsAndOffers.CLOSED_NO_RATE_OFFER,
+            earnedCommission = EarnedCommission(
+                rate = 8.33,
+                commission = Money(180_000L, CURRENCY),
+                base = Money(2_160_000L, CURRENCY),
+                leaseTerm = 12,
+                coBrokerageRate = CO_BROKERAGE_RATE,
+                earned = Money(180_000L, CURRENCY),
+            ),
+        ),
+        closedMandate(
+            id = CLOSED_RENTAL,
+            customerId = VISITING_CUSTOMER,
+            contractId = CLOSED_RENTAL_CONTRACT,
+            mandateType = MandateType.SEARCH,
+            listingType = ListingType.RENTAL,
+            price = 200_000L,
+            leaseTerm = 12,
+            neighborhoodId = SandboxLocations.BONANJO,
+            createdDaysAgo = 30,
+            approvedDaysAgo = 25,
+            closedDaysAgo = 5,
+            finalPrice = 245_000L,
+            dealOfferId = SandboxVisitsAndOffers.CLOSED_RENTAL_OFFER,
+            earnedCommission = EarnedCommission(
+                rate = 8.33,
+                commission = Money(245_000L, CURRENCY),
+                base = Money(2_940_000L, CURRENCY),
+                leaseTerm = 12,
+                coBrokerageRate = CO_BROKERAGE_RATE,
+                coBrokerageShare = Money(147_000L, CURRENCY),
+                earned = Money(392_000L, CURRENCY),
+            ),
+        ),
+        closedMandate(
+            id = CLOSED_RENTAL_LISTING,
+            customerId = REQUESTING_CUSTOMER,
+            contractId = null,
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.RENTAL,
+            price = 245_000L,
+            leaseTerm = 12,
+            neighborhoodId = SandboxLocations.BONANJO,
+            agentId = SandboxListings.OTHER_AGENT_ID,
+            createdDaysAgo = 32,
+            approvedDaysAgo = 28,
+            closedDaysAgo = 5,
+            finalPrice = 245_000L,
+            dealOfferId = SandboxVisitsAndOffers.CLOSED_RENTAL_OFFER,
+            earnedCommission = EarnedCommission(
+                rate = 10.0,
+                commission = Money(294_000L, CURRENCY),
+                base = Money(2_940_000L, CURRENCY),
+                leaseTerm = 12,
+                coBrokerageRate = CO_BROKERAGE_RATE,
+                coBrokerageShare = Money(147_000L, CURRENCY),
+                earned = Money(147_000L, CURRENCY),
+            ),
+        ),
     )
 
     val assignments: List<Assignment> = listOf(
@@ -701,6 +907,10 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
         accepted(LEASE_SIGNED_ASSIGNMENT, LEASE_SIGNED_MANDATE, offeredDaysAgo = 7),
         accepted(LEASE_EXPIRED_ASSIGNMENT, LEASE_EXPIRED_MANDATE, offeredDaysAgo = 10),
         accepted(LEASE_CANCELLED_ASSIGNMENT, LEASE_CANCELLED_MANDATE, offeredDaysAgo = 12),
+        accepted(CLOSED_SALE_ASSIGNMENT, CLOSED_SALE, offeredDaysAgo = 12),
+        accepted(CLOSED_SAME_AGENT_ASSIGNMENT, CLOSED_SAME_AGENT_LISTING, offeredDaysAgo = 12),
+        accepted(CLOSED_CO_BROKERED_ASSIGNMENT, CLOSED_CO_BROKERED_LISTING, offeredDaysAgo = 25),
+        accepted(CLOSED_RENTAL_ASSIGNMENT, CLOSED_RENTAL, offeredDaysAgo = 30),
     )
 
     /** The SHA-256 (lowercase hex) of [CONTRACT_CONTENT_PATH]'s bytes, as the e-signature portal hashes what it shows. */
@@ -923,6 +1133,40 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
             renterIdNumber = "FICTIF-000108",
         ),
         cancelledLeaseContract(),
+        contract(
+            id = CLOSED_SALE_CONTRACT,
+            sequence = CLOSED_SALE,
+            type = ContractType.SALE_SEARCH,
+            customerId = VISITING_CUSTOMER,
+            commissionRate = SALE_COMMISSION_RATE,
+            signedDaysAgo = 10,
+        ).copy(renewalEnded = true),
+        contract(
+            id = CLOSED_SAME_AGENT_CONTRACT,
+            sequence = CLOSED_SAME_AGENT_LISTING,
+            type = ContractType.SALE_LISTING,
+            customerId = OWNER_CUSTOMER,
+            commissionRate = SALE_COMMISSION_RATE,
+            signedDaysAgo = 10,
+        ).copy(renewalEnded = true),
+        contract(
+            id = CLOSED_CO_BROKERED_CONTRACT,
+            sequence = CLOSED_CO_BROKERED_LISTING,
+            type = ContractType.LISTING,
+            customerId = LANDLORD_CUSTOMER,
+            commissionRate = 8.33,
+            signedDaysAgo = 20,
+            durationMonths = 12,
+        ).copy(renewalEnded = true),
+        contract(
+            id = CLOSED_RENTAL_CONTRACT,
+            sequence = CLOSED_RENTAL,
+            type = ContractType.SEARCH,
+            customerId = VISITING_CUSTOMER,
+            commissionRate = 8.33,
+            signedDaysAgo = 30,
+            durationMonths = 12,
+        ).copy(renewalEnded = true),
     )
 
     private val ownerships: Map<Long, OwnershipVerification> = listOf(APPROVED_SALE, APPROVED_LETTING).associateWith {
@@ -947,6 +1191,13 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
             amount = Money(LETTING_CO_BROKERAGE_AMOUNT, CURRENCY),
             base = Money(LETTING_RENT * LETTING_LEASE_TERM, CURRENCY),
         ),
+        CLOSED_SAME_AGENT_LISTING to CoBrokerage(rate = CO_BROKERAGE_RATE),
+        CLOSED_CO_BROKERED_LISTING to CoBrokerage(
+            rate = CO_BROKERAGE_RATE,
+            amount = Money(150_000L, CURRENCY),
+            base = Money(3_600_000L, CURRENCY),
+        ),
+        CLOSED_NO_RATE_LISTING to CoBrokerage(rate = CO_BROKERAGE_RATE),
     )
 
     /** The owner check of a LISTING mandate; null for any other. */
@@ -1259,6 +1510,50 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
         modifiedAt = world.daysAgo(closedDaysAgo ?: modifiedDaysAgo),
         approvedAt = world.daysAgo(approvedDaysAgo),
         closedAt = closedDaysAgo?.let { world.daysAgo(it) },
+    )
+
+    /**
+     * A CLOSED mandate of #942 with its recorded Earned commission, the busy agent's or [SandboxListings.OTHER_AGENT_ID]'s.
+     */
+    private fun closedMandate(
+        id: Long,
+        customerId: Long,
+        contractId: String?,
+        mandateType: MandateType,
+        listingType: ListingType,
+        price: Long,
+        leaseTerm: Int? = null,
+        neighborhoodId: Long,
+        createdDaysAgo: Long,
+        approvedDaysAgo: Long,
+        closedDaysAgo: Long,
+        finalPrice: Long,
+        dealOfferId: Long,
+        earnedCommission: EarnedCommission?,
+        agentId: Long = Personas.BUSY_AGENT_ID,
+    ) = Mandate(
+        id = id,
+        customerId = customerId,
+        agentId = agentId,
+        contractId = contractId,
+        status = MandateStatus.CLOSED,
+        mandateType = mandateType,
+        listingType = listingType,
+        propertyCategory = PropertyCategory.RESIDENTIAL,
+        propertyType = PropertyType.APARTMENT,
+        cityId = SandboxLocations.DOUALA,
+        neighborhoodIds = listOf(neighborhoodId),
+        price = Money(price, CURRENCY, if (listingType == ListingType.SALE) PeriodicityType.NONE else PeriodicityType.MONTHLY),
+        leaseTerm = leaseTerm,
+        movingPeriod = MovingPeriod.WITHIN_3_MONTHS,
+        finalPrice = finalPrice,
+        dealOfferId = dealOfferId,
+        age = (approvedDaysAgo - closedDaysAgo).toInt(),
+        createdAt = world.daysAgo(createdDaysAgo),
+        approvedAt = world.daysAgo(approvedDaysAgo),
+        closedAt = world.daysAgo(closedDaysAgo),
+        modifiedAt = world.daysAgo(closedDaysAgo),
+        earnedCommission = earnedCommission,
     )
 
     /**
