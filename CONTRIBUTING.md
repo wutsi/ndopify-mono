@@ -73,9 +73,12 @@ To drive the story workflow you also need the agent runtime, not only the app:
    also needs the [`grilling`](https://github.com/mattpocock/skills) skill, the `designer`, `tester`, `investigator`
    and `presenter` need `playwright-cli` and a browser, and the `presenter` records its demo videos with `ffmpeg`
    (installed by `bir update` when missing; without it the video is WebM).
-6. For the `tester`'s checks on TEST, export the variables the profile's `environment.test` requires (`requires.env`
-   and the `${NDOPIFY_SERVER_URL}` it stamps in) and the QA scripts read; `bir doctor .` reports any missing or empty
-   one:
+6. For the `tester`'s checks and the deployer's rollback on TEST, export the variables the profile's
+   `environment.test` requires (`requires.env` and the `${NDOPIFY_SERVER_URL}` it stamps in); `bir doctor .` reports
+   any missing or empty one:
+   - `HEROKU_API_KEY`: the Heroku API key each component's `rollback` command (`scripts/heroku-rollback.py
+     <component>`) uses to roll back its `-test` app after a red deployment run (never put it in the profile or a
+     command line);
    - `NDOPIFY_SERVER_URL`: the TEST server base URL (the same variable the three web apps' `test` profile reads);
    - `QA_SIGN_IN_SECRET`: the TEST QA sign-in secret (the `ndopify-server-test` Heroku config var);
    - `QA_EMAIL_DOMAIN`: the owner-controlled e-mail domain of the QA persona addresses;

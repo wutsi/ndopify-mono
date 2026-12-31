@@ -9,8 +9,9 @@ kit:
   # The oldest bir the agents may run on; older, they stop and ask for `bir.py update`. 0.4.24 is the first with the
   # `bir` and `investigator` agents; 0.4.28 is the first that runs `environment.test.before`/`after` once per story
   # and honours a story's `**Environment:** sandbox` (wutsi/bir#190); 0.4.32 is the first that checks an environment's
-  # `requires.env` before the developer starts.
-  min_version: "0.4.32"
+  # `requires.env` before the developer starts; 0.4.34 is the first that rolls back and reverts a failed deployment,
+  # and 0.4.35 is the first that configures the rollback command per component.
+  min_version: "0.4.35"
 
 repository:
   default_branch: main
@@ -96,10 +97,12 @@ environment:
     # The TEST deployment (Heroku apps), the real backend: a story's check creates its data through the product, signs
     # in as a QA persona with no e-mail code and cleans up. The server URL is private and stamped in from the
     # environment; `requires.env` names the variables the QA scripts read directly (the sign-in secret, the e-mail
-    # domain and the TEST Mailpit inbox), so `bir doctor` reports any missing or empty one and states what it blocks.
+    # domain and the TEST Mailpit inbox) plus HEROKU_API_KEY for the deployer's rollback command, so `bir doctor`
+    # reports any missing or empty one and states what it blocks.
     mocked: false
     requires:
       env:
+        - HEROKU_API_KEY
         - QA_SIGN_IN_SECRET
         - QA_EMAIL_DOMAIN
         - MAILPIT_SERVER_URL
@@ -185,7 +188,8 @@ components:
   # Every deployable or shared unit of the repository. A path outside every component (root build files, workflows)
   # touches them all. `kind`: library (no deployment of its own) | service | web | cli. `depends_on`: components it
   # builds against; a change to one is verified in its dependents too. `locks`: resources its verification holds
-  # (see `locks`).
+  # (see `locks`). `rollback`: command that restores a component's previous release after a red deployment; the
+  # script needs HEROKU_API_KEY (environment.test.requires.env) and an authenticated gh.
   - name: dto
     path: modules/ndopify-dto
     kind: library
@@ -204,6 +208,7 @@ components:
     kind: service
     title_prefix: server
     depends_on: [ dto, mail ]
+    rollback: "python3 scripts/heroku-rollback.py server"
     verify:
       notes: "endpoint tests need a local MySQL (root, no password) and SMTP on localhost:1025"
   - name: cli
@@ -221,16 +226,19 @@ components:
     kind: web
     title_prefix: npc
     depends_on: [ dto, web-core ]
+    rollback: "python3 scripts/heroku-rollback.py partner-central"
   - name: esignature
     path: modules/ndopify-esignature
     kind: web
     title_prefix: esignature
     depends_on: [ dto, web-core ]
+    rollback: "python3 scripts/heroku-rollback.py esignature"
   - name: web
     path: modules/ndopify-web
     kind: web
     title_prefix: web
     depends_on: [ dto, web-core ]
+    rollback: "python3 scripts/heroku-rollback.py web"
 
 # A resource two verifications cannot use at once; `bir-ship-sprint` runs one story per lock.
 locks: {}
