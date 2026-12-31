@@ -3,13 +3,10 @@ package com.wutsi.ndopify.listing.server.job
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
-import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
+import com.wutsi.ndopify.BaseEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode
-import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.server.service.verifier.ListingImageInfoExtractor
-import com.wutsi.ndopify.refdata.dto.RoleCode
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.jdbc.Sql
@@ -17,20 +14,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * End-to-end check of a listing's verification: sent by its agent (`POST /v1/listings/{id}/verify`), then verified
- * by the job (`ListingJobs.verify`), against the real database.
- *
- * The endpoint and the job are each tested on their own, but only this test checks that they agree on the status
- * between them: the endpoint once set a status the job never picked, so every listing sent stayed stuck, while
- * every other test passed. Keep it end-to-end: no mock of the services, the job or the verifiers.
+ * The job's catch-up of a listing left UNDER_VERIFICATION, against the real database: it verifies it, re-tries a
+ * failure, and sends back one a verifier rejects. No mock of the services, the job or the verifiers. The request path
+ * is covered by `VerifyListingTriggeredEndpointTest` and `PublishListingEndpointTest` (AC1, AC2).
  *
  * Only the vision LLM is mocked, never called anyway: the photos are already VERIFIED, but one that can't be
  * downloaded.
  */
 @Sql(value = ["/db/test/clean.sql", "/db/test/listing/VerifyListingsJob.sql"])
-class VerifyListingsJobTest : AuthorizationAwareEndpointIntegrationTest() {
-    override val roles = arrayOf(RoleCode.ADMIN) // To send the listing through POST /v1/listings/{id}/verify
-
+class VerifyListingsJobTest : BaseEndpointIntegrationTest() {
     @Autowired
     private lateinit var jobs: ListingJobs
 
@@ -42,7 +34,7 @@ class VerifyListingsJobTest : AuthorizationAwareEndpointIntegrationTest() {
 
     @Test
     fun verified() {
-        send(100L)
+        sendForVerification(100L)
 
         jobs.verify()
 
@@ -55,7 +47,7 @@ class VerifyListingsJobTest : AuthorizationAwareEndpointIntegrationTest() {
 
     @Test
     fun `verifier error - back to draft, with the error code`() {
-        send(101L)
+        sendForVerification(101L)
 
         jobs.verify()
 
@@ -66,7 +58,7 @@ class VerifyListingsJobTest : AuthorizationAwareEndpointIntegrationTest() {
 
     @Test
     fun `verifier failure - left to be retried by the next run`() {
-        send(102L)
+        sendForVerification(102L)
 
         jobs.verify()
 
@@ -81,9 +73,9 @@ class VerifyListingsJobTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(2, listing(102L)["retries"])
     }
 
-    private fun send(id: Long) {
-        val response = rest.postForEntity("/v1/listings/$id/verify", null, ErrorResponse::class.java)
-        assertEquals(HttpStatus.OK, response.statusCode)
+    // Left UNDER_VERIFICATION by the fixture, as a listing whose verification request was lost or failed is
+    private fun sendForVerification(id: Long) {
+        jdbc.update("UPDATE T_LISTING SET status = 'UNDER_VERIFICATION' WHERE id = ?", id)
     }
 
     // Read without the tenant filter: the test thread has no tenant

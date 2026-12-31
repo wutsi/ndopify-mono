@@ -19,6 +19,8 @@ import com.wutsi.ndopify.listing.dto.SearchListingRequest
 import com.wutsi.ndopify.listing.dto.UpdateListingRequest
 import com.wutsi.ndopify.listing.server.dao.ListingRepository
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.listing.server.event.ListingPublicationRequestedEvent
+import com.wutsi.ndopify.listing.server.event.ListingVerificationRequestedEvent
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
@@ -33,6 +35,7 @@ import jakarta.persistence.criteria.Predicate
 import jakarta.transaction.Transactional
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Sort
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
@@ -59,6 +62,7 @@ class ListingService(
     @param:Value("\${ndopify.listing.publish.require-owner-verification}")
     private val requireOwnerVerification: Boolean,
     private val clock: Clock,
+    private val eventPublisher: ApplicationEventPublisher,
 ) {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(ListingService::class.java)
@@ -387,7 +391,8 @@ class ListingService(
 
     /**
      * Sends a DRAFT listing for verification, once its checklist is done: UNDER_VERIFICATION, the verification itself
-     * being done asynchronously (`ListingJobs.verify`). 404 LISTING_NOT_FOUND, 403 HTTP_ACCESS_DENIED but for an admin or its agent, 409 LISTING_NOT_DRAFT once sent, then 409 LISTING_INCOMPLETE
+     * requested asynchronously by `ListingVerificationRequestedEvent`, handled in `ListingEventListener` (with
+     * `ListingJobs.verify` catching up a lost event or a retry). 404 LISTING_NOT_FOUND, 403 HTTP_ACCESS_DENIED but for an admin or its agent, 409 LISTING_NOT_DRAFT once sent, then 409 LISTING_INCOMPLETE
      * while a required section isn't VERIFIED (PHOTOS: fewer than MIN_PHOTOS, one REJECTED, or no PHOTO among them).
      */
     @Transactional
@@ -401,17 +406,20 @@ class ListingService(
             throw ConflictException(Error(ErrorCode.LISTING_INCOMPLETE))
         }
 
-        return dao.save(
+        val saved = dao.save(
             listing.copy(
                 status = ListingStatus.UNDER_VERIFICATION,
                 modifiedAt = Date(clock.millis()),
             )
         )
+        eventPublisher.publishEvent(ListingVerificationRequestedEvent(saved.id!!, saved.tenantId!!))
+        return saved
     }
 
     /**
-     * Sends a VERIFIED listing for publication: PUBLISHING, its content being generated asynchronously
-     * (`ListingJobs.publish`). 404 LISTING_NOT_FOUND, 403 HTTP_ACCESS_DENIED but for an admin or its agent, then 409
+     * Sends a VERIFIED listing for publication: PUBLISHING, its content being generated asynchronously by
+     * `ListingPublicationRequestedEvent`, handled in `ListingEventListener` (with `ListingJobs.publish` catching up a
+     * lost event or a retry). 404 LISTING_NOT_FOUND, 403 HTTP_ACCESS_DENIED but for an admin or its agent, then 409
      * LISTING_NOT_VERIFIED, then 409 LISTING_OWNERSHIP_NOT_VERIFIED while the mandate's ownership verdict contradicts
      * the seller (whatever `ndopify.listing.publish.require-owner-verification`) or the flag is on and the verdict is
      * not VERIFIED ([publish]); the same save freezes `ownershipVerified`.
@@ -420,7 +428,9 @@ class ListingService(
     fun publish(id: Long): ListingEntity {
         val listing = findById(id)
         accessService.ensureCanUpdate(listing)
-        return publish(listing)
+        val saved = publish(listing)
+        eventPublisher.publishEvent(ListingPublicationRequestedEvent(saved.id!!, saved.tenantId!!))
+        return saved
     }
 
     /**

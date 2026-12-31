@@ -1,17 +1,24 @@
 package com.wutsi.ndopify.listing.server.endpoint
 
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.server.dao.ListingRepository
+import com.wutsi.ndopify.listing.server.service.publisher.ListingContentGenerator
+import com.wutsi.ndopify.listing.server.service.publisher.ListingContentInfo
 import com.wutsi.ndopify.mandate.server.service.OwnershipReasonCodes
 import com.wutsi.ndopify.refdata.dto.RoleCode
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.jdbc.Sql
 import java.text.SimpleDateFormat
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -24,14 +31,24 @@ class PublishListingEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     @Autowired
     private lateinit var dao: ListingRepository
 
+    @MockitoBean
+    private lateinit var generator: ListingContentGenerator
+
+    @BeforeTest
+    fun setUpGenerator() {
+        doReturn(ListingContentInfo(title = "Appartement à louer, 3 chambres, Yaoundé (Bastos)"))
+            .whenever(generator).generate(any())
+    }
+
     @Test
-    fun publish() {
+    fun `AC2 - a listing sent for publication is published without the job`() {
         val response = publish(100L)
 
         assertEquals(HttpStatus.OK, response.statusCode)
+        awaitAsyncTasks()
 
         val listing = dao.findById(100L).get()
-        assertEquals(ListingStatus.PUBLISHING, listing.status)
+        assertEquals(ListingStatus.PUBLISHED, listing.status)
         assertEquals(0, listing.retries)
         assertTrue(listing.modifiedAt.after(SimpleDateFormat("yyyy-MM-dd").parse("2026-01-02")))
     }
@@ -39,8 +56,11 @@ class PublishListingEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     @Test
     fun `publish freezes the ownership verification`() {
         assertEquals(HttpStatus.OK, publish(100L).statusCode)
+        awaitAsyncTasks()
 
-        assertTrue(dao.findById(100L).get().ownershipVerified)
+        val listing = dao.findById(100L).get()
+        assertEquals(ListingStatus.PUBLISHED, listing.status)
+        assertTrue(listing.ownershipVerified)
     }
 
     @Test
