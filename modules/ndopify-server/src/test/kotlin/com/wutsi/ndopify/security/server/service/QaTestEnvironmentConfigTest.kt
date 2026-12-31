@@ -158,7 +158,18 @@ class QaTestEnvironmentConfigTest {
     }
 
     @Test
-    fun `AC8 - only TEST shortens the Listing crons and raises the new-search cap`() {
+    fun `AC1 - TEST runs the Listing verify and publish crons on the base profile's 15-minute schedule`() {
+        val base = yaml("application.yml")
+        val test = yaml("application-test.yml")
+
+        assertEquals("0 */15 * * * ?", value(base, "ndopify", "listing", "verify", "cron"))
+        assertEquals("0 */15 * * * ?", value(base, "ndopify", "listing", "publish", "cron"))
+        assertNull(value(test, "ndopify", "listing", "verify", "cron"), "TEST overrides the verify cron")
+        assertNull(value(test, "ndopify", "listing", "publish", "cron"), "TEST overrides the publish cron")
+    }
+
+    @Test
+    fun `AC2 - base, PROD and the test profile keep their Listing crons and the new-search cap`() {
         val base = yaml("application.yml")
         val test = yaml("application-test.yml")
         val prod = yaml("application-prod.yml")
@@ -168,16 +179,12 @@ class QaTestEnvironmentConfigTest {
         assertEquals("0 */15 * * * ?", value(base, "ndopify", "listing", "publish", "cron"))
         assertEquals(3, value(base, "ndopify", "mandate", "max-new-searches-per-day"))
 
-        assertEquals("* * * * * ?", value(test, "ndopify", "listing", "verify", "cron"))
-        assertEquals("* * * * * ?", value(test, "ndopify", "listing", "publish", "cron"))
         assertEquals(200, value(test, "ndopify", "mandate", "max-new-searches-per-day"))
 
-        // PROD keeps its own hourly crons and the base cap of 3: it overrides neither with TEST's every-minute crons nor a cap
         assertEquals("0 15 */1 * * ?", value(prod, "ndopify", "listing", "verify", "cron"))
         assertEquals("0 0 */1 * * ?", value(prod, "ndopify", "listing", "publish", "cron"))
         assertNull(value(prod, "ndopify", "mandate", "max-new-searches-per-day"))
 
-        // The test suite keeps the crons off and the base cap of 3
         assertEquals("-", value(qa, "ndopify", "listing", "verify", "cron"))
         assertEquals("-", value(qa, "ndopify", "listing", "publish", "cron"))
         assertNull(value(qa, "ndopify", "mandate", "max-new-searches-per-day"))
