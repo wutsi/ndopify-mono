@@ -110,6 +110,7 @@ rentals and sales (decided 2026-11-22): no mandate is filtered on a specialisati
 | `mandate.html`, `mandate/contract.html`, `mandate/co-brokerage.html`, `listing.html`, `assets/js/partner-central.js`, `README.md` (#940) | Commission amounts round half-up to the nearest 1 000 of the mandate's currency, a positive amount never below 1 000 (a zero share stays `0`): the mandate page's *Commission* row and *Co-courtage* row, the contract send page's estimate and its typed preview, the co-brokerage page's current offer and its typed preview, another agent's listing and the match and proposal cards. A co-brokerage estimate is the mandate's rounded commission times the share, rounded by the same rule, so the estimate and the closing share agree; prices, rents and bases stay unrounded. |
 | `mandate.html`, `assets/js/partner-central.js`, `README.md` (#942) | A CLOSED mandate's *Commission* row reads the Earned commission recorded at Closing (#941): the contract's rate then the mandate's own rounded Commission in compact money (`8,33 % — 245K FCFA`, `5 % — 12M FCFA`), with the hint *Calculée sur le prix de vente final.* on a sale or *Calculée sur N mois du loyer convenu.* on a rental where N is the deal's recorded lease term; a closed mandate with no record keeps its contract's rate alone (`5 % du prix de vente`, `8,33 % du loyer total sur la durée du bail signé`) with no hint, never recomputed; a chat-onboarded mandate with no rate has no *Commission* row. A CLOSED listing mandate's *Co-courtage* row reads the share recorded at closing (`50 % — 150K FCFA (sur 3,6M FCFA)`), else the configured share rate alone (`50 %`), never a recomputed estimate. Open and cancelled mandates keep their rounded live estimate. Samples 322/324/325, offers 8080–8082. |
 | `performance.html`, `assets/css/performance.css`, `README.md` (#943) | **Commissions total on Ma performance**: each active Location/Vente card gains a *Commissions* row right after *Total des locations* / *Total des ventes* and before *Visites réalisées*, the sum of the Agent's recorded Earned commissions for the type and period in tenant-formatted short money (bold `performance-total`: `640K FCFA`, `36,5M FCFA`, and `0 FCFA` when none); an inactive type keeps *Aucune activité* and no *Commissions* row; the new `?state=older-server` state omits the row when an older server omits `earnedCommissions`; from 640 px a narrower term column (`minmax(6.5rem, 10rem)`) leaves both totals their room. The compact *Performance* section on the agent profile is unchanged (no commissions row). |
+| `offer/show.html`, `offer/received.html`, `mandate.html`, `index.html`, `assets/js/partner-central.js`, `README.md` (#959) | **One Offer page for every reader; the received-Offer URL redirects to it.** `offer/show.html` is the one Offer page for the Buyer's Agent (the search mandate's agent), the Listing's Agent (the listing's agent), the same Agent on both sides and an Admin; the role is resolved from the Offer's data (the prototype's fixture sides, never the URL), with the review-only switch `?as=buyer|listing|both|admin` (legacy `?as=a|b` also accepted). The Buyer's Agent keeps today's page, wording and actions, never restricted by the listing mandate; an Admin reads the Buyer's Agent's wording with no action and the Buyer's Agent's back link. The Listing's Agent reads today's received-Offer wording and information on the same page (buyer name in the meta line, received state panels, dates, *Les parties*, *Conditions de l'offre*, *Documents*, *L'annonce*), with only *Transmettre au propriétaire* (with the listing's agent, active mandate) and *Renvoyer l'e-mail* (awaiting the Owner before the deadline); the listing-mandate gates stay (`?mandate=`: denied for another mandate or one cancelled before approval, consult-only with the past/neutral wording and no action on a closed or cancelled approved one). The same Agent on both sides reads the Buyer's Agent's wording and all its actions, plus the listing side's state or action in one block labelled *Côté annonce* (the shipped `.mandate-panel.offer-state`, no new component): *Transmettre au propriétaire* while the Offer is with the listing's agent, *Renvoyer l'e-mail* while it awaits the Owner, the accepted wording under offer; the block is absent when the listing mandate is ended or not one where received Offers are shown, while the Buyer's Agent's page and actions stay. The *Ouvrir l'offre reçue* link and the detour through a received page are gone (own-inventory `with-b-own` shows *Côté annonce* on this page). Top back link: a valid `back` origin is kept (« ← Accueil » for the home; « ← Mandat » for the Buyer's Agent and both sides, « ← Offres reçues » for the Listing's Agent); without one the Buyer's Agent returns to `/mandates/<search>#matches-title` « ← Mandat », the Listing's Agent to `/mandates/<listing>#proposals-title` « ← Offres reçues », both sides to `/mandates/<search>#matches-title` « ← Suivi des correspondances », the Admin as the Buyer's Agent. Unknown (`?id=999`), denied and failed (`?state=unavailable`) views are kept. `offer/received.html` is a redirect stub to `offer/show.html?id=…`, keeping a valid `back` and dropping an invalid one (production: a 302, no page). Every link to an Offer in `mandate.html` (main Offer line, Match/Proposal card offer lines, *Ouvrir et transmettre*) and `index.html` (Offres cards) now opens `offer/show.html` with its return origin; no page links `offer/received.html` any more. No new component, variant, token or CSS. The story review index is `README.html`. |
 
 To review #525 (the co-brokerage share belongs to a LISTING mandate), one URL per state. A SEARCH mandate's page
 renders no *Co-courtage* section and no *Modifier*, the rest of the page unchanged; a LISTING mandate keeps every
@@ -3136,6 +3137,129 @@ States (UX-2). Default (`CLOSED` listing mandate 314 with an accepted Offer, its
 Critique (UX-4). Rendered with Playwright Chromium (headless) at 390×844, 768×1024 and 1440×900 on `mandate.html?id=314` (and `#proposal-4026-title`), `?id=314&proposals=none`, `?id=314&state=closed-offer-unavailable`, `offer/received.html?id=8011`, `?id=8007&state=closed`, the home and card origins, `offer/show.html?id=8010`, `?id=8002`, `id=319`, `id=203&listing=published` and `id=204`: no page-script or console error, `scrollWidth == clientWidth` at every width, no `#offers-title` or `[data-offers]` node in the DOM, no *Offres reçues* text on `mandate.html`, card 9020 shows Offer 8007 in its offer line with no visible CTA, card 4026 shows no offer line, and the failed read shows the warning with cards without offer lines. `impeccable detect` on the rendered states at the three widths returns only project-wide and pre-existing findings — the Montserrat brand face (`overused-font`), the brand's white on `#1d7edf` at 4.1:1 on the offer page's primary button, and the pre-existing *moment.* straggler in the *Offres indisponibles* alert at 390 px; static `impeccable detect` on the touched pages returns the same baseline findings recorded under earlier stories (cramped `.status-tag` insets, Montserrat, *tight-leading* on existing copy, white on `primary`). No new finding; no new component, variant, token or CSS. Left standing: the project-wide and pre-existing findings above.
 
 Assumptions and decisions. No new sample or URL is invented: the closed listing mandate with no accepted or refused Match uses the existing `?proposals=none` switch, and the failed received-offers read reuses the existing `?state=closed-offer-unavailable` sample (its *Offres indisponibles* warning comes from the same flag as `?offers=unavailable`, and its *Recharger* link keeps the state so the sample stays reviewable). The received-offer default back keeps « ← Offres reçues » for every listing mandate (closed or not) and drops `listing=published` for the closed listing; a card's origin and the home origin are unchanged. `offer/show.html`'s listing-side default keeps « ← Mandat ». The `.offer-row__answer` rule is removed because only the removed template used it; the shared `.offer-row` children used by the home's *Offres* cards stay. Fixtures are synthetic (PRIV-19); no copy changed outside the removed list words and the new #958 review rows. Production changes only the closed listing mandate's template, views, links and tests as the story lists; nothing in `ndopify-server`, `ndopify-dto`, `ndopify-web-core`, `ndopify-sandbox` or `ndopify-esignature` is prototyped here.
+
+## To review #959 — one Offer page for every reader; the received-Offer URL redirects
+
+The story review index is `README.html`. `offer/show.html` is the one Offer page for every reader. The reader is
+resolved from the Offer's data (the prototype's fixture sides and listing mandate, never the URL); `?as=buyer`, `?as=listing`,
+`?as=both` and `?as=admin` (legacy `?as=a|b`) are review-only switches. The old received-Offer page is gone: `offer/received.html`
+is only a redirect stub to `offer/show.html?id=…`, which keeps a valid `back` and drops an invalid one (production answers a 302;
+the stub's script is the prototype's stand-in). Every Offer link in `index.html` and `mandate.html` now opens `offer/show.html`
+and keeps its origin. One URL per state:
+
+**Buyer's Agent** (search mandate's agent; all its actions stay, never restricted by the listing mandate):
+
+| URL | State |
+|---|---|
+| `offer/show.html?id=8003&state=draft` | Sendable draft: yellow `alert alert--warning` panel *Offre à envoyer*, the buyer and signing date, *Modifier* and one-step *Envoyer au client*, *Supprimer le brouillon* in the danger zone, back « ← Mandat » to `#matches-title`. |
+| `offer/show.html?id=8003&state=draft&outcome=send-unpublished` | Blocked draft: warning flash *Offre non envoyée* with its link, neutral *Brouillon* panel, only *Supprimer le brouillon*. |
+| `offer/show.html?id=8003&status=AWAITING_BUYER` | Awaiting the buyer: *Envoyée à votre client*, send date and signing deadline, *Renvoyer l'e-mail*, *Retirer l'offre*. |
+| `offer/show.html?id=8003&state=awaiting-overdue` | Past the buyer's deadline: no *Renvoyer l'e-mail*. |
+| `offer/show.html?state=signed` | *Signée par votre client*, *Envoyer à l'agent du bien*; `offer/show.html?state=forward-confirm` opens its in-place confirmation. |
+| `offer/show.html?state=with-b` | *Chez l'agent du bien*, withdrawable (*Retirer l'offre*). |
+| `offer/show.html?state=with-owner` | *Chez le propriétaire*, no action. |
+| `offer/show.html?id=8003&status=OWNER_APPROVED` | *Offre acceptée* with the *Fin de l'offre* zone (*Clôturer la location*, *Déclarer Sans suite*); `…&state=close-confirm` opens the close confirmation, `…&state=sans-suite-form` the fall-through form, `…&state=sans-suite-form-error` and `…&state=sans-suite-form-too-long` its two validation failures. |
+| `offer/show.html?id=8003&state=sans-suite&flash=sans-suite` | *Sans suite* (danger tone), declaration, reason and *Précisions*, *Faire une nouvelle offre* only, flash *Sans suite enregistré.* |
+| `offer/show.html?id=8003&status=BUYER_REFUSED` | *Offre refusée par votre client* with *Faire une nouvelle offre*. |
+| `offer/show.html?state=refused` / `offer/show.html?id=8003&status=OWNER_REFUSED` | Owner's refusal (relayed / not) with *Faire une nouvelle offre*. |
+| `offer/show.html?id=8003&status=WITHDRAWN` | *Offre retirée* with *Faire une nouvelle offre*. |
+| `offer/show.html?id=8003&status=EXPIRED` / `offer/show.html?id=8003&state=expired` | Expiry (buyer / owner) with *Faire une nouvelle offre*. |
+| `offer/show.html?state=closed-by-acceptance` | *Offre fermée* (another Offer accepted). |
+| `offer/show.html?id=8003&state=closed` / `offer/show.html?id=8020&state=closed-sale&as=buyer` | *Location conclue* / *Vente conclue* (closed at the Offer's price), *Voir le mandat fermé*. |
+| `offer/show.html?id=8003&status=AWAITING_BUYER&outcome=resent` / `…&outcome=rate-limited` / `…&outcome=error` | Outcome flashes: success, warning, error. |
+| `offer/show.html?id=8003&state=with-b&outcome=forwarded` / `…&error=OFFER_NOT_OPEN` | Buyer's acceptable flash / refused-action error kept on the page. |
+
+**Listing's Agent** (listing's agent only; received wording and information on this page, none of the Buyer's Agent's actions):
+
+| URL | State |
+|---|---|
+| `offer/show.html?id=8010` | *Offre à transmettre*, buyer name in the meta line, party rows without the buyer's agent's counterpart (seller's agent omitted), *Transmettre au propriétaire*, back « ← Offres reçues » to `mandate.html?id=203&listing=published#proposals-title`. |
+| `offer/show.html?id=8011&state=with-owner` | *Chez votre propriétaire* with *Renvoyer l'e-mail* before the deadline; `…&state=with-owner-overdue` past the deadline (no action). |
+| `offer/show.html?id=8011&state=expired` / `offer/show.html?id=8013` | *Délai dépassé*, *Votre propriétaire n'a pas répondu à temps.* (or the past wording on an ended mandate). |
+| `offer/show.html?id=8010&state=approved` | *Votre propriétaire a accepté*, *Voir l'annonce sous offre*, no action. |
+| `offer/show.html?id=8012&state=refused` / `…&state=refused-relayed` | *Votre propriétaire a refusé* (not relayed / relayed) and *Précisions*. |
+| `offer/show.html?id=8012&state=closed-by-acceptance` | *Offre fermée* by another acceptance, dates and reason. |
+| `offer/show.html?id=8010&state=closed` / `offer/show.html?id=8021&state=closed-sale` | *Location conclue* / *Vente conclue*, closing rent or price, both approval dates and close date. |
+| `offer/show.html?id=8010&state=sans-suite` | *Sans suite* (danger tone), declaration, reason and *Précisions*, no action. |
+| `offer/show.html?id=8010&outcome=forwarded` / `…&flash=resent` / `…&flash=rate-limited` / `…&flash=changed` / `…&flash=error` | Transmit and resend flashes (success, warning, error). |
+| `offer/show.html?id=8010&state=forward-error` / `…&error=OFFER_NOT_WITH_AGENT` | *Transmission impossible* error kept on the page. |
+| `offer/show.html?id=8051&state=to-send` | Consult-only on cancelled mandate 319: *Offre non transmise* (neutral *Non transmise* tag), no *Transmettre*, parties, sheet and dates kept. |
+| `offer/show.html?id=8051&state=with-owner` | Consult-only: *Offre transmise*, *Échéance de réponse* kept, no *Renvoyer l'e-mail*. |
+| `offer/show.html?id=8051&state=expired` / `…&state=approved` / `…&state=refused` / `…&state=sans-suite` | Consult-only past/neutral wording for each ended state, no action (*Voir l'annonce*, not *sous offre*, on accepted). |
+| `offer/show.html?id=8052&state=closed-sale` | Closed sale mandate 321 (Vente conclue), no action, back « ← Offres reçues » to `mandate.html?id=321#proposals-title`. |
+| `offer/show.html?id=8051&state=to-send&listing=unavailable` | Failed listing read: *L'annonce n'est pas disponible pour le moment.* |
+| `offer/show.html?id=8051&mandate=320` / `offer/show.html?id=8051&mandate=203` / `offer/show.html?id=8002&as=listing` | Denied: cancelled before approval / another mandate's Offer / Offer not yet received — *Cette offre n'est pas disponible*, no Offer content. |
+
+**Same Agent on both sides** (Buyer's Agent's wording and actions, plus the listing side in the *Côté annonce* block):
+
+| URL | State |
+|---|---|
+| `offer/show.html?id=8001&state=with-b-own` | `WITH_AGENT`: Buyer's Agent *Chez l'agent du bien* + *Retirer l'offre*; *Côté annonce* block with *Transmettre au propriétaire* on this page (no detour). Default back « ← Suivi des correspondances » to `mandate.html?id=204#matches-title`. |
+| `offer/show.html?id=8001&state=with-owner-own` | `WITH_OWNER`: Buyer's Agent *Chez le propriétaire*; *Côté annonce* block with *Renvoyer l'e-mail*; `…&state=with-owner-own-overdue` past the deadline (no action). |
+| `offer/show.html?id=8002&state=accepted` | `OWNER_APPROVED` under offer: *Côté annonce* accepted wording and *Voir l'annonce sous offre*, plus the Buyer's Agent's *Fin de l'offre* (*Clôturer la location*, *Déclarer Sans suite*); `…&state=accepted-sale` the sale; `…&state=close-confirm`, `…&state=sans-suite-form`, `…&state=sans-suite` its confirmations and result. |
+| `offer/show.html?id=8001&state=refused-own` / `…&state=expired-own` / `…&state=withdrawn-own` | End of the Offer: Buyer's Agent wording and *Faire une nouvelle offre*, no *Côté annonce* block (no listing action). |
+| `offer/show.html?id=8001&state=with-b-own&mandate=314` / `…&mandate=319` / `…&mandate=320` | Listing mandate closed, cancelled after approval or cancelled before approval: *Côté annonce* absent; the Buyer's Agent's page and *Retirer l'offre* stay. |
+| `offer/show.html?id=8001&state=with-b-own&back=index.html%23home-offers-title` / `…&back=mandate.html%3Fid%3D204%23matches-title` | Valid origins kept: « ← Accueil » / « ← Mandat ». |
+
+**Admin** (neither side: Buyer's Agent's wording, no action, Buyer's Agent's back link):
+
+| URL | State |
+|---|---|
+| `offer/show.html?id=8002&as=admin` | Draft read-only: neutral *Brouillon*, no action or danger zone, both agents in *Les parties*, back « ← Mandat » to `mandate.html?id=204#matches-title`. |
+| `offer/show.html?id=8020&state=accepted-sale&as=admin` | Awarded sale read-only: *Offre acceptée*, no action, both agents, back « ← Mandat » to `mandate.html?id=304#matches-title`. |
+| `offer/show.html?id=8010&as=admin` | A listing-side Offer read with the Buyer's Agent's wording, no action, both agents in *Les parties*. |
+
+**Redirect, back links, unknown and entry pages:**
+
+| URL | State |
+|---|---|
+| `offer/received.html?id=8010&state=to-send&back=index.html%23home-offers-title` | Old received URL redirects to `offer/show.html?id=8010&state=to-send&back=index.html%23home-offers-title`, « ← Accueil ». |
+| `offer/received.html?state=to-send` | Old received URL without id redirects to the listing's sample 8010, default « ← Offres reçues ». |
+| `offer/received.html?id=8011&back=https%3A%2F%2Fevil.example%2Fx` | Foreign `back` dropped: default « ← Offres reçues » to `mandate.html?id=203&listing=published#proposals-title`. |
+| `offer/received.html?id=8007&state=closed&as=listing` | Redirected to the closed listing mandate 314's consult-only Offer (B's past wording, no action). |
+| `offer/show.html?id=999` | Unknown Offer: *Offre introuvable*, no Offer content. |
+| `offer/show.html?state=unavailable` | Failed read: *Offre indisponible*, *Réessayez dans quelques instants.* |
+| `offer/show.html?id=8010&back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposal-2131-title` | A card origin kept: « ← Offres reçues » to the Proposal card. |
+| `offer/show.html?id=8010&back=https%3A%2F%2Fevil.example%2Fx` | Foreign origin ignored: default « ← Offres reçues ». |
+| `index.html`, `mandate.html?id=204`, `mandate.html?id=203&listing=published`, `mandate.html?id=314`, `mandate.html?id=319`, `mandate.html?id=301&listing=published` | Every Offer link opens `offer/show.html` and keeps its origin (main Offer line, Match/Proposal offer lines, *Ouvrir et transmettre*, home *Offres* cards); no page links `offer/received.html`. |
+
+Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`, revision
+2026-12-28) maps onboarding and fixes the audience: field Agents / démarcheurs on Android phones, short French sentences in the
+vouvoiement, whose core fear is being bypassed. The flow: an Agent opens an Offer from the Espace agent home's *Offres* or a
+mandate's *Suivi des correspondances* — as the Buyer's Agent, the Listing's Agent, both sides, or an Admin — reads its state and
+acts from the one page, then returns to the block they came from. The risk points this story removes: the same Offer living on two
+pages whose wording and actions disagree (answered by one page whose reader is resolved from the Offer's data); the own-inventory
+Agent detouring through a received page to transmit an Offer they already hold (answered by the *Côté annonce* block on this page);
+the Listing's Agent seeing the Buyer's Agent's actions or losing the listing-mandate gates (answered by the role switch and the
+gates kept for the listing reader); and an old e-mail or bookmark opening the removed received page (answered by the redirect
+keeping a valid origin). The map owner should record this unified Offer page from this note.
+
+States (UX-2). Default, empty, error, loading, denied and partial: the Buyer's Agent's existing page states and outcome flashes;
+the Listing's Agent's received state panels, dates, denied / unknown / failed views and consult-only ended-mandate states; the same
+Agent's both-sides states (with listing block, with it absent, accepted under offer, refused / expired / withdrawn); the Admin's
+draft and awarded reads; the redirect with valid, invalid, absent origin; entry pages; no new loading state (server-rendered page).
+Narrow: 390 px first, 768 px, 1440 px; no JavaScript: the static render of 8001 shows the Buyer's Agent panel, the *Côté annonce*
+block with its POST form, the sheet, the danger zone and one visible heading.
+
+Critique (UX-4). Rendered with Playwright Chromium (headless) at 390×844, 768×1024 and 1440×900 across the state URLs above and
+the entry pages: no page-script or console error, no horizontal scroll (`scrollWidth == clientWidth`) at any width, no visible
+`received-Offer` link on any page, one visible `h1` per view, all actions reachable, and the no-JavaScript render checked with
+JavaScript disabled. `impeccable detect` on `offer/show.html` returns only the project-wide and pre-existing findings — white on
+`primary` (4.1:1) on the brand button, Montserrat (`overused-font`) and `tight-leading` on existing body copy — left standing
+with the reasons recorded under earlier stories. No new component, variant, token or CSS was added: the *Côté annonce* block
+reuses `.mandate-panel.offer-state`, `.offer-state__body` and `.mandate-panel__actions`; the redirect stub carries no design.
+
+Assumptions and decisions. The listing-side block on a same-Agent Offer is labelled *Côté annonce* (its side), placed after the
+Buyer's Agent's state panel and before the sheet, and uses the shipped `.mandate-panel.offer-state`; it shows the listing side's
+state wording (accepted under offer) and its action(s) when the listing mandate allows it. On a same-Agent Offer where the listing
+mandate is ended or not one where received Offers are shown, the block is absent and the Buyer's Agent's page and actions stay.
+The prototype reroutes the old received URL with a script stub that validates `back` the same way as `backOrigin`; production
+answers a server-side 302, which works without JavaScript (the prototype's `offer/received.html` carries no page design). The
+prototype resolves the reader from the fixture's mandate sides (including an Offer whose listing mandate belongs to the agent),
+and keeps `?as=buyer|listing|both|admin` (legacy `?as=a|b`), `?state=`, `?status=`, `?mandate=` and `?listing=unavailable` as
+review-only switches; production has no role parameter in its URL. A fixture tweak makes 8052 listing-only (no search mandate)
+so its closed-sale consult-only state is reachable as the listing's Agent; fixture 8007 remains both sides. Fixtures are synthetic
+(PRIV-19); nothing in `docs/prototype/`, `src/` or another module is changed by this prototype note.
 
 ## Out of scope, never promised here
 

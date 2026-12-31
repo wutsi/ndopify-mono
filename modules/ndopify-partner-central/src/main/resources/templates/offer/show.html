@@ -1,8 +1,11 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head(${pageTitle}, 'Une offre entre agents : ses conditions, ses documents annoncés et les actions de l’agent de l’acheteur.', false)}"></head>
+<head th:replace="~{fragments/head :: head(${pageTitle}, 'Une offre entre agents : ses conditions, son suivi et les actions de chaque côté.', false)}"></head>
 <!--/*
-    The offer's page (OfferController), screen 4 of PRD-001, agent A. It shows the number, the type, the status badge,
+    The offer's page (OfferController), screen 4 of PRD-001 (#959: one page for every reader — the Buyer's Agent, the
+    Listing's Agent, the same Agent on both sides and an Admin; the reader's role comes from the server's data, never
+    the URL). The Listing's Agent's body lives below behind `received`, with the listing mandate's gates; a same-Agent
+    Offer adds the *Côté annonce* block. It shows the number, the type, the status badge,
     the fixed property and the sheet of terms and document figures (frozen once sent, #515). One panel says the state:
     - a draft the agent can send: the yellow next-action panel ("Offre à envoyer") naming the buyer, the deadline date
       and the frozen terms, with "Modifier" and a one-step "Envoyer au client" POST form (the version read hidden); no
@@ -38,7 +41,7 @@
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
     <main id="main" class="page">
         <div class="column">
-            <p class="back-link" th:if="${offer != null}">
+            <p class="back-link" th:if="${offer != null or received != null}">
                 <a th:href="${back}" data-back-link th:text="${backLabel}">← Mandat</a>
             </p>
 
@@ -58,7 +61,18 @@
                     <svg th:replace="~{fragments/icon :: warning}"></svg>
                     <div>
                         <h1 class="alert__title">Cette offre n'est pas disponible</h1>
-                        <p>Elle concerne le mandat d'un autre agent.</p>
+                        <p th:text="${deniedText}">Elle concerne le mandat d'un autre agent.</p>
+                        <p><a th:href="@{/}">Retour à l'espace agent</a></p>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${unavailable}" data-offer-unavailable>
+                <div class="alert alert--warning">
+                    <svg th:replace="~{fragments/icon :: warning}"></svg>
+                    <div>
+                        <h1 class="alert__title">Offre indisponible</h1>
+                        <p>Réessayez dans quelques instants.</p>
                         <p><a th:href="@{/}">Retour à l'espace agent</a></p>
                     </div>
                 </div>
@@ -244,18 +258,9 @@
                 <section class="mandate-panel" aria-labelledby="with-agent-title" th:if="${offer.state == 'with-agent'}"
                          data-offer-panel>
                     <h2 class="mandate-panel__title" id="with-agent-title">Chez l'agent du bien</h2>
-                    <p th:if="${offer.receivedOfferUrl}">L'envoi automatique au propriétaire n'a pas eu lieu. Vous êtes
-                        aussi l'agent de l'annonce n° <span th:text="${offer.listingId}">3012</span> : ouvrez l'offre
-                        reçue pour la transmettre à votre propriétaire.</p>
-                    <p th:unless="${offer.receivedOfferUrl}">Envoyée à l'agent du bien le <span
-                            th:text="${offer.forwardedAt}">1 déc. 2026 à 09:14</span>. Il la transmet au
-                        propriétaire.<th:block th:if="${offer.withdrawable}"> Vous pouvez encore la retirer tant
-                            qu'elle n'est pas chez le propriétaire.</th:block></p>
-                    <div class="mandate-panel__actions" th:if="${offer.receivedOfferUrl}">
-                        <a class="btn btn--primary" data-offer-received
-                           th:href="@{|${offer.receivedOfferUrl}${pageQuery}|}">Ouvrir
-                            l'offre reçue</a>
-                    </div>
+                    <p>Envoyée à l'agent du bien le <span th:text="${offer.forwardedAt}">1 déc. 2026 à 09:14</span>.
+                        Il la transmet au propriétaire.<th:block th:if="${offer.withdrawable}"> Vous pouvez encore la
+                            retirer tant qu'elle n'est pas chez le propriétaire.</th:block></p>
                     <dl class="review review--reference signature-list">
                         <div class="review__item" th:if="${offer.forwardedAt}">
                             <dt class="review__term">Transmise à l'agent du bien</dt>
@@ -467,6 +472,36 @@
                      where the terms are out): the seller, the seller's agent, the buyer, the buyer's agent — the
                      signed-in agent omitted. Each agent is a plain info-list row with the light-blue WhatsApp
                      button, never the boxed agent card. */-->
+                <!--/* #959: the listing side of a same-Agent Offer, under the Buyer's Agent's wording; absent unless the
+                     listing mandate allows it. */-->
+                <section class="mandate-panel offer-state" aria-labelledby="offer-listing-side-title"
+                         th:if="${offer.listingSide != null}" data-offer-listing-side>
+                    <div class="offer-state__content">
+                        <h2 class="mandate-panel__title" id="offer-listing-side-title"
+                            th:text="${offer.listingSide.heading}">Côté annonce</h2>
+                        <div class="offer-state__body">
+                            <p th:text="${offer.listingSide.body}">La réponse de votre propriétaire est attendue.</p>
+                            <p th:if="${offer.listingSide.linkLabel}"><a
+                                    th:href="@{|${offer.listingSide.linkUrl}|}"
+                                    th:text="${offer.listingSide.linkLabel}">Voir l'annonce sous offre</a></p>
+                        </div>
+                        <div class="mandate-panel__actions" th:if="${offer.listingSide.action != null}">
+                            <form method="post" th:if="${offer.listingSide.action == 'transmit'}"
+                                  th:action="@{|/offers/${offer.id}/transmit${pageQuery}|}" data-offer-transmit-form>
+                                <input type="hidden" name="version" th:value="${offerVersion}">
+                                <button type="submit" class="btn btn--primary"
+                                        th:text="${offer.listingSide.actionLabel}">Transmettre au propriétaire</button>
+                            </form>
+                            <form method="post" th:if="${offer.listingSide.action == 'resend'}"
+                                  th:action="@{|/offers/${offer.id}/resend-email${pageQuery}|}"
+                                  data-received-resend-form>
+                                <button type="submit" class="btn btn--outline"
+                                        th:text="${offer.listingSide.actionLabel}">Renvoyer l'e-mail</button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
                 <div class="section-list">
                 <section class="section offer-sheet" aria-labelledby="parties-title" data-offer-parties>
                     <h2 id="parties-title">Les parties</h2>
@@ -721,6 +756,323 @@
                             </div>
                         </div>
                     </form>
+                </section>
+                </div>
+            </div>
+
+            <!--/*
+                #959: the Listing's Agent's body, moved from the retired `offer/received.html` onto the one Offer page.
+                Never Accepter, never an edit, never the buyer's contact; the listing mandate's gates decide the denied
+                view and the consult-only rendering. The owner is named *vendeur* on a sale, *propriétaire* on a rental.
+            */-->
+            <div class="stack" th:if="${received != null}" data-received
+                 th:with="owner=${received.sale} ? 'vendeur' : 'propriétaire'">
+                <div class="alert alert--success alert--flash" role="status" tabindex="-1" th:if="${outcomeText}"
+                     th:class="|alert alert--${outcomeStyle} alert--flash|"
+                     th:attr="role=${outcomeStyle == 'error'} ? 'alert' : 'status'" data-received-flash>
+                    <th:block th:if="${outcomeStyle == 'success'}"><svg th:replace="~{fragments/icon :: check('icon')}"></svg></th:block>
+                    <th:block th:if="${outcomeStyle == 'warning'}"><svg th:replace="~{fragments/icon :: warning}"></svg></th:block>
+                    <th:block th:if="${outcomeStyle == 'error'}"><svg th:replace="~{fragments/icon :: close}"></svg></th:block>
+                    <div>
+                        <p class="alert__title" th:if="${outcomeTitle}" th:text="${outcomeTitle}">Offre non transmise</p>
+                        <p th:text="${outcomeText}">Offre transmise à votre propriétaire.</p>
+                    </div>
+                </div>
+
+                <div class="offer-head">
+                    <h1 th:text="|Offre n° ${received.number}|">Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type" th:text="${received.typeLabel}">Location</span>
+                    <span th:class="|status-tag status-tag--${received.tag.style}|" th:text="${received.tag.label}"
+                          data-received-tag>Chez l'agent du bien</span>
+                </div>
+                <p class="offer-meta" data-received-meta>
+                    <span th:text="${received.listingTitle}">Appartement · 2 chambres</span>
+                    <th:block th:if="${received.place}"> · <span th:text="${received.place}">Bonapriso,
+                        Douala</span></th:block>
+                    · <a th:href="@{/listings/{id}(id=${received.listingId})}" data-received-listing>annonce n° <span
+                            th:text="${received.listingId}">3012</span></a>
+                    <th:block th:if="${received.customerName}"> · acheteur : <span
+                            th:text="${received.customerName}">Ariane Tchouta</span></th:block>
+                </p>
+
+                <section class="mandate-panel offer-state" aria-labelledby="received-state-title"
+                         th:if="${received.state == 'to-send' and !received.readOnly}" data-received-state>
+                    <h2 class="mandate-panel__title" id="received-state-title">Offre à transmettre</h2>
+                    <p>L'envoi automatique au propriétaire n'a pas eu lieu. L'acheteur <span
+                            th:text="${received.customerName} ?: 'du bien'">Sandrine Eboa</span> a signé l'offre :
+                        transmettez-la à votre <span th:text="${owner}">propriétaire</span>, qui répond depuis le lien
+                        reçu par e-mail.</p>
+                    <div class="mandate-panel__actions" th:if="${received.transmittable}">
+                        <form method="post" th:if="${received.transmittable}"
+                              th:action="@{|/offers/${received.id}/transmit${pageQuery}|}"
+                              data-received-transmit>
+                            <input type="hidden" name="version" th:value="${offerVersion}">
+                            <button type="submit" class="btn btn--primary">Transmettre au <span
+                                    th:text="${owner}">propriétaire</span></button>
+                        </form>
+                    </div>
+                </section>
+
+                <div class="alert alert--info" th:if="${received.state == 'to-send' and received.readOnly}"
+                     data-received-state>
+                    <svg th:replace="~{fragments/icon :: info}"></svg>
+                    <div>
+                        <h2 class="alert__title">Offre non transmise</h2>
+                        <p>Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre <span
+                                th:text="${owner}">propriétaire</span>.</p>
+                    </div>
+                </div>
+
+                <div class="alert alert--info" th:if="${received.state == 'with-owner' and !received.readOnly}"
+                     data-received-state>
+                    <svg th:replace="~{fragments/icon :: info}"></svg>
+                    <div>
+                        <h2 class="alert__title">Chez votre <span th:text="${owner}">propriétaire</span></h2>
+                        <p>La réponse de votre <span th:text="${owner}">propriétaire</span> est attendue.</p>
+                        <div class="mandate-panel__actions" th:if="${received.resendable}">
+                            <form method="post"
+                                  th:action="@{|/offers/${received.id}/resend-email${pageQuery}|}"
+                                  data-received-resend-form>
+                                <button type="submit" class="btn btn--outline" data-received-resend>Renvoyer
+                                    l'e-mail</button>
+                            </form>
+                        </div>
+                        <dl class="review review--reference signature-list" th:if="${received.ownerDeadline}">
+                            <div class="review__item">
+                                <dt class="review__term">Réponse attendue avant</dt>
+                                <dd class="review__value" th:text="${received.ownerDeadline}">18 déc. 2026</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
+                <div class="alert alert--info" th:if="${received.state == 'with-owner' and received.readOnly}"
+                     data-received-state>
+                    <svg th:replace="~{fragments/icon :: info}"></svg>
+                    <div>
+                        <h2 class="alert__title">Offre transmise</h2>
+                        <p>Le mandat s'est terminé avant la réponse de votre <span th:text="${owner}">propriétaire</span>.</p>
+                        <dl class="review review--reference signature-list" th:if="${received.ownerDeadline}">
+                            <div class="review__item">
+                                <dt class="review__term">Échéance de réponse</dt>
+                                <dd class="review__value" th:text="${received.ownerDeadline}">18 déc. 2026</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
+                <div class="alert alert--warning" th:if="${received.state == 'expired'}" data-received-state>
+                    <svg th:replace="~{fragments/icon :: warning}"></svg>
+                    <div>
+                        <h2 class="alert__title">Délai dépassé</h2>
+                        <p th:if="${received.readOnly}">Votre <span th:text="${owner}">propriétaire</span> n'a pas
+                            répondu avant la fin du délai.</p>
+                        <p th:unless="${received.readOnly}">Votre <span th:text="${owner}">propriétaire</span> n'a pas
+                            répondu à temps.</p>
+                        <dl class="review review--reference signature-list">
+                            <div class="review__item" th:if="${received.ownerDeadline}">
+                                <dt class="review__term">Délai dépassé le</dt>
+                                <dd class="review__value" th:text="${received.ownerDeadline}">18 déc. 2026</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
+                <div class="alert alert--success" th:if="${received.state == 'owner-approved'}" data-received-state>
+                    <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
+                    <div>
+                        <h2 class="alert__title" th:if="${received.readOnly}">Offre acceptée</h2>
+                        <h2 class="alert__title" th:unless="${received.readOnly}">Votre <span
+                                th:text="${owner}">propriétaire</span> a accepté</h2>
+                        <p th:if="${received.readOnly}">Le mandat s'est terminé après l'acceptation du <span
+                                th:text="${owner}">propriétaire</span>.</p>
+                        <p th:unless="${received.readOnly}">L'annonce reste visible et visitable sous offre, sans accepter
+                            d'offres.</p>
+                        <p th:if="${received.readOnly}"><a th:href="@{/listings/{id}(id=${received.listingId})}"
+                                data-received-listing-link>Voir l'annonce</a></p>
+                        <p th:unless="${received.readOnly}"><a th:href="@{/listings/{id}(id=${received.listingId})}"
+                                data-received-listing-link>Voir l'annonce sous offre</a></p>
+                    </div>
+                </div>
+
+                <div class="alert alert--error" th:if="${received.state == 'sans-suite'}" data-received-state>
+                    <svg th:replace="~{fragments/icon :: close}"></svg>
+                    <div>
+                        <h2 class="alert__title">Sans suite</h2>
+                        <p th:unless="${received.readOnly}">L'agent de l'acheteur a mis fin au projet : les deux mandats
+                            sont de nouveau actifs et l'annonce a retiré la mention <em>Sous offre</em>. Aucune action
+                            n'est attendue de votre part.</p>
+                        <p th:if="${received.readOnly}">L'agent de l'acheteur avait mis fin au projet, puis le mandat
+                            d'annonce s'est terminé.</p>
+                        <dl class="review review--reference signature-list">
+                            <div class="review__item">
+                                <dt class="review__term">Déclarée le</dt>
+                                <dd class="review__value" th:text="${received.closedAt}">20 déc. 2026</dd>
+                            </div>
+                            <div class="review__item" th:if="${received.fallThroughReasonLabel}">
+                                <dt class="review__term">Motif</dt>
+                                <dd class="review__value" th:text="${received.fallThroughReasonLabel}">Financement de
+                                    l'acheteur refusé</dd>
+                            </div>
+                            <div class="review__item" th:if="${received.fallThroughComment}">
+                                <dt class="review__term">Précisions</dt>
+                                <dd class="review__value review__multiline"
+                                    th:text="|« ${received.fallThroughComment} »|">« La banque a refusé le prêt. »</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
+                <div class="alert alert--success" th:if="${received.state == 'closed'}" data-received-state>
+                    <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
+                    <div>
+                        <h2 class="alert__title"
+                            th:text="${received.sale} ? 'Vente conclue' : 'Location conclue'">Location
+                            conclue</h2>
+                        <p>Le mandat d'annonce a été clôturé le <span th:text="${received.closedAt}">22 déc. 2026 à
+                                10:00</span> et l'annonce retirée du marché.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term"
+                                    th:text="${received.sale} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer
+                                    de clôture</dt>
+                                <dd class="review__value" th:text="${received.price}">235 000 FCFA / mois</dd>
+                            </div>
+                            <div class="review__item" th:if="${received.buyerApprovedAt}">
+                                <dt class="review__term">Accord de l'acquéreur</dt>
+                                <dd class="review__value" th:text="${received.buyerApprovedAt}">10 déc. 2026</dd>
+                            </div>
+                            <div class="review__item" th:if="${received.ownerApprovedAt}">
+                                <dt class="review__term">Accord du <span th:text="${owner}">propriétaire</span></dt>
+                                <dd class="review__value" th:text="${received.ownerApprovedAt}">13 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturée le</dt>
+                                <dd class="review__value" th:text="${received.closedAt}">22 déc. 2026 à 10:00</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
+                <div class="alert alert--info" th:if="${received.state == 'owner-refused'}" data-received-state>
+                    <svg th:replace="~{fragments/icon :: info}"></svg>
+                    <div>
+                        <th:block th:unless="${received.readOnly}">
+                            <h2 class="alert__title">Votre <span th:text="${owner}">propriétaire</span> a refusé</h2>
+                            <p th:if="${received.ownerRefusal?.relayed}">Vous avez relayé ce refus, pour son compte : l'agent
+                                de l'acheteur en est prévenu.</p>
+                            <p th:unless="${received.ownerRefusal?.relayed}">L'agent de l'acheteur en est prévenu.</p>
+                        </th:block>
+                        <th:block th:if="${received.readOnly}">
+                            <h2 class="alert__title" th:if="${received.ownerRefusal?.relayed}">Refus relayé</h2>
+                            <h2 class="alert__title" th:unless="${received.ownerRefusal?.relayed}">Refus du <span
+                                    th:text="${owner}">propriétaire</span></h2>
+                            <p th:if="${received.ownerRefusal?.relayed}">Vous avez relayé ce refus, pour son compte :
+                                l'agent de l'acheteur en a été prévenu.</p>
+                            <p th:unless="${received.ownerRefusal?.relayed}">L'agent de l'acheteur a été prévenu de ce
+                                refus.</p>
+                        </th:block>
+                    </div>
+                </div>
+
+                <div class="alert alert--info" th:if="${received.state == 'closed-by-acceptance'}" data-received-state>
+                    <svg th:replace="~{fragments/icon :: info}"></svg>
+                    <div>
+                        <h2 class="alert__title">Offre fermée</h2>
+                        <p th:unless="${received.readOnly}">Votre <span th:text="${owner}">propriétaire</span> a accepté
+                            une autre offre : cette offre est fermée par cette acceptation et ne demande plus rien de
+                            votre part.</p>
+                        <p th:if="${received.readOnly}">Votre <span th:text="${owner}">propriétaire</span> avait accepté
+                            une autre offre : cette offre a été fermée par cette acceptation.</p>
+                    </div>
+                </div>
+
+                <dl class="review review--reference signature-list" data-received-dates>
+                    <div class="review__item" th:if="${received.transmittedAt}">
+                        <dt class="review__term">Transmise au <span th:text="${owner}">propriétaire</span></dt>
+                        <dd class="review__value" th:text="${received.transmittedAt}">1 déc. 2026 à 09:14</dd>
+                    </div>
+                    <div class="review__item" th:if="${received.ownerApprovedAt}">
+                        <dt class="review__term">Accord du <span th:text="${owner}">propriétaire</span></dt>
+                        <dd class="review__value" th:text="${received.ownerApprovedAt}">13 déc. 2026</dd>
+                    </div>
+                    <th:block th:if="${received.ownerRefusal}" th:with="refusal=${received.ownerRefusal}">
+                        <div class="review__item">
+                            <dt class="review__term"
+                                th:text="${refusal.relayed} ? 'Refus relayé' : |Refus du ${owner}|">Refus relayé</dt>
+                            <dd class="review__value">
+                                <span th:text="${refusal.decidedAt}">1 déc. 2026</span><th:block
+                                    th:if="${refusal.reasonLabel}"> · <span
+                                        th:text="${refusal.reasonLabel}">Conditions</span></th:block>
+                            </dd>
+                        </div>
+                        <div class="review__item" th:if="${refusal.comment}">
+                            <dt class="review__term">Précisions</dt>
+                            <dd class="review__value review__multiline"
+                                th:text="|« ${refusal.comment} »|">« Je veux un bail de 2 ans minimum. »</dd>
+                        </div>
+                    </th:block>
+                    <div class="review__item"
+                         th:if="${received.closedAt != null and received.state != 'closed' and received.state != 'sans-suite'}">
+                        <dt class="review__term">Fermée le</dt>
+                        <dd class="review__value" th:text="${received.closedAt}">2 déc. 2026 à 10:00</dd>
+                    </div>
+                    <div class="review__item" th:if="${received.closeReasonLabel}">
+                        <dt class="review__term">Motif</dt>
+                        <dd class="review__value" th:text="${received.closeReasonLabel}">Votre propriétaire a accepté une
+                            autre offre</dd>
+                    </div>
+                </dl>
+
+                <div class="section-list">
+                <section class="section offer-sheet" aria-labelledby="received-parties-title" data-received-parties>
+                    <h2 id="received-parties-title">Les parties</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item" th:each="party : ${received.parties}">
+                            <dt class="review__term" th:text="${party.role}">Propriétaire</dt>
+                            <dd class="review__value"><span th:text="${party.name}">Mme Ngo Bassong</span><th:block
+                                    th:if="${party.whatsappUrl}"> <a class="btn btn--secondary btn--compact"
+                                    th:href="${party.whatsappUrl}" target="_blank" rel="noopener"
+                                    th:attr="aria-label=|WhatsApp — ${party.name}|">WhatsApp</a></th:block></dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section offer-sheet" aria-labelledby="received-terms-title" data-received-sheet
+                         th:if="${received.state != 'closed-by-acceptance'}">
+                    <h2 id="received-terms-title">Conditions de l'offre</h2>
+                    <dl class="review review--reference">
+                        <th:block th:replace="~{fragments/review :: items(${received.terms})}"></th:block>
+                    </dl>
+                    <h3>Documents</h3>
+                    <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
+                        propre.</p>
+                    <ul class="offer-documents" th:unless="${#lists.isEmpty(received.documents)}" data-received-documents>
+                        <li th:each="document : ${received.documents}">
+                            <span class="offer-documents__type" th:text="${document.typeLabel}">Bulletin de paie</span> —
+                            <span class="offer-documents__title"><span th:text="${document.title}">octobre 2026</span><th:block
+                                    th:if="${!#lists.isEmpty(document.figures)}"> · <span
+                                        th:text="${#strings.listJoin(document.figures, ' · ')}">revenu net 450 000
+                                            FCFA</span></th:block></span>
+                        </li>
+                    </ul>
+                    <p class="section-empty" th:if="${#lists.isEmpty(received.documents)}"
+                       data-received-no-documents>Aucun document annoncé.</p>
+                </section>
+
+                <section class="section offer-sheet" aria-labelledby="received-listing-title" data-received-listing>
+                    <h2 id="received-listing-title">L'annonce</h2>
+                    <p class="field__hint" th:unless="${received.listing}" data-received-listing-unavailable>L'annonce n'est pas disponible pour le moment.</p>
+                    <div class="offer-comparison" th:if="${received.listing}">
+                        <th:block th:replace="~{fragments/listing-facts :: facts(${received.listing.facts})}"></th:block>
+                        <dl class="review review--specs">
+                            <div class="review__item" th:each="ask : ${received.listing.asks}">
+                                <dt class="review__term" th:text="${ask.label}">Loyer demandé</dt>
+                                <dd class="review__value" th:text="${ask.value}">300 000 FCFA / mois</dd>
+                            </div>
+                        </dl>
+                        <p><a th:href="${received.listing.url}" data-received-listing-link>Voir l'annonce</a></p>
+                    </div>
                 </section>
                 </div>
             </div>

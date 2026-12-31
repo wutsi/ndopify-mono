@@ -142,4 +142,28 @@ class OfferOutcomesTest {
         assertNull(OfferOutcomes.title(OfferOutcomes.RATE_LIMITED))
         assertEquals("warning", OfferOutcomes.style(OfferOutcomes.RATE_LIMITED))
     }
+
+    @Test
+    fun `TRANSMITTED - the listing's Agent's transmission wording follows the listing type`() {
+        assertEquals("Offre transmise à votre propriétaire.", OfferOutcomes.text(OfferOutcomes.TRANSMITTED))
+        assertEquals("Offre transmise à votre vendeur.", OfferOutcomes.text(OfferOutcomes.TRANSMITTED, sale = true))
+        assertNull(OfferOutcomes.title(OfferOutcomes.TRANSMITTED))
+        assertEquals("success", OfferOutcomes.style(OfferOutcomes.TRANSMITTED))
+    }
+
+    @Test
+    fun `TRANSMIT_CHANGED and TRANSMIT_ERROR - the transmission outcome flashes`() {
+        assertEquals(
+            "Cette offre a changé entre-temps : vérifiez-la avant de recommencer.",
+            OfferOutcomes.text(OfferOutcomes.TRANSMIT_CHANGED),
+        )
+        assertEquals("Offre non transmise", OfferOutcomes.title(OfferOutcomes.TRANSMIT_CHANGED))
+        assertEquals("warning", OfferOutcomes.style(OfferOutcomes.TRANSMIT_CHANGED))
+        assertEquals(
+            "Action impossible pour le moment. Réessayez dans quelques instants.",
+            OfferOutcomes.text(OfferOutcomes.TRANSMIT_ERROR),
+        )
+        assertEquals("Transmission impossible", OfferOutcomes.title(OfferOutcomes.TRANSMIT_ERROR))
+        assertEquals("error", OfferOutcomes.style(OfferOutcomes.TRANSMIT_ERROR))
+    }
 }

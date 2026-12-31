@@ -207,7 +207,7 @@ object MandateViews {
             MainOfferView(
                 number = offer.number,
                 href = OriginRules.withBack(
-                    if (listing) "/mandates/${mandate.id}/offers-received/${offer.id}" else "/offers/${offer.id}",
+                    "/offers/${offer.id}",
                     OriginRules.mandate(mandate.id, if (listing) "proposals-title" else "matches-title"),
                 ),
                 tag = OfferRules.tag(offer.status),
@@ -216,11 +216,10 @@ object MandateViews {
             )
         }
         MandateStatus.CLOSED -> deal?.let { offer ->
-            val owner = mandate.mandateType == MandateType.LISTING
             MainOfferView(
                 number = offer.number,
                 href = OriginRules.withBack(
-                    if (owner) "/mandates/${mandate.id}/offers-received/${offer.id}" else "/offers/${offer.id}",
+                    "/offers/${offer.id}",
                     "/mandates/${mandate.id}",
                 ),
                 tag = OfferRules.tag(offer.status, closed = true),

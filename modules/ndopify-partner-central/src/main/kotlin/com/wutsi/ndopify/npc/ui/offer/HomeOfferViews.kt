@@ -104,10 +104,7 @@ object HomeOfferViews {
         val listing = listings[offer.listingId]
         return HomeOfferView(
             id = offer.id,
-            href = OriginRules.withBack(
-                listing?.let { "/mandates/${it.mandateId}/offers-received/${offer.id}" } ?: "/offers/${offer.id}",
-                OriginRules.HOME_OFFERS,
-            ),
+            href = OriginRules.withBack("/offers/${offer.id}", OriginRules.HOME_OFFERS),
             title = title(offer, formatter),
             tag = tag(offer, received = true),
             facts = receivedFacts(offer, formatter),

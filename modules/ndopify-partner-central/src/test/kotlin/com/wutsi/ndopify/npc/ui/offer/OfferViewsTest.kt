@@ -357,6 +357,7 @@ class OfferViewsTest {
         underOffer: Boolean = false,
         actor: Boolean = true,
         forwardBlocked: String? = null,
+        listingSideActive: Boolean = false,
     ) = OfferViews.of(
         offer,
         RENTAL,
@@ -369,6 +370,7 @@ class OfferViewsTest {
         searchActive = searchActive,
         searchUnderOffer = underOffer,
         forwardBlocked = forwardBlocked,
+        listingSideActive = listingSideActive,
     )
 
     @Test
@@ -378,7 +380,7 @@ class OfferViewsTest {
         assertEquals("signed", view.state)
         assertTrue(view.forwardable)
         assertEquals("search-mandate", view.forwardBlocked)
-        assertNull(view.receivedOfferUrl)
+        assertNull(view.listingSide)
         assertTrue(view.withdrawable)
     }
 
@@ -387,24 +389,57 @@ class OfferViewsTest {
         val view = handoff(SIGNED_OFFER, listingAgent = true)
 
         assertTrue(view.forwardable)
-        assertNull(view.receivedOfferUrl)
+        assertNull(view.listingSide)
         assertTrue(view.selfListing)
     }
 
     @Test
-    fun `a with-agent offer on the own inventory links the listing mandate's received page`() {
-        val view = handoff(withAgentOffer, listingAgent = true)
+    fun `AC5 - a same-Agent offer carries the listing side's transmit action on the page`() {
+        val view = handoff(withAgentOffer, listingAgent = true, listingSideActive = true)
 
-        assertEquals("/mandates/301/offers-received/8002", view.receivedOfferUrl)
+        val side = view.listingSide!!
+        assertEquals("Côté annonce", side.heading)
+        assertEquals("transmit", side.action)
+        assertEquals("Transmettre au propriétaire", side.actionLabel)
+        assertTrue(side.body.contains("Sandrine Eboa"))
+        assertTrue(side.body.contains("transmettez-la à votre propriétaire"))
         assertNull(view.forwardBlocked)
         assertFalse(view.forwardable)
     }
 
     @Test
-    fun `a with-agent offer on another agent's listing has no received link`() {
-        val view = handoff(withAgentOffer, listingAgent = false)
+    fun `AC5 - a same-Agent sale says vendeur and an awaiting offer offers the resend`() {
+        val sale = OfferViews.of(
+            SALE_OFFER.copy(status = OfferStatus.WITH_AGENT, signatures = listOf(OfferFixtures.SIGNATURE)),
+            SALE,
+            LOCATIONS,
+            "Patrice Owona",
+            FORMATTER,
+            actor = true,
+            now = NOW,
+            listingAgent = true,
+            listingSideActive = true,
+        )
 
-        assertNull(view.receivedOfferUrl)
+        assertEquals("transmit", sale.listingSide?.action)
+        assertEquals("Transmettre au vendeur", sale.listingSide?.actionLabel)
+
+        val awaiting = handoff(withOwnerOffer, listingAgent = true, listingSideActive = true)
+        assertEquals("resend", awaiting.listingSide?.action)
+        assertEquals("Renvoyer l'e-mail", awaiting.listingSide?.actionLabel)
+        assertEquals("La réponse de votre propriétaire est attendue.", awaiting.listingSide?.body)
+    }
+
+    @Test
+    fun `AC5 - the listing side's block is absent unless the reader holds both sides and the listing mandate allows it`() {
+        val both = handoff(ownerApprovedOffer, listingAgent = true, listingSideActive = true)
+        assertEquals("/listings/3012", both.listingSide?.linkUrl)
+        assertEquals("Voir l'annonce sous offre", both.listingSide?.linkLabel)
+        assertNull(both.listingSide?.action)
+        val inactive = handoff(withAgentOffer, listingAgent = true, listingSideActive = false)
+        assertNull(inactive.listingSide)
+        val buyerOnly = handoff(withAgentOffer, listingAgent = false, listingSideActive = true)
+        assertNull(buyerOnly.listingSide)
     }
 
     @Test

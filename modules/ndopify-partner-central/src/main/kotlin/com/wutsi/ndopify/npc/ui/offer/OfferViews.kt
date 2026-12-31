@@ -92,6 +92,7 @@ object OfferViews {
         sellerAgent: AgentCardView? = null,
         buyerAgent: AgentCardView? = null,
         agentId: Long = -1,
+        listingSideActive: Boolean = false,
     ): OfferView {
         val sale = FindPropertyRules.isSale(offer.listingType)
         val draft = offer.status == OfferStatus.DRAFT
@@ -157,7 +158,7 @@ object OfferViews {
                 (offer.deadline?.let { now.before(it) } ?: true),
             forwardable = actor && offer.status == OfferStatus.BUYER_SIGNED,
             forwardBlocked = if (offer.status == OfferStatus.BUYER_SIGNED) forwardBlocked else null,
-            receivedOfferUrl = receivedOfferUrl(offer, listing, actor && listingAgent),
+            listingSide = listingSide(offer, sale, customerName, active = actor && listingAgent && listingSideActive),
             closeable = actor && searchUnderOffer && !ended && offer.status == OfferStatus.OWNER_APPROVED,
             fallThroughable = actor && searchUnderOffer && !ended && offer.status == OfferStatus.OWNER_APPROVED,
             selfListing = actor && listingAgent,
@@ -268,14 +269,48 @@ object OfferViews {
         else -> false
     }
 
-    // A forwarded offer whose listing A also holds: A transmits it from the listing mandate's received page, like any
-    // B, instead of a one-step transmit from the search page.
-    private fun receivedOfferUrl(offer: Offer, listing: Listing?, selfListing: Boolean): String? =
-        if (selfListing && offer.status == OfferStatus.WITH_AGENT) {
-            "/mandates/${listing?.mandateId ?: offer.mandateId}/offers-received/${offer.id}"
-        } else {
-            null
+    /** #959: the heading of the listing side's block on a same-Agent offer (the approved prototype's copy). */
+    const val LISTING_SIDE_HEADING = "Côté annonce"
+
+    /**
+     * The listing side's block on a same-Agent offer (#959): the listing's Agent's next step or answer, on the
+     * Buyer's Agent's page, only while the listing mandate is active ([active]). The buyer is named as the page names
+     * it ([buyerName]); the owner's word follows the listing type (*vendeur* on a sale, *propriétaire* on a rental).
+     */
+    private fun listingSide(
+        offer: Offer,
+        sale: Boolean,
+        buyerName: String?,
+        active: Boolean,
+    ): OfferListingSideView? {
+        if (!active) return null
+        val owner = if (sale) "vendeur" else "propriétaire"
+        val fallThrough = OfferRules.fellThrough(offer.status, offer.closedAt, offer.closeReason)
+        return when {
+            offer.status == OfferStatus.WITH_AGENT -> OfferListingSideView(
+                heading = LISTING_SIDE_HEADING,
+                body = "L'envoi automatique au propriétaire n'a pas eu lieu. L'acheteur " +
+                    (buyerName ?: offer.customerName.trim()) +
+                    " a signé l'offre : transmettez-la à votre $owner, qui répond depuis le lien reçu par e-mail.",
+                action = "transmit",
+                actionLabel = "Transmettre au $owner",
+            )
+            offer.status == OfferStatus.WITH_OWNER -> OfferListingSideView(
+                heading = LISTING_SIDE_HEADING,
+                body = "La réponse de votre $owner est attendue.",
+                action = "resend",
+                actionLabel = "Renvoyer l'e-mail",
+            )
+            offer.status == OfferStatus.OWNER_APPROVED && offer.closedAt == null && !fallThrough ->
+                OfferListingSideView(
+                    heading = LISTING_SIDE_HEADING,
+                    body = "L'annonce reste visible et visitable sous offre, sans accepter d'offres.",
+                    linkLabel = "Voir l'annonce sous offre",
+                    linkUrl = "/listings/${offer.listingId}",
+                )
+            else -> null
         }
+    }
 
     private val STATES: Map<OfferStatus, String> = mapOf(
         OfferStatus.DRAFT to "draft",

@@ -24,6 +24,7 @@ import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
 import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.mandate.MandateController
+import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.offer.dto.Offer
@@ -65,11 +66,14 @@ import java.util.Date
  * ([OfferRules.serverError]); a 409 `OFFER_ALREADY_EXISTS` opens the conflict view with the existing draft; the other
  * 409 codes and a 404 render their locked view.
  *
- * `GET /offers/{id}` is the offer's page, with `?delete=1` opening the draft's deletion confirmation and `?withdraw=1`
- * the withdrawal confirmation of an offer awaiting the buyer, signed by him or forwarded; each is ignored when the
- * offer can't take that action. `?send=1` is ignored: #919 sends a sendable draft in one step from its yellow panel, a
- * POST to `POST /offers/{id}/send` carrying the version the page was read with. A 404 / 403 is the unknown / denied
- * view. Only the mandate's agent gets an action: an admin reads, never writes (AC-18).
+ * `GET /offers/{id}` is the Offer's page for the Buyer's Agent, the Listing's Agent, a same-Agent reader and an Admin
+ * (#959): the reader's role comes from the search mandate's agent and the listing's agent, never the URL, and the
+ * page's actions are that side's. The old received-Offer URL redirects here (`ReceivedOfferController`). With
+ * `?delete=1` it opens the draft's deletion confirmation and `?withdraw=1` the withdrawal confirmation of an offer
+ * awaiting the buyer, signed by him or forwarded; each is ignored when the offer can't take that action. `?send=1` is
+ * ignored: #919 sends a sendable draft in one step from its yellow panel, a POST to `POST /offers/{id}/send` carrying
+ * the version the page was read with. A 404 / 403 is the unknown / denied view. Only the mandate's agent gets an
+ * action: an admin reads, never writes (AC-18).
  *
  * #516 / #552, as amended by #592: the buyer's signature transmits the offer to the owner; when a handoff check
  * failed the page names it and A hands the offer over (`GET /offers/{id}?forward=1` opens the confirmation, `POST
@@ -185,6 +189,10 @@ class OfferController(
 
         const val COMMENT_TOO_LONG = "Les précisions dépassent 1 000 caractères."
         const val FALL_THROUGH_REASON_REQUIRED = "Indiquez la raison de la fin de l'offre."
+
+        private const val DENIED_OFFER = "Elle concerne le mandat d'un autre agent."
+        private const val DENIED_RECEIVED =
+            "Elle concerne une autre annonce, ou l'agent de l'acheteur ne vous l'a pas encore transmise."
     }
 
     private val sector = SectorValidator(locationClient, tenantContext)
@@ -322,25 +330,40 @@ class OfferController(
                 offerClient.get(id.toLongOrNull() ?: -1)
             } catch (ex: HttpClientErrorException) {
                 LOGGER.warn("Offer $id not read: ${ex.statusCode}")
-                return if (ex.statusCode.value() == 403) denied(model) else unknown(model)
+                return when (ex.statusCode.value()) {
+                    403 -> denied(model)
+                    404 -> unknown(model)
+                    else -> unavailable(model)
+                }
             } catch (ex: RestClientException) {
                 LOGGER.warn("Offer $id not read: ${ex.message}")
-                return unknown(model)
+                return unavailable(model)
             }
 
         val formatter = formatter()
         val mandate = loadMandate(offer.mandateId)
         val listing = loadListing(offer.listingId)
-        // The search mandate's agent acts as A; the listing's agent as B. Anyone else ndopify-server lets read the
-        // offer (an admin) only reads. Both roles come from the server's data, never from the URL.
-        val actor = mandate?.agentId != null && mandate.agentId == agent.id
-        val listingAgent = listing != null && listing.agentId == agent.id
+        // #959: the search mandate's agent acts as the Buyer's Agent, the listing's agent as the Listing's Agent;
+        // an admin (or anyone else ndopify-server lets read) only reads. Both roles come from the server's data,
+        // never from the URL.
+        val buyerSide = mandate?.agentId != null && mandate.agentId == agent.id
+        // When the listing cannot be read its agent is still on the Offer (the seller's agent, #629): the listing's
+        // Agent keeps their read of the page, with L'annonce saying it is unavailable.
+        val listingSide = if (listing != null) {
+            listing.agentId == agent.id
+        } else {
+            offer.sellerAgentId > 0 && offer.sellerAgentId == agent.id
+        }
+        val listingMandate = listing?.mandateId?.takeIf { it > 0 }?.let { loadMandate(it) }
+        if (listingSide && !buyerSide) {
+            return showListingSide(agent, offer, listing, listingMandate, outcome, back, model)
+        }
+
         val customerName = offer.customerName.trim().ifEmpty { null } ?: customerName(mandate)
         val now = Date.from(clock.instant())
         // The automatic hand-off to the owner failed: the page names the check the server refused, in the server's
         // order. Only the fallback's page reads the listing mandate.
-        val forwardBlocked = if (offer.status == OfferStatus.BUYER_SIGNED && actor) {
-            val listingMandate = listing?.mandateId?.takeIf { it > 0 }?.let { loadMandate(it) }
+        val forwardBlocked = if (offer.status == OfferStatus.BUYER_SIGNED && buyerSide) {
             OfferRules.forwardBlocked(mandate?.status, listingMandate?.status, listing?.status)
         } else {
             null
@@ -356,21 +379,25 @@ class OfferController(
             } else {
                 null
             }
+        val listingSideActive = listingMandate != null &&
+            MandateRules.receivedOffersShown(listingMandate) &&
+            listingMandate.status !in MandateRules.ENDED
         val page = OfferViews.of(
             offer,
             listing,
             locations(listing),
             customerName,
             formatter,
-            actor,
+            buyerSide,
             now,
-            listingAgent = listingAgent,
+            listingAgent = listingSide,
             searchActive = mandate?.status == MandateStatus.APPROVED,
             searchUnderOffer = mandate?.status == MandateStatus.UNDER_OFFER,
             forwardBlocked = forwardBlocked,
             sellerAgent = agentView(offer.sellerAgentId),
             buyerAgent = agentView(offer.buyerAgentId),
             agentId = agent.id,
+            listingSideActive = listingSideActive,
         )
         val origin = OriginRules.of(back)
         val linked = page.copy(reofferUrl = page.reofferUrl?.let { OriginRules.withBack(it, origin?.url) })
@@ -385,7 +412,11 @@ class OfferController(
         val sendable = view.sendable && blocked == null
         val forwarding = forward == "1" && view.forwardable && blocked == null
         val backUrl = origin?.url ?: BACK.format(offer.mandateId)
-        val backLabel = if (origin?.kind == OriginRules.Kind.HOME) OriginRules.ACCUEIL else OriginRules.MANDAT
+        val backLabel = when {
+            origin?.kind == OriginRules.Kind.HOME -> OriginRules.ACCUEIL
+            origin == null && buyerSide && listingSide -> BACK_LABEL
+            else -> OriginRules.MANDAT
+        }
         model.addAttribute("pageTitle", "Offre n° ${offer.number} — Ndopify Partner Central")
         model.addAttribute("offer", view)
         model.addAttribute("origin", origin?.url)
@@ -397,7 +428,7 @@ class OfferController(
         model.addAttribute("withdrawing", withdraw == "1" && view.withdrawable)
         model.addAttribute("forwarding", forwarding)
         model.addAttribute("blocked", blocked)
-        if (sendable || forwarding || closing || declaring) {
+        if (sendable || forwarding || closing || declaring || view.listingSide?.action == "transmit") {
             model.addAttribute("offerVersion", offer.version)
         }
         if (declaring) {
@@ -420,6 +451,102 @@ class OfferController(
             model.addAttribute("outcomeStyle", OfferOutcomes.style(it))
         }
         return VIEW_SHOW
+    }
+
+    /**
+     * #959: the Listing's Agent's read of the Offer — the received-Offer page's wording and actions on
+     * `/offers/{id}`, with the listing mandate's gates: an Offer whose listing mandate shows no received offers
+     * ([MandateRules.receivedOffersShown]) is denied, an ended one (`CLOSED` or `CANCELLED`) is consult-only
+     * (#779). When the listing cannot be read its mandate is unknown: the page renders as on an active mandate and
+     * ndopify-server's own read gate still applies.
+     */
+    private fun showListingSide(
+        agent: Agent,
+        offer: Offer,
+        listing: Listing?,
+        listingMandate: Mandate?,
+        outcome: String?,
+        back: String?,
+        model: Model,
+    ): String {
+        if (listingMandate != null && !MandateRules.receivedOffersShown(listingMandate)) {
+            return denied(model, received = true)
+        }
+        val readOnly = listingMandate != null && listingMandate.status in MandateRules.ENDED
+        val listingMandateId = listingMandate?.id
+        val profileBack = listingMandateId?.let { OriginRules.mandate(it, "proposals-title") }
+            ?: OriginRules.HOME_OFFERS
+
+        // #629: the parties' agents, read for the rows the listing's agent doesn't take himself; a failed secondary
+        // read leaves the row to read "un autre agent" and the page renders.
+        fun agentView(id: Long) =
+            if (id > 0 && id != agent.id) {
+                lookup("agent $id") { agentClient.get(id) }?.let {
+                    AgentCardViews.of(it, profileBack)
+                }
+            } else {
+                null
+            }
+        val view = ReceivedOfferViews.of(
+            offer,
+            listing,
+            locations(listing),
+            formatter(),
+            true,
+            sellerAgent = agentView(offer.sellerAgentId),
+            buyerAgent = agentView(offer.buyerAgentId),
+            agentId = agent.id,
+            readOnly = readOnly,
+        )
+        val origin = OriginRules.of(back)
+        val backUrl = origin?.url
+            ?: listingMandateId?.let { OriginRules.mandate(it, "proposals-title") }
+            ?: OriginRules.HOME_OFFERS
+        val backLabel = if (origin == null && listingMandateId == null || origin?.kind == OriginRules.Kind.HOME) {
+            OriginRules.ACCUEIL
+        } else {
+            OriginRules.OFFRES_RECUES
+        }
+        model.addAttribute("pageTitle", "Offre n° ${offer.number} — Ndopify Partner Central")
+        model.addAttribute("received", view)
+        model.addAttribute("back", backUrl)
+        model.addAttribute("backLabel", backLabel)
+        model.addAttribute("pageQuery", OriginRules.suffix(origin?.url, '?'))
+        model.addAttribute("backQuery", OriginRules.suffix(origin?.url, '&'))
+        model.addAttribute("outcomeTitle", outcome?.let { OfferOutcomes.title(it) })
+        model.addAttribute("outcomeText", outcome?.let { OfferOutcomes.text(it, sale = view.sale) })
+        model.addAttribute("outcomeStyle", outcome?.let { OfferOutcomes.style(it) } ?: "success")
+        model.addAttribute("offerVersion", offer.version)
+        return VIEW_SHOW
+    }
+
+    /**
+     * #959: the listing's Agent transmits the Offer to the Owner (moved from the received-Offer page): `transmitted`
+     * on success, `transmit-changed` on a 409 (the Offer moved on or a mandate is not approved), `transmit-error` on
+     * a failure; a 403 / 404 goes back to the page with no flash.
+     */
+    @PostMapping("/offers/{id}/transmit")
+    fun transmit(
+        @PathVariable id: String,
+        @RequestParam(required = false) version: String?,
+        @RequestParam(required = false) back: String?,
+    ): String {
+        currentAgent.get() ?: throw SignInRequiredException()
+        val offerId = id.toLongOrNull() ?: return "redirect:/"
+        return try {
+            offerClient.transmit(offerId, version?.trim()?.toLongOrNull() ?: -1)
+            offerUrl(offerId, OfferOutcomes.TRANSMITTED, back)
+        } catch (ex: HttpClientErrorException) {
+            LOGGER.warn("Offer $offerId not transmitted: ${ex.statusCode} ${errorCode(ex)}")
+            when {
+                ex.statusCode.value() in setOf(403, 404) -> offerUrl(offerId, null, back)
+                ex.statusCode.value() == 409 -> offerUrl(offerId, OfferOutcomes.TRANSMIT_CHANGED, back)
+                else -> offerUrl(offerId, OfferOutcomes.TRANSMIT_ERROR, back)
+            }
+        } catch (ex: RestClientException) {
+            LOGGER.error("Offer $offerId not transmitted", ex)
+            offerUrl(offerId, OfferOutcomes.TRANSMIT_ERROR, back)
+        }
     }
 
     /** A hands the buyer-signed offer to the listing's agent, when the automatic hand-off to the owner failed. */
@@ -920,9 +1047,16 @@ class OfferController(
         return VIEW_SHOW
     }
 
-    private fun denied(model: Model): String {
+    private fun denied(model: Model, received: Boolean = false): String {
         model.addAttribute("pageTitle", "Offre non disponible — Ndopify Partner Central")
         model.addAttribute("denied", true)
+        model.addAttribute("deniedText", if (received) DENIED_RECEIVED else DENIED_OFFER)
+        return VIEW_SHOW
+    }
+
+    private fun unavailable(model: Model): String {
+        model.addAttribute("pageTitle", "Offre indisponible — Ndopify Partner Central")
+        model.addAttribute("unavailable", true)
         return VIEW_SHOW
     }
 

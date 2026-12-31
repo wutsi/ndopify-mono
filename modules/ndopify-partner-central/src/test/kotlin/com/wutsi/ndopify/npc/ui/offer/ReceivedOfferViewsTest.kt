@@ -333,7 +333,7 @@ class ReceivedOfferViewsTest {
 
         assertEquals(8010L, card.offerId)
         assertEquals("OFF-2026-000042", card.number)
-        assertEquals("/mandates/203/offers-received/8010?back=/mandates/203%23proposals-title", card.href)
+        assertEquals("/offers/8010?back=/mandates/203%23proposals-title", card.href)
         assertEquals(MandateLabels.price(RENTAL_SUMMARY.price, FORMATTER), card.price)
         assertEquals("envoyée à l'agent du bien le ${FORMATTER.date(OfferFixtures.DECIDED)}", card.date)
         assertEquals(MandateRules.Tag("À transmettre", "warning"), card.tag)
@@ -353,7 +353,14 @@ class ReceivedOfferViewsTest {
     fun `AC3 - a received-offer card returns to its listing mandate`() {
         val card = ReceivedOfferViews.byMatch(listOf(summary(OfferStatus.WITH_AGENT)), 203, FORMATTER).values.single()
 
-        assertEquals("/mandates/203/offers-received/8010?back=/mandates/203%23proposals-title", card.href)
+        assertEquals("/offers/8010?back=/mandates/203%23proposals-title", card.href)
+    }
+
+    @Test
+    fun `AC8 - a listing card links the one Offer page with the listing mandate origin`() {
+        val cards = ReceivedOfferViews.byMatch(listOf(summary(OfferStatus.WITH_AGENT)), 203, FORMATTER)
+
+        assertEquals("/offers/8010?back=/mandates/203%23proposals-title", cards.values.single().href)
     }
 
     @Test

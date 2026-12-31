@@ -4627,17 +4627,34 @@
         });
     }
 
+    function buyerSideOf(offer) {
+        return !!offer && !!offer.selfA && !!offer.searchMandateId;
+    }
+
+    function listingSideOf(offer) {
+        return !!offer && (!!offer.selfB || (!!offer.listingMandateId && ownsMandate(offer.listingMandateId)));
+    }
+
     function offerReader(offer, override) {
         var visibleToB = OFFER_VISIBLE_TO_B.indexOf(offer.status) !== -1;
-        if (override === "admin") return { a: false, b: false, admin: true, locked: null };
-        if (override === "a") return { a: !!offer.selfA, b: false, locked: offer.selfA ? null : "other" };
-        if (override === "b") {
-            return offer.selfB && visibleToB ? { a: false, b: true, locked: null } : { a: false, b: false, locked: "stage" };
+        var buyer = buyerSideOf(offer);
+        var listing = listingSideOf(offer);
+        if (override === "admin") return { a: false, b: false, both: false, admin: true, locked: null };
+        if (override === "a" || override === "buyer") {
+            return buyer ? { a: true, b: false, both: false, locked: null } : { a: false, b: false, both: false, locked: "other" };
         }
-        var a = !!offer.selfA;
-        var b = !!offer.selfB && visibleToB;
-        if (a || b) return { a: a, b: b, locked: null };
-        return { a: false, b: false, locked: offer.selfA || offer.selfB ? "stage" : "other" };
+        if (override === "b" || override === "listing") {
+            if (!listing) return { a: false, b: false, both: false, locked: "other" };
+            return visibleToB ? { a: false, b: true, both: false, locked: null } : { a: false, b: false, both: false, locked: "stage" };
+        }
+        if (override === "both") {
+            return buyer && listing && visibleToB ? { a: true, b: true, both: true, locked: null }
+                : { a: false, b: false, both: false, locked: "stage" };
+        }
+        if (buyer) return { a: true, b: listing && visibleToB, both: listing, locked: null };
+        if (listing) return visibleToB ? { a: false, b: true, both: false, locked: null }
+            : { a: false, b: false, both: false, locked: "stage" };
+        return { a: false, b: false, both: false, locked: "other" };
     }
 
     // The status pill: the same state, worded and toned for what the reader must do (forward, or nothing).
@@ -5579,14 +5596,9 @@
                     offerBox.hidden = false;
                     offerHead.hidden = false;
                     offerFacts.hidden = false;
-                    if (ownListingSide) {
-                        ownLink.href = withBack("offer/received.html?id=" + encodeURIComponent(ownOffer.id) +
-                            "&state=to-send", mandateBack("#" + item.id + "-title"));
-                    } else {
-                        ownLink.href = withBack("offer/show.html?id=" + encodeURIComponent(ownOffer.id) +
-                            (ownFallThrough ? "&state=sans-suite" : ""),
-                            mandateBack("#" + item.id + "-title"));
-                    }
+                    ownLink.href = withBack("offer/show.html?id=" + encodeURIComponent(ownOffer.id) +
+                        (ownFallThrough ? "&state=sans-suite" : ""),
+                        mandateBack("#" + item.id + "-title"));
                     ownLink.textContent = "Offre n° " + offerNumber(ownOffer.id);
                     var ownTag = proposalOwnOfferTag(ownOffer);
                     var ownPill = $("[data-match-offer-tag]", offerBox);
@@ -5625,8 +5637,8 @@
                 offerBox.hidden = false;
                 offerHead.hidden = false;
                 offerFacts.hidden = false;
-                offerLink.href = withBack("offer/received.html?id=" + encodeURIComponent(offer.id) +
-                    "&state=" + (fallThrough ? "sans-suite" : (RECEIVED_OFFER_STATES[offer.status] || "with-owner")),
+                offerLink.href = withBack("offer/show.html?id=" + encodeURIComponent(offer.id) +
+                    (fallThrough ? "&state=sans-suite" : ""),
                     mandateBack("#proposals-title"));
                 offerLink.textContent = "Offre n° " + offerNumber(offer.id);
                 // #519 / #596: the ended offer reads Sans suite (neutral on the listing side) and its declaration date.
@@ -6683,9 +6695,8 @@
                 offer.ownerApprovedAt = state.ownerApprovedAt || acceptedOffer.ownerApprovedAt || acceptedOffer.answeredAt;
                 delete offer.closedAt;
                 delete offer.closeReason;
-                linkHref = withBack(listingSide
-                    ? "offer/received.html?id=" + encodeURIComponent(acceptedOffer.id) + "&state=approved"
-                    : "offer/show.html?id=" + encodeURIComponent(acceptedOffer.id) + "&state=accepted",
+                linkHref = withBack("offer/show.html?id=" + encodeURIComponent(acceptedOffer.id) +
+                    "&state=" + (listingSide ? "approved" : "accepted"),
                     mandateBack(listingSide ? "#proposals-title" : "#matches-title"));
                 tagText = "Acceptée";
                 dateText = matchOfferDateText(offer);
@@ -6698,10 +6709,8 @@
                 }
                 offer = deal;
                 var closedState = isSale(id) ? "closed-sale" : "closed";
-                linkHref = withBack(listingSide
-                    ? "offer/received.html?id=" + encodeURIComponent(state.dealOfferId) + "&state=" + closedState
-                    : "offer/show.html?id=" + encodeURIComponent(state.dealOfferId) + "&state=" + closedState,
-                    mandateBack(""));
+                linkHref = withBack("offer/show.html?id=" + encodeURIComponent(state.dealOfferId) +
+                    "&state=" + closedState, mandateBack(""));
                 tagText = "Clôturée";
                 dateText = "clôturée le " + formatShortDate(state.closedAt);
             } else {
@@ -8609,7 +8618,7 @@
                 var received = document.createElement("a");
                 received.className = "btn btn--primary";
                 received.setAttribute("data-offer-received", "");
-                received.href = "received.html?state=to-send-own" + backQuery;
+                received.href = "show.html?state=to-send-own" + backQuery;
                 received.textContent = "Ouvrir l'offre reçue";
                 stateActions.appendChild(received);
             }
@@ -13135,7 +13144,7 @@
             // Persist B's relayed refusal before the redirect: the canned `refused` sample only fills an answer the
             // stored record does not already carry.
             saveOfferRecord(record);
-            window.location.href = "received.html?id=" + encodeURIComponent(record.id) +
+            window.location.href = "show.html?id=" + encodeURIComponent(record.id) +
                 "&state=refused&flash=refused-relay" + backQuery;
         });
             if (!readOnly && relayOpen && (key === "to-send" || key === "with-owner" || key === "expired")) {
@@ -13159,7 +13168,7 @@
             record.transmittedAt = Date.now();
             record.status = "WITH_OWNER";
             saveOfferRecord(record);
-            window.location.href = "received.html?id=" + encodeURIComponent(record.id) +
+            window.location.href = "show.html?id=" + encodeURIComponent(record.id) +
                 "&state=with-owner&flash=forwarded" + backQuery;
         }
     }
@@ -13169,6 +13178,1602 @@
     // The visit fee is grouped by thousands as it is typed, like every money field (#845).
     function initMandateVisitFee() {
         bindAmount($("#visitFee"));
+    }
+
+    function initOfferPage() {
+        var params = new URLSearchParams(window.location.search);
+        var origin = backOrigin(params.get("back"));
+        var backQuery = origin ? "&back=" + encodeURIComponent(origin.value) : "";
+        var SIGNATURE_HASH = "7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd";
+        var SANS_SUITE_LONG_COMMENT = "Le dossier de prêt a été refusé par la banque le 19 décembre 2026 : le client avait pourtant fourni tous ses bulletins de paie et son accord de principe, mais l'établissement a demandé un apport supplémentaire que le client ne peut pas réunir avant la fin du mois. Nous avons cherché une autre banque pendant plusieurs jours, sans succès : les délais de traitement dépassent la date de disponibilité du bien et le propriétaire ne souhaite pas attendre davantage. ";
+        while (SANS_SUITE_LONG_COMMENT.length <= 1150) SANS_SUITE_LONG_COMMENT += SANS_SUITE_LONG_COMMENT;
+        var STATE_ALIASES = {
+            "awaiting": { id: "8008", status: "AWAITING_BUYER" },
+            "awaiting-buyer": { id: "8008", status: "AWAITING_BUYER" },
+            "awaiting-overdue": { id: "8008", status: "AWAITING_BUYER", deadlineOverdue: "1" },
+            "draft": { id: "8002", status: "DRAFT" },
+            "signed": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "search-mandate" },
+            "forward-confirm": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "search-mandate", forward: "1" },
+            "signed-listing": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "listing-mandate" },
+            "signed-unpublished": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "listing-unpublished" },
+            "signed-generic": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "unknown" },
+            "with-b": { id: "8003", status: "WITH_AGENT", as: "a" },
+            "with-b-own": { id: "8001", status: "WITH_AGENT" },
+            "with-owner": { id: "8003", status: "WITH_OWNER", as: "a" },
+            "with-owner-own": { id: "8001", status: "WITH_OWNER" },
+            "with-owner-own-overdue": { id: "8001", status: "WITH_OWNER", ownerOverdue: "1" },
+            "relay-form-own": { id: "8001", status: "WITH_OWNER" },
+            "refused-own": { id: "8001", status: "OWNER_REFUSED", relayed: "1" },
+            "expired-own": { id: "8001", status: "EXPIRED", ownerExpired: "1" },
+            "withdrawn-own": { id: "8001", status: "WITHDRAWN" },
+            "accepted": { id: "8002", status: "OWNER_APPROVED" },
+            "refused": { id: "8003", status: "OWNER_REFUSED", as: "a", relayed: "1" },
+            "accepted-sale": { id: "8020", status: "OWNER_APPROVED" },
+            "closed-by-acceptance": { id: "8003", status: "CLOSED_BY_ACCEPTANCE", as: "a" },
+            "expired": { id: "8003", status: "EXPIRED", as: "a", ownerExpired: "1" },
+            "close-confirm": { id: "8002", status: "OWNER_APPROVED", close: "1" },
+            "close-confirm-sale": { id: "8020", status: "OWNER_APPROVED", close: "1" },
+            "close-busy": { id: "8002", status: "OWNER_APPROVED", busy: "1" },
+            "close-busy-sale": { id: "8020", status: "OWNER_APPROVED", busy: "1" },
+            "closed": { id: "8002", status: "OWNER_APPROVED", closed: "1" },
+            "closed-sale": { id: "8020", status: "OWNER_APPROVED", closed: "1" },
+            "sans-suite": { id: "8002", status: "OWNER_APPROVED", fallThrough: "1" },
+            "sans-suite-form": { id: "8002", status: "OWNER_APPROVED", sansSuite: "1" },
+            "sans-suite-form-sale": { id: "8020", status: "OWNER_APPROVED", sansSuite: "1" },
+            "sans-suite-form-error": { id: "8002", status: "OWNER_APPROVED", sansSuite: "1",
+                sansSuiteError: "reason" },
+            "sans-suite-form-too-long": { id: "8002", status: "OWNER_APPROVED", sansSuite: "1",
+                sansSuiteError: "comment" },
+            "sans-suite-busy": { id: "8002", status: "OWNER_APPROVED", sansSuiteBusy: "1" },
+            "sans-suite-busy-sale": { id: "8020", status: "OWNER_APPROVED", sansSuiteBusy: "1" },
+            "to-send": { id: "8010", status: "WITH_AGENT" },
+            "to-send-own": { id: "8010", status: "WITH_AGENT" },
+            "with-owner-overdue": { id: "8011", status: "WITH_OWNER", ownerOverdue: "1" },
+            "approved": { id: "8010", status: "OWNER_APPROVED" },
+            "relay-form": { id: "8011", status: "WITH_OWNER" },
+            "relay-form-sale": { id: "8021", status: "WITH_OWNER" },
+            "forward-error": { id: "8010", status: "WITH_AGENT", error: "OFFER_OWNER_EMAIL_MISSING" },
+            "to-send-sale": { id: "8021", status: "WITH_AGENT" },
+            "with-owner-sale": { id: "8021", status: "WITH_OWNER" },
+            "refused-relayed": { id: "8012", status: "OWNER_REFUSED", relayed: "1" }
+        };
+        function normalizeAs(value) {
+            if (value === "a" || value === "buyer") return "buyer";
+            if (value === "b" || value === "listing") return "listing";
+            if (value === "both") return "both";
+            if (value === "admin") return "admin";
+            return null;
+        }
+        var rawState = params.get("state");
+        var alias = STATE_ALIASES[rawState] || {};
+        var explicitId = params.get("id");
+        var overrideRaw = normalizeAs(params.get("as")) ||
+            (explicitId ? null : normalizeAs(alias.as));
+        var id = explicitId || alias.id || (params.get("status") === "EXPIRED" ? "8003" : null);
+        var record = id ? offerRecord(id) : null;
+        var locked = $("[data-offer-locked]");
+        var page = $("[data-offer]");
+        var backLink = $("[data-back-link]");
+        function mandateState(mandateId) {
+            return mandateId && MANDATES[mandateId] ? stateOf(mandateId) : null;
+        }
+        function mandateListed(mandateId) {
+            if (!mandateId) return null;
+            var state = mandateState(mandateId);
+            if (!state || MANDATES[mandateId].party !== "bailleur") return false;
+            if (state.status === "APPROVED" || state.status === "UNDER_OFFER" || state.status === "CLOSED") return true;
+            return state.status === "CANCELLED" && state.approvedAt != null;
+        }
+        function mandateEnded(mandateId) {
+            var state = mandateState(mandateId);
+            return !!state && (state.status === "CLOSED" || state.status === "CANCELLED");
+        }
+        function setBackLink(defaultHref, defaultLabel, listingLabel) {
+            if (origin) {
+                backLink.href = "../" + origin.value;
+                backLink.textContent = origin.kind === "home" ? "← Accueil" : (listingLabel || "← Mandat");
+            } else {
+                backLink.href = defaultHref;
+                backLink.textContent = defaultLabel;
+            }
+        }
+        function lock(kind, title, text, listingBack) {
+            page.hidden = true;
+            locked.hidden = false;
+            locked.className = "alert alert--" + kind;
+            $all("[data-offer-locked-icon]", locked).forEach(function (icon) {
+                if (icon.getAttribute("data-offer-locked-icon") === kind) icon.removeAttribute("hidden");
+                else icon.setAttribute("hidden", "");
+            });
+            $("[data-offer-locked-title]").textContent = title;
+            $("[data-offer-locked-text]").textContent = text;
+            document.title = title + " — Ndopify Partner Central";
+            var mandateId = params.get("mandate") || (record && record.listingMandateId);
+            if (listingBack && mandateId && MANDATES[mandateId]) {
+                setBackLink("../mandate.html?id=" + encodeURIComponent(mandateId) +
+                    (mandateEnded(mandateId) ? "" : "&listing=published") + "#proposals-title",
+                    "← Offres reçues", "← Offres reçues");
+            } else {
+                setBackLink("../index.html#mandates-title", "← Accueil", listingBack ? "← Offres reçues" : "← Mandat");
+            }
+        }
+        if (rawState === "unavailable" || params.get("unavailable") === "1") {
+            lock("warning", "Offre indisponible", "Réessayez dans quelques instants.", false);
+            return;
+        }
+        if (!record) {
+            lock("info", "Offre introuvable", "Vérifiez le lien reçu, ou revenez aux offres du mandat.", false);
+            return;
+        }
+        var sale = record.listingType === "SALE";
+        var ownerWord = sale ? "vendeur" : "propriétaire";
+        var SAMPLE_STATES = {
+            DRAFT: { },
+            AWAITING_BUYER: { sentAt: -1, deadline: 6 },
+            BUYER_SIGNED: { sentAt: -2, deadline: 5, decidedAt: -1, legalName: record.buyerName,
+                signatureHash: SIGNATURE_HASH },
+            BUYER_REFUSED: { sentAt: -2, deadline: 5, decidedAt: -1,
+                refusalComment: "Le loyer dépasse mon budget, je peux aller jusqu'à 220 000 FCFA." },
+            EXPIRED: { sentAt: -8, deadline: -1, expiredAt: -1 },
+            WITHDRAWN: { sentAt: -2, deadline: 5, withdrawnAt: -1 },
+            WITH_AGENT: { sentAt: -3, deadline: 4, decidedAt: -2, legalName: record.buyerName,
+                signatureHash: SIGNATURE_HASH, forwardedAt: -1 },
+            WITH_OWNER: { sentAt: -4, deadline: 3, decidedAt: -3, legalName: record.buyerName,
+                signatureHash: SIGNATURE_HASH, forwardedAt: -2, transmittedAt: -1, ownerDeadline: 6 },
+            OWNER_APPROVED: { sentAt: -5, deadline: 2, decidedAt: -4, legalName: record.buyerName,
+                signatureHash: SIGNATURE_HASH, forwardedAt: -3, transmittedAt: -2, answeredAt: -1,
+                answeredBy: "OWNER", ownerApprovedAt: -1 },
+            OWNER_REFUSED: { sentAt: -5, deadline: 2, decidedAt: -4, legalName: record.buyerName,
+                signatureHash: SIGNATURE_HASH, forwardedAt: -3, transmittedAt: -2, answeredAt: -1,
+                answeredBy: "OWNER", rejectionReason: "TERMS",
+                rejectionComment: "Le propriétaire veut un bail de 2 ans minimum." },
+            CLOSED_BY_ACCEPTANCE: { sentAt: -6, deadline: 1, decidedAt: -5, legalName: record.buyerName,
+                signatureHash: SIGNATURE_HASH, forwardedAt: -4, transmittedAt: -3, acceptedOfferId: "8002",
+                closeReason: "BUYER_ACCEPTED_OTHER_OFFER", closedAt: -1 }
+        };
+        var sampleName = params.get("status") || alias.status;
+        var sample = SAMPLE_STATES[sampleName];
+        if (sample) {
+            record.status = sampleName;
+            Object.keys(sample).forEach(function (key) {
+                var value = sample[key];
+                record[key] = typeof value === "number" ? Date.now() + value * DAY_MS : value;
+            });
+            if (rawState === "closed-by-acceptance") record.closeReason = "BUYER_ACCEPTED_OTHER_OFFER";
+        }
+        var listingIntent = overrideRaw === "listing" ||
+            (!overrideRaw && !buyerSideOf(record) && listingSideOf(record));
+        if (alias.relayed && !(listingIntent && rawState === "refused")) {
+            record.answeredBy = "OWNER_AGENT";
+            record.relayedBy = "Marlyse Tchana";
+        }
+        if (alias.ownerExpired) {
+            record.forwardedAt = Date.now() - 8 * DAY_MS;
+            record.transmittedAt = record.forwardedAt;
+            record.ownerDeadline = Date.now() - DAY_MS;
+        }
+        if (alias.deadlineOverdue === "1" || (alias.overdue === "1" && record.status === "AWAITING_BUYER")) {
+            record.sentAt = record.sentAt || Date.now() - 8 * DAY_MS;
+            record.deadline = Date.now() - DAY_MS;
+        }
+        if (alias.ownerOverdue === "1") record.ownerDeadline = Date.now() - DAY_MS;
+        var closeRequested = alias.close === "1" || params.get("close") === "1";
+        var closeBusy = alias.busy === "1";
+        if (alias.closed === "1") record.closedAt = record.closedAt || Date.now() - DAY_MS;
+        var sansSuiteRequested = alias.sansSuite === "1";
+        var sansSuiteError = alias.sansSuiteError || null;
+        var sansSuiteBusy = alias.sansSuiteBusy === "1";
+        if (alias.fallThrough === "1") {
+            record.closedAt = record.closedAt || Date.now() - DAY_MS;
+            record.closeReason = "FALL_THROUGH";
+            record.fallThroughReason = record.fallThroughReason || "FINANCING_DECLINED";
+            record.fallThroughComment = record.fallThroughComment || "La banque a refusé le prêt le 19 décembre.";
+        }
+        if (alias.blocked) record.forwardBlocked = alias.blocked;
+        if (record.status === "SUBMITTED") record.status = "WITH_AGENT";
+        if (listingIntent) {
+            var bNow = Date.now();
+            if (rawState) {
+                record.sentAt = record.sentAt || bNow - 6 * DAY_MS;
+                record.decidedAt = record.decidedAt || bNow - 5 * DAY_MS;
+                record.legalName = record.legalName || record.buyerName;
+                record.signatureHash = record.signatureHash || SIGNATURE_HASH;
+            }
+            if (record.status === "WITH_AGENT") record.forwardedAt = record.forwardedAt || bNow - DAY_MS;
+            if (record.status === "WITH_OWNER" || record.status === "PENDING_OWNER") {
+                record.transmittedAt = record.transmittedAt || bNow - DAY_MS;
+                record.ownerDeadline = record.ownerDeadline || bNow + 6 * DAY_MS;
+            }
+            if (alias.ownerOverdue === "1") record.ownerDeadline = bNow - DAY_MS;
+            if (record.status === "EXPIRED") {
+                record.transmittedAt = bNow - 8 * DAY_MS;
+                record.ownerDeadline = bNow - DAY_MS;
+                record.forwardedAt = record.forwardedAt || record.transmittedAt;
+            }
+            if (record.status === "OWNER_APPROVED" || record.status === "ACCEPTED") {
+                record.ownerApprovedAt = record.ownerApprovedAt || bNow - DAY_MS;
+            }
+            if (alias.closed === "1") record.closedAt = record.closedAt || bNow - DAY_MS;
+            if (alias.fallThrough === "1") {
+                record.closedAt = record.closedAt || bNow - DAY_MS;
+                record.closeReason = "FALL_THROUGH";
+                record.fallThroughReason = record.fallThroughReason || "FINANCING_DECLINED";
+                record.fallThroughComment = record.fallThroughComment || "La banque a refusé le prêt le 19 décembre.";
+            }
+            if (record.status === "OWNER_REFUSED") {
+                record.answeredAt = record.answeredAt || bNow - DAY_MS;
+                if (!record.relayedBy) {
+                    record.answeredBy = "OWNER";
+                    record.rejectionReason = "TERMS";
+                    record.rejectionComment = "Je veux un bail de 2 ans minimum.";
+                }
+            }
+            if (record.status === "CLOSED_BY_ACCEPTANCE" || record.status === "CLOSED") {
+                record.closedAt = record.closedAt || bNow - DAY_MS;
+                record.acceptedOfferId = record.acceptedOfferId || "8002";
+                record.closeReason = record.closeReason || "OTHER_ACCEPTED";
+            }
+        }
+        if (record.status === "WITH_AGENT") {
+            if (!record.sentAt) record.sentAt = record.submittedAt || record.buyerApprovedAt || Date.now() - 2 * DAY_MS;
+            if (!record.forwardedAt) record.forwardedAt = record.buyerApprovedAt || record.submittedAt || Date.now() - DAY_MS;
+        }
+        var reader = offerReader(record, overrideRaw);
+        if (!reader.a && !reader.b && !reader.admin) {
+            var listingDenied = listingIntent || (!buyerSideOf(record) && listingSideOf(record));
+            if (reader.locked === "stage") {
+                if (listingDenied) {
+                    lock("warning", "Cette offre n'est pas disponible",
+                        "Elle concerne une autre annonce, ou l'agent de l'acheteur ne vous l'a pas encore transmise.",
+                        true);
+                } else {
+                    lock("warning", "Cette offre n'est pas disponible",
+                        "Elle n'a pas encore été approuvée par l'acheteur : l'agent du bien la verra à ce moment-là.",
+                        false);
+                }
+            } else if (listingDenied) {
+                lock("warning", "Cette offre n'est pas disponible",
+                    "Elle concerne une autre annonce, ou l'agent de l'acheteur ne vous l'a pas encore transmise.", true);
+            } else {
+                lock("warning", "Cette offre n'est pas disponible", "Elle concerne le mandat d'un autre agent.", false);
+            }
+            return;
+        }
+        var listingOnly = reader.b && !reader.a;
+        var pageMandateId = params.get("mandate") || record.listingMandateId;
+        var sameMandate = !params.get("mandate") || !record.listingMandateId ||
+            String(params.get("mandate")) === String(record.listingMandateId);
+        var readOnly = false;
+        if (listingOnly) {
+            var listed = mandateListed(pageMandateId);
+            if (listed === false || !sameMandate) {
+                lock("warning", "Cette offre n'est pas disponible",
+                    "Elle concerne une autre annonce, ou l'agent de l'acheteur ne vous l'a pas encore transmise.", true);
+                return;
+            }
+            if (listed === true) readOnly = mandateEnded(pageMandateId);
+        }
+        function searchBack() {
+            return record.searchMandateId
+                ? "../mandate.html?id=" + encodeURIComponent(record.searchMandateId) + "#matches-title"
+                : "../index.html#mandates-title";
+        }
+        var defaultBack;
+        var defaultLabel;
+        if (reader.admin) {
+            defaultBack = searchBack();
+            defaultLabel = record.searchMandateId ? "← Mandat" : "← Accueil";
+        } else if (listingOnly) {
+            if (record.listingMandateId) {
+                defaultBack = "../mandate.html?id=" + encodeURIComponent(record.listingMandateId) +
+                    (mandateEnded(record.listingMandateId) ? "" : "&listing=published") + "#proposals-title";
+                defaultLabel = "← Offres reçues";
+            } else {
+                defaultBack = "../index.html#mandates-title";
+                defaultLabel = "← Accueil";
+            }
+        } else if (reader.both) {
+            defaultBack = searchBack();
+            defaultLabel = record.searchMandateId ? "← Suivi des correspondances" : "← Accueil";
+        } else {
+            defaultBack = searchBack();
+            defaultLabel = record.searchMandateId ? "← Mandat" : "← Accueil";
+        }
+        setBackLink(defaultBack, defaultLabel, listingOnly ? "← Offres reçues" : "← Mandat");
+
+        var flash = $("[data-offer-flash]");
+        function showFlash(text, tone, title, link) {
+            tone = tone || "success";
+            flash.className = "alert alert--" + tone;
+            flash.setAttribute("role", tone === "error" ? "alert" : "status");
+            $all("[data-offer-flash-icon]", flash).forEach(function (icon) {
+                if (icon.getAttribute("data-offer-flash-icon") === tone) icon.removeAttribute("hidden");
+                else icon.setAttribute("hidden", "");
+            });
+            var flashTitle = $("[data-offer-flash-title]", flash);
+            flashTitle.textContent = title || "";
+            flashTitle.hidden = !title;
+            $("[data-offer-flash-text]").textContent = text;
+            var flashLink = $("[data-offer-flash-link]", flash);
+            flashLink.hidden = !link;
+            if (link) {
+                flashLink.textContent = link[0];
+                flashLink.href = link[1];
+            }
+            flash.hidden = false;
+            flash.focus();
+        }
+        var OUTCOME_FLASHES = {
+            draft: ["success", "Brouillon enregistré. Vous pouvez encore le modifier avant de l'envoyer à votre client."],
+            sent: ["success", "Offre envoyée à votre client."],
+            resent: ["success", "Un e-mail a été renvoyé au client."],
+            "rate-limited": ["warning", "Un e-mail vient d'être envoyé au client. Réessayez dans quelques minutes."],
+            changed: ["warning", "Cette offre a changé entre-temps : vérifiez-la avant de recommencer."],
+            error: ["error", "Action impossible pour le moment. Réessayez dans quelques instants."],
+            withdrawn: ["success", "Offre retirée."],
+            "already-sent": ["warning", "Elle attend la signature de votre client.", "Offre déjà envoyée"],
+            "send-changed": ["warning", "Le brouillon a changé entre-temps. Relisez-le, puis envoyez-le.",
+                "Offre non envoyée"],
+            "sent-to-b": ["success", "Offre envoyée à l'agent du bien."],
+            forwarded: ["success", "Offre transmise au propriétaire."],
+            declined: ["success", "Refus déclaré. L'agent de l'acheteur est prévenu."],
+            "refused-relay": ["success", "Refus transmis à l'agent de l'acheteur."],
+            accepted: ["success", "Offre acceptée : le mandat est clôturé et l'annonce retirée du marché."],
+            closed: ["success", "Location clôturée."],
+            "sale-closed": ["success", "Vente clôturée."],
+            "sans-suite": ["success", "Sans suite enregistré."],
+            "close-changed": ["warning", "L'offre a changé entre-temps. Vérifiez ses conditions, puis confirmez de nouveau.",
+                "Clôture non enregistrée"],
+            "close-not-accepted": ["warning", "L'offre n'est plus acceptée : elle ne peut pas être clôturée.",
+                "Clôture impossible",
+                ["Voir le mandat", origin ? "../" + origin.value
+                    : record.searchMandateId ? "../mandate.html?id=" + encodeURIComponent(record.searchMandateId)
+                        : "../index.html#mandates-title"]],
+            "close-not-under-offer": ["warning", "Un des deux mandats n'est plus sous offre.", "Clôture impossible",
+                ["Voir les mandats", origin ? "../" + origin.value
+                    : record.searchMandateId ? "../mandate.html?id=" + encodeURIComponent(record.searchMandateId)
+                        : "../index.html#mandates-title"]]
+        };
+        var outcomeKey = params.get("outcome") || params.get("flash");
+        var outcome = OUTCOME_FLASHES[outcomeKey];
+        if (outcomeKey === "forwarded") {
+            outcome = ["success", listingOnly ? "Offre transmise à votre " + ownerWord + "."
+                : "Offre transmise au propriétaire."];
+        }
+        if (outcome && !(listingOnly && readOnly)) {
+            showFlash(outcome[1], outcome[0], outcome[2], outcome[3]);
+        }
+        var BLOCKED_SENDS = {
+            "send-unpublished": ["L'annonce n° " + record.listingId + " n'est plus publiée.", "Voir les biens du mandat",
+                "#matches-title", "L'annonce n'étant plus publiée, ce brouillon ne peut plus partir."],
+            "send-match": ["Votre client n'a plus accepté ce bien.", "Voir les biens du mandat", "#matches-title",
+                "Votre client n'ayant plus accepté ce bien, ce brouillon ne peut plus partir."],
+            "send-mandate": ["Le mandat n° " + record.searchMandateId + " n'est plus actif.", "Voir le mandat", "",
+                "Le mandat n'étant plus actif, ce brouillon ne peut plus partir."]
+        };
+        var blocked = record.status === "DRAFT" ? BLOCKED_SENDS[params.get("outcome")] : null;
+        if (blocked) {
+            var blockedBox = $("[data-offer-blocked]");
+            $("[data-offer-blocked-text]", blockedBox).textContent = blocked[0] + " ";
+            var blockedLink = $("[data-offer-blocked-link]", blockedBox);
+            blockedLink.textContent = blocked[1];
+            blockedLink.href = origin ? "../" + origin.value
+                : "../mandate.html?id=" + encodeURIComponent(record.searchMandateId) + blocked[2];
+            blockedBox.hidden = false;
+            blockedBox.focus();
+        }
+        var forwarding = params.get("forward") === "1" || alias.forward === "1";
+        var OFFER_ERRORS = {
+            OFFER_OWNER_EMAIL_MISSING:
+                "Votre propriétaire n'a pas d'adresse e-mail : ajoutez-la avant de transmettre l'offre.",
+            OFFER_PARTY_MEMBERSHIP_CONFLICT:
+                "L'adresse e-mail de votre propriétaire est déjà utilisée par un autre compte : corrigez-la avant de transmettre l'offre.",
+            LISTING_NOT_PUBLISHED:
+                "Ce bien n'est plus publié : l'offre ne peut pas être transmise. L'agent de l'acheteur doit la retirer.",
+            OFFER_NOT_SUBMITTED:
+                "Cette offre n'est plus à transmettre : elle a changé entre-temps. Rechargez la page.",
+            OFFER_NOT_OPEN:
+                "Cette offre n'est plus ouverte : elle a changé entre-temps. Rechargez la page.",
+            OFFER_NOT_BUYER_SIGNED:
+                "Cette offre n'attend plus l'envoi à l'agent du bien : elle a changé entre-temps. Rechargez la page.",
+            OFFER_NOT_WITH_AGENT:
+                "Cette offre n'attend plus votre transmission : elle a changé entre-temps. Rechargez la page.",
+            OFFER_NOT_WITH_OWNER:
+                "Cette offre n'attend plus la réponse du propriétaire : elle a changé entre-temps. Rechargez la page."
+        };
+        var LISTING_ERRORS = {
+            OFFER_OWNER_EMAIL_MISSING:
+                "Votre " + ownerWord + " n'a pas d'adresse e-mail : ajoutez-la avant de transmettre l'offre.",
+            OFFER_PARTY_MEMBERSHIP_CONFLICT:
+                "L'adresse e-mail de votre " + ownerWord + " est déjà utilisée par un autre compte : corrigez-la avant de transmettre l'offre.",
+            LISTING_NOT_PUBLISHED: "Ce bien n'est plus publié : l'offre ne peut pas être transmise.",
+            OFFER_NOT_BUYER_SIGNED: "Cette offre n'attend plus la transmission : elle a changé entre-temps.",
+            OFFER_NOT_WITH_AGENT: "Cette offre n'attend plus votre transmission : elle a changé entre-temps.",
+            OFFER_NOT_WITH_OWNER: "Cette offre n'attend plus la réponse de votre " + ownerWord +
+                " : elle a changé entre-temps."
+        };
+        var errorKey = params.get("error") || alias.error;
+        var error = errorKey ? (listingOnly ? (LISTING_ERRORS[errorKey] || OFFER_ERRORS[errorKey])
+            : OFFER_ERRORS[errorKey]) : null;
+        if (error && !(listingOnly && readOnly)) {
+            $("[data-offer-error-text]").textContent = error;
+            var errorTitle = $("[data-offer-error-title]");
+            errorTitle.textContent = listingOnly ? "Transmission impossible" : "";
+            errorTitle.hidden = !listingOnly;
+            $("[data-offer-error]").hidden = false;
+        }
+
+        var stateBox = $("[data-offer-state]");
+        var stateTitle = $("[data-offer-state-title]");
+        var stateBody = $("[data-offer-state-body]");
+        var stateActions = $("[data-offer-state-actions]");
+        var dates = $("[data-offer-dates]");
+        var draftActions = $("[data-offer-draft-actions]");
+        var forwardForm = $("[data-offer-forward-form]");
+        var ending = $("[data-offer-ending]");
+        var endingButtons = $("[data-offer-ending-buttons]");
+        var endingForm = $("[data-offer-ending-form]");
+        var endingOpen = $("[data-offer-ending-open]");
+        var endingTitle = $("[data-offer-ending-title-text]");
+        var endingLead = $("[data-offer-ending-lead]");
+        var endingText = $("[data-offer-ending-text]");
+        var endingSubmit = $("[data-offer-ending-submit]");
+        var listingSide = $("[data-offer-listing-side]");
+        var listingSideBody = $("[data-offer-listing-side-body]");
+        var listingSideActions = $("[data-offer-listing-side-actions]");
+        var prototypeBox = $("[data-offer-prototype]");
+        var buyerApprove = $("[data-offer-buyer-approve]");
+        var ownerApprove = $("[data-offer-owner-approve]");
+        var buyerSign = $("[data-offer-buyer-sign]");
+        var buyerRefuse = $("[data-offer-buyer-refuse]");
+        var buyerExpire = $("[data-offer-buyer-expire]");
+        var closeSection = $("[data-offer-close]");
+        var closeBusySection = $("[data-offer-close-busy]");
+        var closeButtons = $("[data-offer-close-buttons]", closeSection);
+        var closeOpen = $("[data-offer-close-open]", closeSection);
+        var closeLead = $("[data-offer-close-lead]", closeSection);
+        var closeForm = $("[data-offer-close-form]", closeSection);
+        var closeSubmit = $("[data-offer-close-submit]", closeForm);
+        var sansSuiteSection = $("[data-offer-sans-suite-form]", closeSection);
+        var sansSuiteOpenButton = $("[data-offer-sans-suite-open]", closeSection);
+        var sansSuiteSummary = $("[data-offer-sans-suite-summary]", sansSuiteSection);
+        var sansSuiteSummaryList = $("[data-offer-sans-suite-summary-list]", sansSuiteSection);
+        var sansSuiteReasonGroup = $("[data-offer-sans-suite-reason-group]", sansSuiteSection);
+        var sansSuiteReasons = $all('input[name="reason"]', sansSuiteSection);
+        var sansSuiteReasonError = $("#sansSuiteReason-error", sansSuiteSection);
+        var sansSuiteComment = $("[data-offer-sans-suite-comment]", sansSuiteSection);
+        var sansSuiteCommentError = $("#sansSuiteComment-error", sansSuiteSection);
+        var sansSuiteCounter = $("[data-offer-sans-suite-counter]", sansSuiteSection);
+        var sansSuiteSubmit = $("[data-offer-sans-suite-submit]", sansSuiteSection);
+        var sansSuiteBusySection = $("[data-offer-sans-suite-busy]");
+        var closeFormOpen = false;
+        var sansSuiteFormOpen = sansSuiteRequested || !!sansSuiteError;
+
+        function paragraph(text, className) {
+            var p = document.createElement("p");
+            if (className) p.className = className;
+            p.textContent = text;
+            return p;
+        }
+        function linkParagraph(text, href, label) {
+            var p = document.createElement("p");
+            p.appendChild(document.createTextNode(text + " "));
+            var a = document.createElement("a");
+            a.href = href;
+            a.textContent = label;
+            p.appendChild(a);
+            return p;
+        }
+        function reasonLabel(offer) {
+            return OFFER_REJECTION_REASONS[offer.rejectionReason] || OFFER_REJECTION_REASONS.OTHER;
+        }
+        function toggleSvgIcons(root, attr, tone) {
+            $all("[" + attr + "]", root).forEach(function (icon) {
+                if (icon.getAttribute(attr) === tone) icon.removeAttribute("hidden");
+                else icon.setAttribute("hidden", "");
+            });
+        }
+        function searchActive() {
+            return !!record.searchMandateId && !!MANDATES[record.searchMandateId] &&
+                stateOf(record.searchMandateId).status === "APPROVED";
+        }
+        function fallThroughFacts() {
+            var list = document.createElement("dl");
+            list.className = "review review--reference";
+            function item(label, value) {
+                if (!value) return;
+                var row = document.createElement("div");
+                row.className = "review__item";
+                var dt = document.createElement("dt");
+                dt.className = "review__term";
+                dt.textContent = label;
+                var dd = document.createElement("dd");
+                dd.className = "review__value";
+                dd.textContent = value;
+                row.appendChild(dt);
+                row.appendChild(dd);
+                list.appendChild(row);
+            }
+            item("Déclarée le", formatDate(record.closedAt));
+            item("Motif", fallThroughReason(record));
+            item("Précisions", record.fallThroughComment ? "« " + record.fallThroughComment + " »" : "");
+            return list;
+        }
+        function stateContentBuyer() {
+            var title = "";
+            var body = [];
+            var tone = "in-progress";
+            var forward = false;
+            var newOffer = false;
+            var draftOffer = false;
+            switch (record.status) {
+                case "DRAFT":
+                    title = "Brouillon";
+                    if (blocked) {
+                        body.push(blocked[3]);
+                        break;
+                    }
+                    if (reader.a) {
+                        tone = "warning";
+                        title = "Offre à envoyer";
+                        var buyer = record.buyerName || "Votre client";
+                        var signBy = tightDate(formatShortDate(Date.now() + OFFER_BUYER_TTL_DAYS * DAY_MS));
+                        body.push(buyer + " la recevra par e-mail, à signer avant le " + signBy + ".");
+                        body.push("Une fois envoyée, l'offre ne pourra plus être modifiée.");
+                        draftOffer = true;
+                        break;
+                    }
+                    body.push("Ce brouillon n'est pas encore parti chez votre client.");
+                    break;
+                case "AWAITING_BUYER":
+                    title = "Envoyée à votre client";
+                    body.push((record.buyerName || "Votre client") + " la signe ou la refuse depuis le lien reçu par e-mail.");
+                    break;
+                case "BUYER_SIGNED":
+                    title = "Signée par votre client";
+                    var reason = "";
+                    if (record.forwardBlocked === "search-mandate") {
+                        reason = " : le mandat de recherche n'est plus actif";
+                    } else if (record.forwardBlocked === "listing-mandate") {
+                        reason = " : le mandat de l'annonce n'est plus actif";
+                    } else if (record.forwardBlocked === "listing-unpublished") {
+                        reason = " : l'annonce n°\u00A0" + record.listingId + " n'est plus publiée";
+                    }
+                    body.push("L'envoi automatique n'a pas eu lieu" + reason + ". Envoyez l'offre à l'agent du bien, " +
+                        "qui la transmettra au propriétaire.");
+                    forward = true;
+                    break;
+                case "WITH_AGENT":
+                    tone = "info";
+                    title = "Chez l'agent du bien";
+                    body.push("Envoyée à l'agent du bien le " + formatDate(record.forwardedAt) +
+                        ". Il la transmet au propriétaire. Vous pouvez encore la retirer tant qu'elle n'est pas " +
+                        "chez le propriétaire.");
+                    break;
+                case "WITH_OWNER":
+                    tone = "info";
+                    title = "Chez le propriétaire";
+                    body.push("La réponse du propriétaire est attendue.");
+                    break;
+                case "OWNER_APPROVED":
+                    tone = "success";
+                    if (record.closeReason === "FALL_THROUGH") {
+                        tone = "error";
+                        title = "Sans suite";
+                        body.push("Les deux mandats sont de nouveau actifs et l'annonce accepte les offres.");
+                        body.push(fallThroughFacts());
+                        newOffer = reader.a && searchActive();
+                        break;
+                    }
+                    if (record.closedAt) {
+                        title = sale ? "Vente conclue" : "Location conclue";
+                        body.push("Clôturée le " + formatDate(record.closedAt) + ".");
+                        break;
+                    }
+                    title = "Offre acceptée";
+                    body.push("Le propriétaire a accepté l'offre le " + formatDate(record.ownerApprovedAt) +
+                        ". Les deux mandats sont sous offre ; l'annonce reste visible et visitable sans accepter " +
+                        "d'autres offres.");
+                    break;
+                case "OWNER_REFUSED":
+                    tone = "warning";
+                    title = "Offre refusée";
+                    body.push("Refusée le " + formatDate(record.answeredAt) +
+                        (record.rejectionReason ? " — " + reasonLabel(record) + "." : "."));
+                    if (record.rejectionComment) body.push("« " + record.rejectionComment + " »");
+                    if (record.answeredBy === "OWNER_AGENT") {
+                        body.push("Refus déclaré par l'agent du bien, pour le compte du propriétaire.");
+                    }
+                    newOffer = reader.a && searchActive();
+                    break;
+                case "CLOSED_BY_ACCEPTANCE":
+                    tone = "info";
+                    title = "Offre fermée";
+                    if (record.closeReason === "BUYER_ACCEPTED_OTHER_OFFER") {
+                        body.push("Votre client a accepté une autre offre" +
+                            (record.acceptedOfferId ? ", l'offre n°\u00A0" + offerNumber(record.acceptedOfferId) : "") +
+                            ", le " + formatDate(record.closedAt) + " : cette offre s'arrête là.");
+                    } else {
+                        body.push("Votre propriétaire a accepté une autre offre" +
+                            (record.acceptedOfferId ? ", l'offre n°\u00A0" + offerNumber(record.acceptedOfferId) : "") +
+                            ", le " + formatDate(record.closedAt) + " : cette offre est fermée par cette acceptation.");
+                    }
+                    break;
+                case "BUYER_REFUSED":
+                    tone = "warning";
+                    title = "Offre refusée par votre client";
+                    body.push("Elle est close : faites une nouvelle offre si votre client le souhaite.");
+                    newOffer = reader.a && searchActive();
+                    break;
+                case "PENDING_BUYER":
+                    title = "En attente de l'accord de votre client";
+                    body.push("Envoyée à " + (record.buyerName || "votre client") + " le " + formatDate(record.submittedAt) +
+                        ". Il l'approuve ou la refuse depuis le lien reçu par e-mail.");
+                    break;
+                case "PENDING_OWNER":
+                    title = "Chez le propriétaire";
+                    body.push("Transmise au propriétaire le " + formatDate(record.forwardedAt) +
+                        ". La réponse est attendue.");
+                    break;
+                case "ACCEPTED":
+                    tone = "success";
+                    title = "Offre acceptée";
+                    body.push("Acceptée le " + formatDate(record.ownerApprovedAt) +
+                        ". Le mandat est clôturé et l'annonce retirée du marché.");
+                    break;
+                case "REJECTED_BY_BUYER":
+                    tone = "info";
+                    title = "Refusée par votre client";
+                    body.push("Refusée le " + formatDate(record.answeredAt) +
+                        ". Vous pouvez faire une nouvelle offre si le bien est toujours libre.");
+                    newOffer = searchActive();
+                    break;
+                case "REJECTED":
+                    tone = "info";
+                    title = "Offre refusée";
+                    body.push("Refusée le " + formatDate(record.answeredAt) + " — " + reasonLabel(record) + ".");
+                    if (record.rejectionComment) body.push("« " + record.rejectionComment + " »");
+                    if (record.answeredBy === "OWNER_AGENT") {
+                        body.push("Refus déclaré par l'agent du bien, pour le compte du propriétaire.");
+                    }
+                    newOffer = reader.a && searchActive();
+                    break;
+                case "WITHDRAWN":
+                    tone = "info";
+                    title = "Offre retirée";
+                    if (record.sentAt && !record.forwardedAt) {
+                        body.push("Vous l'avez retirée : plus personne n'a à y répondre.");
+                        newOffer = reader.a && searchActive();
+                        break;
+                    }
+                    body.push(reader.a
+                        ? "Vous l'avez retirée le " + formatDate(record.withdrawnAt) + ". Le propriétaire n'a pas eu à répondre."
+                        : "L'agent de l'acheteur l'a retirée le " + formatDate(record.withdrawnAt) + ".");
+                    newOffer = reader.a && searchActive();
+                    break;
+                case "EXPIRED":
+                    tone = "warning";
+                    title = "Offre expirée";
+                    if (record.deadline && !record.forwardedAt) {
+                        body.push("Votre client ne l'a pas signée à temps : faites une nouvelle offre si besoin.");
+                    } else {
+                        body.push("Le propriétaire n'a pas répondu à temps.");
+                    }
+                    newOffer = reader.a && searchActive();
+                    break;
+                case "CLOSED":
+                    tone = "info";
+                    title = "Offre close";
+                    body.push("Le mandat ou l'annonce a changé avant la réponse : cette offre n'est plus valable.");
+                    break;
+                default:
+                    break;
+            }
+            return { title: title, body: body, tone: tone, forward: forward, newOffer: newOffer, draft: draftOffer };
+        }
+        function listingKey() {
+            switch (record.status) {
+                case "OWNER_APPROVED":
+                    if (record.closeReason === "FALL_THROUGH") return "fall-through";
+                    return record.closedAt ? "deal-closed" : "approved";
+                case "ACCEPTED":
+                    return "approved";
+                case "OWNER_REFUSED":
+                case "REJECTED":
+                    return "refused";
+                case "CLOSED_BY_ACCEPTANCE":
+                case "CLOSED":
+                    return "closed";
+                case "EXPIRED":
+                    return "expired";
+                case "WITH_OWNER":
+                case "PENDING_OWNER":
+                    return "with-owner";
+                case "WITHDRAWN":
+                    return "withdrawn";
+                default:
+                    return "to-send";
+            }
+        }
+        function listingStateContent() {
+            var key = listingKey();
+            var content = { key: key, tone: "in-progress", title: "", body: [], link: null };
+            if (readOnly) {
+                var readOnlyStates = {
+                    "to-send": ["info", "Offre non transmise",
+                        "Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre " + ownerWord + "."],
+                    "with-owner": ["info", "Offre transmise",
+                        "Le mandat s'est terminé avant la réponse de votre " + ownerWord + "."],
+                    "expired": ["warning", "Délai dépassé",
+                        "Votre " + ownerWord + " n'a pas répondu avant la fin du délai."],
+                    "approved": ["success", "Offre acceptée",
+                        "Le mandat s'est terminé après l'acceptation du " + ownerWord + "."],
+                    "refused": ["info", record.relayedBy ? "Refus relayé" : "Refus du " + ownerWord,
+                        record.relayedBy
+                            ? "Vous avez relayé ce refus, pour son compte : l'agent de l'acheteur en a été prévenu."
+                            : "L'agent de l'acheteur a été prévenu de ce refus."],
+                    "closed": ["info", "Offre fermée",
+                        "Votre " + ownerWord + " avait accepté une autre offre : cette offre a été fermée par cette acceptation."],
+                    "fall-through": ["error", "Sans suite",
+                        "L'agent de l'acheteur avait mis fin au projet, puis le mandat d'annonce s'est terminé."]
+                };
+                if (readOnlyStates[key]) {
+                    content.tone = readOnlyStates[key][0];
+                    content.title = readOnlyStates[key][1];
+                    content.body = [readOnlyStates[key][2]];
+                }
+            }
+            if (content.title) {
+                if (key === "approved") {
+                    content.link = ["Voir l'annonce", "../listing.html?id=" + encodeURIComponent(record.listingId)];
+                }
+                return content;
+            }
+            switch (key) {
+                case "to-send":
+                    content.title = "Offre à transmettre";
+                    content.body = ["L'envoi automatique au propriétaire n'a pas eu lieu. L'acheteur " +
+                        (record.buyerName || "") + " a signé l'offre : transmettez-la à votre " + ownerWord +
+                        ", qui répond depuis le lien reçu par e-mail."];
+                    break;
+                case "with-owner":
+                    content.tone = "info";
+                    content.title = "Chez votre " + ownerWord;
+                    content.body = ["La réponse de votre " + ownerWord + " est attendue."];
+                    break;
+                case "expired":
+                    content.tone = "warning";
+                    content.title = "Délai dépassé";
+                    content.body = ["Votre " + ownerWord + " n'a pas répondu à temps."];
+                    break;
+                case "approved":
+                    content.tone = "success";
+                    content.title = "Votre " + ownerWord + " a accepté";
+                    content.body = ["L'annonce reste visible et visitable sous offre, sans accepter d'offres."];
+                    content.link = ["Voir l'annonce sous offre", "../listing.html?id=" + encodeURIComponent(record.listingId)];
+                    break;
+                case "refused":
+                    content.tone = "info";
+                    content.title = "Votre " + ownerWord + " a refusé";
+                    content.body = [record.relayedBy
+                        ? "Vous avez relayé ce refus, pour son compte : l'agent de l'acheteur en est prévenu."
+                        : "L'agent de l'acheteur en est prévenu."];
+                    break;
+                case "closed":
+                    content.tone = "info";
+                    content.title = "Offre fermée";
+                    content.body = ["Votre " + ownerWord + " a accepté une autre offre : cette offre est fermée par cette acceptation et ne demande plus rien de votre part."];
+                    break;
+                case "deal-closed":
+                    content.tone = "success";
+                    content.title = sale ? "Vente conclue" : "Location conclue";
+                    content.body = ["Le mandat d'annonce a été clôturé le " +
+                        (record.closedAt ? formatDate(record.closedAt) : "") + " et l'annonce retirée du marché."];
+                    break;
+                case "fall-through":
+                    content.tone = "error";
+                    content.title = "Sans suite";
+                    content.body = ["L'agent de l'acheteur a mis fin au projet : les deux mandats sont de nouveau actifs et l'annonce a retiré la mention Sous offre. Aucune action n'est attendue de votre part."];
+                    break;
+                case "withdrawn":
+                    content.tone = "info";
+                    content.title = "Offre retirée";
+                    content.body = ["L'agent de l'acheteur l'a retirée le " + formatDate(record.withdrawnAt) + "."];
+                    break;
+                default:
+                    content.title = "Offre à transmettre";
+                    content.body = [];
+                    break;
+            }
+            return content;
+        }
+        function pageTag() {
+            if (listingOnly) {
+                var key = listingKey();
+                var tags = {
+                    "to-send": readOnly ? ["Non transmise", "neutral"] : ["À transmettre", "warning"],
+                    "with-owner": readOnly ? ["Transmise", "info"] : ["Chez le propriétaire", "info"],
+                    "approved": ["Acceptée", "success"],
+                    "refused": ["Refusée", "neutral"],
+                    "closed": ["Refusée", "neutral"],
+                    "deal-closed": ["Clôturée", "success"],
+                    "expired": ["Expirée", "warning"],
+                    "fall-through": ["Annulée", "error"],
+                    "withdrawn": ["Retirée", "neutral"]
+                };
+                return tags[key] || ["À transmettre", "warning"];
+            }
+            if (reader.admin) return offerTag(record, { a: false, b: false, admin: false });
+            return offerTag(record, reader);
+        }
+        function bDateTime(ms) {
+            var d = new Date(ms);
+            return formatShortDate(ms) + " à " + String(d.getHours()).padStart(2, "0") + ":" +
+                String(d.getMinutes()).padStart(2, "0");
+        }
+        function renderDates(asListing) {
+            dates.textContent = "";
+            function row(label, value) {
+                if (!value) return;
+                var item = document.createElement("div");
+                item.className = "review__item";
+                var dt = document.createElement("dt");
+                dt.className = "review__term";
+                dt.textContent = label;
+                var dd = document.createElement("dd");
+                dd.className = "review__value";
+                if (value instanceof Node) dd.appendChild(value);
+                else dd.textContent = typeof value === "string" ? value : formatDate(value);
+                item.appendChild(dt);
+                item.appendChild(dd);
+                dates.appendChild(item);
+            }
+            if (asListing) {
+                var key = listingKey();
+                if (key === "with-owner" || key === "approved" || key === "refused" || key === "closed" ||
+                    key === "deal-closed") {
+                    row("Transmise au " + ownerWord,
+                        bDateTime(record.transmittedAt || record.forwardedAt || record.answeredAt || record.closedAt ||
+                            record.buyerApprovedAt || record.submittedAt));
+                }
+                if (key === "with-owner") {
+                    row(readOnly ? "Échéance de réponse" : "Réponse attendue avant",
+                        record.ownerDeadline ? formatShortDate(record.ownerDeadline) : "");
+                }
+                if (key === "expired") {
+                    row("Transmise au " + ownerWord, bDateTime(record.transmittedAt || record.forwardedAt));
+                    row("Délai dépassé le", record.ownerDeadline ? formatShortDate(record.ownerDeadline) : "");
+                }
+                if (key === "approved") {
+                    row("Accord du " + ownerWord, bDateTime(record.ownerApprovedAt || record.answeredAt));
+                }
+                if (key === "refused") {
+                    row(record.relayedBy ? "Refus relayé" : "Refus du " + ownerWord,
+                        record.answeredAt ? formatDate(record.answeredAt) + (record.rejectionReason ? " · " +
+                            reasonLabel(record) : "") : "");
+                    if (record.rejectionComment) row("Précisions", "« " + record.rejectionComment + " »");
+                }
+                if (key === "closed") {
+                    row("Fermée le", bDateTime(record.closedAt || record.answeredAt));
+                    row("Motif", "Fermée par l'acceptation de l'offre n°\u00A0" + offerNumber(record.acceptedOfferId || "8002"));
+                }
+                if (key === "deal-closed") {
+                    row(sale ? "Prix de clôture" : "Loyer de clôture", offerAmount(record, false));
+                    row("Accord de l'acquéreur", formatDate(record.decidedAt || record.buyerApprovedAt));
+                    row("Accord du propriétaire", formatDate(record.ownerApprovedAt));
+                    row("Clôturée le", formatDate(record.closedAt));
+                }
+                if (key === "fall-through") {
+                    row("Déclarée le", formatDate(record.closedAt));
+                    row("Motif", fallThroughReason(record));
+                    if (record.fallThroughComment) row("Précisions", "« " + record.fallThroughComment + " »");
+                }
+                dates.hidden = !dates.children.length;
+                return;
+            }
+            function renderSentDates() {
+                if (record.status === "DRAFT") {
+                    row("Créée le", formatShortDate(record.createdAt));
+                    return;
+                }
+                if (record.closedAt && record.status === "OWNER_APPROVED") return;
+                if (record.status === "EXPIRED" && record.transmittedAt) {
+                    row("Transmise au propriétaire", bDateTime(record.transmittedAt));
+                    row("Délai dépassé le", formatShortDate(record.ownerDeadline || record.expiredAt));
+                    return;
+                }
+                row("Envoyée au client", bDateTime(record.sentAt));
+                if (record.status === "AWAITING_BUYER") row("À signer avant le", formatShortDate(record.deadline));
+                if (record.status === "BUYER_REFUSED") {
+                    row("Refusée le", bDateTime(record.decidedAt));
+                    if (record.refusalComment) row("Précisions", "« " + record.refusalComment + " »");
+                }
+                if (record.status === "EXPIRED") row("Délai dépassé le", formatShortDate(record.deadline));
+                if (record.status === "WITHDRAWN") row("Retirée le", bDateTime(record.withdrawnAt));
+                if (record.status === "WITH_AGENT") row("Envoyée à l'agent du bien", bDateTime(record.forwardedAt));
+                if (record.status === "WITH_OWNER" || record.status === "PENDING_OWNER") {
+                    row("Transmise au propriétaire", bDateTime(record.transmittedAt || record.forwardedAt));
+                    row("Réponse attendue avant", record.ownerDeadline ? formatShortDate(record.ownerDeadline) : "");
+                }
+                if (record.status === "OWNER_APPROVED" || record.status === "OWNER_REFUSED" ||
+                    record.status === "CLOSED_BY_ACCEPTANCE") {
+                    row("Transmise au propriétaire", bDateTime(record.transmittedAt || record.forwardedAt));
+                }
+                if (record.status === "OWNER_APPROVED") {
+                    row("Accord du propriétaire", bDateTime(record.ownerApprovedAt));
+                }
+                if (record.status === "OWNER_REFUSED") {
+                    row(record.answeredBy === "OWNER_AGENT" ? "Refus relayé" : "Refus du propriétaire",
+                        formatDate(record.answeredAt) + (record.rejectionReason ? " · " + reasonLabel(record) : ""));
+                    if (record.rejectionComment) row("Précisions", "« " + record.rejectionComment + " »");
+                }
+                if (record.status === "CLOSED_BY_ACCEPTANCE") {
+                    row("Fermée le", bDateTime(record.closedAt));
+                    row("Motif", record.closeReason === "BUYER_ACCEPTED_OTHER_OFFER"
+                        ? "Votre client a accepté une autre offre" : "Votre propriétaire a accepté une autre offre");
+                }
+            }
+            if (record.status === "DRAFT" || record.sentAt) {
+                renderSentDates();
+            } else {
+                row("Créée le", record.createdAt);
+                row("Envoyée à l'acheteur", record.submittedAt);
+                row("Accord de l'acheteur", record.buyerApprovedAt);
+                row("Transmise au propriétaire", record.forwardedAt);
+                row("Réponse attendue avant",
+                    record.status === "EXPIRED" ? tightDate(formatVisitAt(record.expiresAt)) : null);
+                row("Accord du propriétaire", record.ownerApprovedAt);
+                if (record.status === "REJECTED" || record.status === "REJECTED_BY_BUYER") {
+                    row("Refusée le", record.answeredAt);
+                }
+                row("Retirée le", record.withdrawnAt);
+            }
+            dates.hidden = false;
+        }
+        function renderBuyerState() {
+            var content = stateContentBuyer();
+            if (reader.admin) {
+                content.forward = false;
+                content.newOffer = false;
+                content.draft = false;
+            }
+            var resend = reader.a && record.status === "AWAITING_BUYER" && record.deadline &&
+                record.deadline > Date.now();
+            var isAlert = content.tone !== "in-progress";
+            stateBox.className = (isAlert ? "alert alert--" + content.tone : "mandate-panel") + " offer-state";
+            stateBox.setAttribute("role", isAlert ? "status" : "region");
+            var icons = $("[data-offer-state-icons]", stateBox);
+            icons.hidden = !isAlert;
+            toggleSvgIcons(stateBox, "data-offer-state-icon", content.tone);
+            stateTitle.textContent = content.title;
+            stateBody.textContent = "";
+            content.body.forEach(function (item) {
+                if (typeof item === "string") stateBody.appendChild(paragraph(item));
+                else if (item) stateBody.appendChild(item);
+            });
+            if (record.status === "ACCEPTED" && !reader.admin) {
+                if (reader.a && record.searchMandateId) {
+                    stateBody.appendChild(linkParagraph("Le mandat de votre client est fermé.",
+                        "../mandate.html?id=" + encodeURIComponent(record.searchMandateId), "Voir le mandat"));
+                } else if (reader.b && record.listingMandateId) {
+                    stateBody.appendChild(linkParagraph("Le mandat du bien est fermé.",
+                        "../mandate.html?id=" + encodeURIComponent(record.listingMandateId) + "&listing=published",
+                        "Voir le mandat du bien"));
+                }
+            }
+            stateActions.textContent = "";
+            if (resend) {
+                var resendForm = document.createElement("form");
+                resendForm.method = "post";
+                resendForm.setAttribute("data-offer-resend-form", "");
+                var resendButton = document.createElement("button");
+                resendButton.type = "submit";
+                resendButton.className = "btn btn--outline";
+                resendButton.setAttribute("data-offer-resend", "");
+                resendButton.textContent = "Renvoyer l'e-mail";
+                resendForm.appendChild(resendButton);
+                resendForm.addEventListener("submit", onResend);
+                stateActions.appendChild(resendForm);
+            }
+            syncDraftActions(content.draft && !reader.admin);
+            syncForward(content.forward && forwarding && !reader.admin);
+            if (content.forward && !forwarding && !reader.admin) {
+                var forwardButton = document.createElement("button");
+                forwardButton.type = "button";
+                forwardButton.className = "btn btn--primary";
+                forwardButton.setAttribute("data-offer-forward", "");
+                forwardButton.textContent = "Envoyer à l'agent du bien";
+                forwardButton.addEventListener("click", onForward);
+                stateActions.appendChild(forwardButton);
+            }
+            if (content.newOffer && !reader.admin) {
+                var again = document.createElement("a");
+                again.className = "btn btn--primary";
+                again.href = "new.html?mandate=" + encodeURIComponent(record.searchMandateId) +
+                    "&match=" + encodeURIComponent(record.matchId) + backQuery;
+                again.textContent = "Faire une nouvelle offre";
+                stateActions.appendChild(again);
+            }
+            if (record.status === "OWNER_APPROVED" && record.closedAt && record.closeReason !== "FALL_THROUGH" &&
+                !reader.admin) {
+                var closedMandate = document.createElement("a");
+                closedMandate.className = "btn btn--outline";
+                closedMandate.href = closedMandateHref();
+                closedMandate.textContent = "Voir le mandat fermé";
+                stateActions.appendChild(closedMandate);
+            }
+            stateActions.hidden = stateActions.children.length === 0;
+        }
+        function renderListingState() {
+            var content = listingStateContent();
+            var isAlert = content.tone !== "in-progress";
+            stateBox.className = (isAlert ? "alert alert--" + content.tone : "mandate-panel") + " offer-state";
+            stateBox.setAttribute("role", isAlert ? "status" : "region");
+            var icons = $("[data-offer-state-icons]", stateBox);
+            icons.hidden = !isAlert;
+            toggleSvgIcons(stateBox, "data-offer-state-icon", content.tone);
+            stateTitle.textContent = content.title;
+            stateBody.textContent = "";
+            content.body.forEach(function (item) {
+                stateBody.appendChild(paragraph(item));
+            });
+            if (content.link) {
+                var linkPara = document.createElement("p");
+                var linkEl = document.createElement("a");
+                linkEl.href = content.link[1];
+                linkEl.textContent = content.link[0];
+                linkPara.appendChild(linkEl);
+                stateBody.appendChild(linkPara);
+            }
+            stateActions.textContent = "";
+            syncDraftActions(false);
+            syncForward(false);
+            if (content.key === "to-send" && !readOnly) {
+                stateActions.appendChild(transmitButton());
+            } else if (content.key === "with-owner" && !readOnly && record.ownerDeadline &&
+                record.ownerDeadline > Date.now()) {
+                stateActions.appendChild(resendListingForm());
+            }
+            stateActions.hidden = stateActions.children.length === 0;
+        }
+        function listingSideAvailable() {
+            var mandateId = params.get("mandate") || record.listingMandateId;
+            if (!mandateId) return true;
+            var listed = mandateListed(mandateId);
+            if (listed === false) return false;
+            if (mandateEnded(mandateId)) return false;
+            return true;
+        }
+        function renderListingSide() {
+            var key = record.status === "WITH_AGENT" ? "to-send"
+                : record.status === "WITH_OWNER" || record.status === "PENDING_OWNER" ? "with-owner"
+                    : record.status === "OWNER_APPROVED" && !record.closedAt &&
+                        record.closeReason !== "FALL_THROUGH" ? "approved" : null;
+            var show = !!reader.both && !!reader.a && !!reader.b && !!key && listingSideAvailable();
+            listingSide.hidden = !show;
+            listingSideBody.textContent = "";
+            listingSideActions.textContent = "";
+            if (!show) {
+                listingSideActions.hidden = true;
+                return;
+            }
+            var action = null;
+            if (key === "to-send") {
+                listingSideBody.appendChild(paragraph("L'envoi automatique au propriétaire n'a pas eu lieu. L'acheteur " +
+                    (record.buyerName || "") + " a signé l'offre : transmettez-la à votre " + ownerWord +
+                    ", qui répond depuis le lien reçu par e-mail."));
+                action = "transmit";
+            } else if (key === "with-owner") {
+                listingSideBody.appendChild(paragraph("La réponse de votre " + ownerWord + " est attendue."));
+                if (record.ownerDeadline && record.ownerDeadline > Date.now()) action = "resend";
+            } else if (key === "approved") {
+                listingSideBody.appendChild(paragraph("L'annonce reste visible et visitable sous offre, sans accepter d'offres."));
+                var p = document.createElement("p");
+                var a = document.createElement("a");
+                a.href = "../listing.html?id=" + encodeURIComponent(record.listingId);
+                a.textContent = "Voir l'annonce sous offre";
+                p.appendChild(a);
+                listingSideBody.appendChild(p);
+            }
+            if (action === "transmit") listingSideActions.appendChild(transmitButton());
+            if (action === "resend") listingSideActions.appendChild(resendListingForm());
+            listingSideActions.hidden = !action;
+        }
+        function transmitButton() {
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "btn btn--primary";
+            button.setAttribute("data-offer-transmit", "");
+            button.textContent = "Transmettre au " + ownerWord;
+            button.addEventListener("click", function () {
+                onTransmit(button);
+            });
+            return button;
+        }
+        function onResend(event) {
+            event.preventDefault();
+            var submit = event.currentTarget.querySelector("button");
+            if (submit && submit.getAttribute("aria-disabled") === "true") return;
+            if (submit) submit.setAttribute("aria-disabled", "true");
+            var url = new URL(window.location.href);
+            url.searchParams.delete("flash");
+            url.searchParams.set("outcome", "resent");
+            if (record.status === "WITH_OWNER") {
+                url.searchParams.set("state", reader.both ? "with-owner-own" : "with-owner");
+            } else if (record.status === "AWAITING_BUYER" && !url.searchParams.get("state")) {
+                url.searchParams.set("state", "awaiting");
+            }
+            window.location.href = url.toString();
+        }
+        function resendListingForm() {
+            var form = document.createElement("form");
+            form.method = "post";
+            form.setAttribute("data-offer-resend-form", "");
+            var button = document.createElement("button");
+            button.type = "submit";
+            button.className = "btn btn--outline";
+            button.setAttribute("data-offer-resend", "");
+            button.textContent = "Renvoyer l'e-mail";
+            form.appendChild(button);
+            form.addEventListener("submit", onResend);
+            return form;
+        }
+        function onTransmit(button) {
+            if (!button || button.getAttribute("aria-disabled") === "true") return;
+            button.setAttribute("aria-disabled", "true");
+            button.textContent = "Transmission…";
+            window.setTimeout(function () {
+                var now = Date.now();
+                record.transmittedAt = now;
+                record.ownerDeadline = now + 7 * DAY_MS;
+                transition({ status: "WITH_OWNER" },
+                    listingOnly ? "Offre transmise à votre " + ownerWord + "." : "Offre transmise au propriétaire.");
+            }, 600);
+        }
+        function onForward() {
+            var button = $("[data-offer-forward]", stateActions);
+            if (button && button.getAttribute("aria-disabled") === "true") return;
+            forwarding = true;
+            renderState();
+            var title = $("#forward-title");
+            if (title) title.focus();
+        }
+        function syncDraftActions(open) {
+            draftActions.hidden = !open;
+            if (!open) return;
+            $("[data-offer-edit]", draftActions).href = "new.html?offer=" + encodeURIComponent(record.id) + backQuery;
+        }
+        draftActions.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var submit = $("[data-offer-send]", draftActions);
+            if (submit.getAttribute("aria-disabled") === "true") return;
+            submit.setAttribute("aria-disabled", "true");
+            var now = Date.now();
+            record.status = "AWAITING_BUYER";
+            record.sentAt = now;
+            record.deadline = now + OFFER_BUYER_TTL_DAYS * DAY_MS;
+            saveOfferRecord(record);
+            window.location.href = "show.html?id=" + encodeURIComponent(record.id) + "&outcome=sent" + backQuery;
+        });
+        function syncForward(open) {
+            forwardForm.hidden = !open;
+            if (!open) return;
+            $("[data-offer-forward-back]", forwardForm).href = "show.html?state=signed" + backQuery;
+        }
+        forwardForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var submit = $("[data-offer-forward-submit]", forwardForm);
+            if (submit.getAttribute("aria-disabled") === "true") return;
+            submit.setAttribute("aria-disabled", "true");
+            submit.textContent = "Envoi…";
+            window.setTimeout(function () {
+                var own = listingSideAvailable() && (record.selfA && listingSideOf(record)) && reader.both;
+                record.forwardedAt = Date.now();
+                transition({ status: own ? "WITH_OWNER" : "WITH_AGENT", transmittedAt: own ? Date.now() : null },
+                    own ? "Offre transmise au propriétaire." : "Offre envoyée à l'agent du bien.");
+            }, 600);
+        });
+        function canEnd() {
+            if (record.status === "AWAITING_BUYER" || record.status === "BUYER_SIGNED") {
+                return reader.a && offerWithdrawable(record);
+            }
+            return reader.a && (record.status === "DRAFT" || record.status === "PENDING_BUYER" ||
+                record.status === "SUBMITTED" || record.status === "PENDING_OWNER" ||
+                record.status === "WITH_AGENT");
+        }
+        function syncEnding() {
+            var possible = canEnd();
+            ending.hidden = !possible;
+            if (!possible) {
+                endingForm.hidden = true;
+                endingButtons.hidden = false;
+                endingLead.hidden = false;
+                return;
+            }
+            var draft = record.status === "DRAFT";
+            var buyerText = record.status === "BUYER_SIGNED"
+                ? "La signature de votre client tombera avec l'offre, et d'autres conditions demanderont une nouvelle offre. Définitif."
+                : record.status === "WITH_AGENT"
+                    ? "L'agent du bien ne pourra plus la transmettre au propriétaire, et d'autres conditions demanderont une nouvelle offre. Définitif."
+                    : "Le lien de votre client ne permettra plus de la signer, et d'autres conditions demanderont une nouvelle offre. Définitif.";
+            endingOpen.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
+            endingTitle.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
+            endingLead.textContent = draft
+                ? "Le brouillon et ses conditions seront supprimés, sans retour possible."
+                : "L'offre s'arrêtera ici, sans retour possible : d'autres conditions demanderont une nouvelle offre.";
+            endingText.textContent = draft
+                ? "Le brouillon " + record.id + " sera supprimé et le bien pourra recevoir une autre offre. Définitif."
+                : record.status === "AWAITING_BUYER" || record.status === "BUYER_SIGNED" ||
+                    record.status === "WITH_AGENT" ? buyerText
+                    : "Le propriétaire n'aura pas à répondre, et d'autres conditions demanderont une nouvelle offre avec " +
+                    "un nouvel accord de votre client. Définitif.";
+            endingSubmit.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
+        }
+        function canClose() {
+            return reader.a && record.status === "OWNER_APPROVED" && !record.closedAt;
+        }
+        function closedMandateHref() {
+            if (sale) {
+                return reader.a ? "../mandate.html?id=304&state=closed-sale"
+                    : "../mandate.html?id=301&state=closed-sale";
+            }
+            return reader.a ? "../mandate.html?id=313&state=closed" : "../mandate.html?id=314&state=closed";
+        }
+        function syncCloseForms() {
+            sansSuiteSection.hidden = !sansSuiteFormOpen;
+            closeForm.hidden = !closeFormOpen;
+            var chosen = closeFormOpen || sansSuiteFormOpen;
+            closeButtons.hidden = chosen;
+            closeLead.hidden = chosen;
+            closeOpen.setAttribute("aria-expanded", closeFormOpen ? "true" : "false");
+            sansSuiteOpenButton.setAttribute("aria-expanded", sansSuiteFormOpen ? "true" : "false");
+        }
+        function openCloseForm() {
+            closeFormOpen = true;
+            sansSuiteFormOpen = false;
+            syncCloseForms();
+            closeSubmit.focus();
+        }
+        function openSansSuiteForm() {
+            closeFormOpen = false;
+            sansSuiteFormOpen = true;
+            syncCloseForms();
+            sansSuiteReasons[0].focus();
+        }
+        function syncClose() {
+            var possible = canClose();
+            var busy = closeBusy || sansSuiteBusy;
+            closeSection.hidden = !possible || busy;
+            closeBusySection.hidden = !possible || !closeBusy;
+            sansSuiteBusySection.hidden = !possible || !sansSuiteBusy;
+            if (!possible) return;
+            var price = offerAmount(record, false);
+            var word = sale ? "vente" : "location";
+            var priceWord = sale ? "prix" : "loyer";
+            closeLead.textContent = "Clôturer ferme les deux mandats au " + priceWord +
+                " de l'offre, sans retour possible.";
+            closeOpen.textContent = "Clôturer la " + word;
+            $("[data-offer-close-number]", closeSection).textContent = offerNumber(record.id);
+            $("[data-offer-close-listing]", closeSection).textContent = record.listingId;
+            $("[data-offer-close-price-label]", closeSection).textContent =
+                sale ? "Prix de clôture" : "Loyer de clôture";
+            $("[data-offer-close-price]", closeSection).textContent = price;
+            $("[data-offer-close-text]", closeSection).textContent = "Clôturer la " + word + " ? Les deux mandats " +
+                "se fermeront au " + priceWord + " de " + price + ", l'annonce n°\u00A0" + record.listingId +
+                " sera retirée du marché et ses visites en cours annulées.";
+            $("[role=status]", closeBusySection).textContent = "Clôture de la " + word + " en cours.";
+            $("[role=status]", sansSuiteBusySection).textContent = "Déclaration Sans suite" +
+                (sale ? " de la vente" : "") + " en cours.";
+            closeForm.action = "show.html?id=" + encodeURIComponent(record.id) + "&state=" +
+                (sale ? "closed-sale" : "closed") + "&flash=" + (sale ? "sale-closed" : "closed") + backQuery;
+            if (closeRequested) {
+                closeRequested = false;
+                openCloseForm();
+            } else if (sansSuiteRequested) {
+                sansSuiteRequested = false;
+                openSansSuiteForm();
+            } else {
+                syncCloseForms();
+            }
+        }
+        closeOpen.addEventListener("click", openCloseForm);
+        $("[data-offer-close-cancel]", closeForm).addEventListener("click", function () {
+            closeFormOpen = false;
+            syncCloseForms();
+            closeOpen.focus();
+        });
+        closeForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            if (closeSubmit.getAttribute("aria-disabled") === "true") return;
+            closeSubmit.setAttribute("aria-disabled", "true");
+            closeSection.hidden = true;
+            closeBusySection.hidden = false;
+            window.setTimeout(function () {
+                record.closedAt = Date.now();
+                record.ownerApprovedAt = record.ownerApprovedAt || record.closedAt;
+                window.location.href = "show.html?id=" + encodeURIComponent(record.id) + "&state=" +
+                    (sale ? "closed-sale" : "closed") + "&flash=" + (sale ? "sale-closed" : "closed") + backQuery;
+            }, 600);
+        });
+        function counterText(n) {
+            return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0") + " / 1\u00A0000";
+        }
+        function updateSansSuiteCounter() {
+            sansSuiteCounter.textContent = counterText(sansSuiteComment.value.length);
+        }
+        function showSansSuiteErrors(errors) {
+            sansSuiteSummaryList.textContent = "";
+            errors.forEach(function (item) {
+                setFieldError(item.input, item.error, item.message);
+                var li = document.createElement("li");
+                var link = document.createElement("a");
+                link.href = "#" + item.id;
+                link.textContent = item.summary;
+                li.appendChild(link);
+                sansSuiteSummaryList.appendChild(li);
+            });
+            sansSuiteSummary.hidden = false;
+            sansSuiteSummary.focus();
+        }
+        function sansSuiteErrors() {
+            var errors = [];
+            if (!$('input[name="reason"]:checked', sansSuiteSection)) {
+                errors.push({ id: "sansSuiteReason", input: sansSuiteReasonGroup, error: sansSuiteReasonError,
+                    summary: "La raison", message: "Indiquez la raison de la fin de l'offre." });
+            }
+            if (sansSuiteComment.value.length > 1000) {
+                errors.push({ id: "sansSuiteComment", input: sansSuiteComment, error: sansSuiteCommentError,
+                    summary: "Les précisions", message: "Les précisions dépassent 1 000 caractères." });
+            }
+            return errors;
+        }
+        sansSuiteOpenButton.addEventListener("click", openSansSuiteForm);
+        sansSuiteComment.addEventListener("input", updateSansSuiteCounter);
+        $("[data-offer-sans-suite-cancel]", sansSuiteSection).addEventListener("click", function () {
+            sansSuiteFormOpen = false;
+            sansSuiteSummary.hidden = true;
+            setFieldError(sansSuiteReasonGroup, sansSuiteReasonError, null);
+            setFieldError(sansSuiteComment, sansSuiteCommentError, null);
+            syncCloseForms();
+            sansSuiteOpenButton.focus();
+        });
+        sansSuiteSection.addEventListener("submit", function (event) {
+            event.preventDefault();
+            if (sansSuiteSubmit.getAttribute("aria-disabled") === "true") return;
+            var errors = sansSuiteErrors();
+            if (errors.length) {
+                showSansSuiteErrors(errors);
+                return;
+            }
+            sansSuiteSubmit.setAttribute("aria-disabled", "true");
+            closeSection.hidden = true;
+            sansSuiteBusySection.hidden = false;
+            window.setTimeout(function () {
+                record.closedAt = Date.now();
+                record.closeReason = "FALL_THROUGH";
+                record.fallThroughReason = $('input[name="reason"]:checked', sansSuiteSection).value;
+                record.fallThroughComment = sansSuiteComment.value.trim();
+                saveOfferRecord(record);
+                window.location.href = "show.html?id=" + encodeURIComponent(record.id) +
+                    "&state=sans-suite&flash=sans-suite" + backQuery;
+            }, 600);
+        });
+        function syncPrototype() {
+            if (reader.admin || listingOnly) {
+                prototypeBox.hidden = true;
+                return;
+            }
+            var awaiting = record.status === "AWAITING_BUYER" && reader.a;
+            buyerSign.hidden = !awaiting;
+            buyerRefuse.hidden = !awaiting;
+            buyerExpire.hidden = !awaiting;
+            if (awaiting) {
+                prototypeBox.hidden = false;
+                buyerApprove.hidden = true;
+                ownerApprove.hidden = true;
+                $("[data-offer-prototype-text]").textContent =
+                    "Votre client signe ou refuse depuis le portail de signature, hors de cette page.";
+                return;
+            }
+            var showBuyerDemo = record.status === "PENDING_BUYER" && reader.a;
+            var showOwnerDemo = record.status === "PENDING_OWNER";
+            prototypeBox.hidden = !showBuyerDemo && !showOwnerDemo;
+            buyerApprove.hidden = !showBuyerDemo;
+            ownerApprove.hidden = !showOwnerDemo;
+            if (showBuyerDemo) {
+                $("[data-offer-prototype-text]").textContent =
+                    "Votre client approuve ou refuse depuis le portail de signature, hors de cette page.";
+            } else if (showOwnerDemo) {
+                $("[data-offer-prototype-text]").textContent =
+                    "Le propriétaire approuve ou refuse depuis le portail de signature, hors de cette page.";
+            }
+        }
+        function transition(changes, message) {
+            Object.keys(changes).forEach(function (key) {
+                record[key] = changes[key];
+            });
+            saveOfferRecord(record);
+            renderState();
+            showFlash(message);
+        }
+        buyerSign.addEventListener("click", function () {
+            if (record.status !== "AWAITING_BUYER") return;
+            transition({ status: "BUYER_SIGNED", decidedAt: Date.now(), legalName: record.buyerName,
+                signatureHash: SIGNATURE_HASH }, "Votre client a signé l'offre.");
+        });
+        buyerRefuse.addEventListener("click", function () {
+            if (record.status !== "AWAITING_BUYER") return;
+            transition({ status: "BUYER_REFUSED", decidedAt: Date.now(),
+                refusalComment: "Le loyer dépasse mon budget, je peux aller jusqu'à 220 000 FCFA." },
+            "Votre client a refusé l'offre.");
+        });
+        buyerExpire.addEventListener("click", function () {
+            if (record.status !== "AWAITING_BUYER") return;
+            transition({ status: "EXPIRED", deadline: Date.now() - 1, expiredAt: Date.now() },
+                "Votre client n'a pas signé à temps.");
+        });
+        buyerApprove.addEventListener("click", function () {
+            if (record.status !== "PENDING_BUYER") return;
+            transition({ status: "SUBMITTED", buyerApprovedAt: Date.now() },
+                "Votre client a approuvé l'offre. L'agent du bien la reçoit.");
+        });
+        ownerApprove.addEventListener("click", function () {
+            if (record.status !== "PENDING_OWNER") return;
+            var now = Date.now();
+            record.ownerApprovedAt = now;
+            record.answeredAt = now;
+            record.answeredBy = "OWNER";
+            record.status = "ACCEPTED";
+            saveOfferRecord(record);
+            closeDealOnOffer(record);
+            renderState();
+            showFlash("Offre acceptée : le mandat est clôturé et l'annonce retirée du marché.");
+        });
+        endingOpen.addEventListener("click", function () {
+            endingButtons.hidden = true;
+            endingLead.hidden = true;
+            endingOpen.setAttribute("aria-expanded", "true");
+            endingForm.hidden = false;
+            endingSubmit.focus();
+        });
+        $("[data-offer-ending-cancel]", endingForm).addEventListener("click", function () {
+            endingForm.hidden = true;
+            endingButtons.hidden = false;
+            endingLead.hidden = false;
+            endingOpen.setAttribute("aria-expanded", "false");
+            endingOpen.focus();
+        });
+        endingForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            endingSubmit.setAttribute("aria-disabled", "true");
+            if (record.status === "DRAFT") {
+                var all = offerRecords();
+                all[record.id] = { id: record.id, deleted: true };
+                store.set(KEYS.offers, JSON.stringify(all));
+                window.location.href = origin
+                    ? "../" + originWithQuery(origin, "offer", "deleted")
+                    : "../mandate.html?id=" + encodeURIComponent(record.searchMandateId) + "&offer=deleted#matches-title";
+                return;
+            }
+            endingSubmit.textContent = "Retrait…";
+            window.setTimeout(function () {
+                record.withdrawnAt = Date.now();
+                transition({ status: "WITHDRAWN" }, record.sentAt ? "Offre retirée."
+                    : "Offre retirée. Le propriétaire n'aura pas à répondre.");
+            }, 600);
+        });
+
+        var terms = $("[data-offer-terms]");
+        terms.textContent = "";
+        function term(label, value) {
+            if (!value) return;
+            var item = document.createElement("div");
+            item.className = "review__item";
+            var dt = document.createElement("dt");
+            dt.className = "review__term";
+            dt.textContent = label;
+            var dd = document.createElement("dd");
+            dd.className = "review__value" + (label === "Commentaire" ? " review__multiline" : "");
+            dd.textContent = value;
+            item.appendChild(dt);
+            item.appendChild(dd);
+            terms.appendChild(item);
+        }
+        term(sale ? "Prix" : "Loyer mensuel", offerAmount(record, false));
+        if (!sale) {
+            term("Avance", record.advanceRent ? record.advanceRent + " mois" : "Aucune");
+            term("Caution", record.securityDeposit ? record.securityDeposit + " mois" : "Aucune");
+            term("Durée du bail", record.leaseTerm ? record.leaseTerm + " mois" : "");
+        } else if (record.depositAmount > 0) {
+            term("Arrhes", formatAmount(record.depositAmount) + "\u00A0FCFA");
+        }
+        term("Commentaire", record.comment);
+
+        var partiesList = $("[data-offer-parties-list]");
+        if (partiesList) {
+            var partyRows = [{ role: sale ? "Vendeur" : "Propriétaire", name: sale ? "M. Etoundi" : "Mme Ngo Bassong" }];
+            if (!(reader.b || reader.both) || reader.admin) {
+                partyRows.push({ role: sale ? "Agent du vendeur" : "Agent du propriétaire",
+                    name: "Marlyse Tchana", whatsapp: "https://wa.me/237677123456" });
+            }
+            partyRows.push({ role: sale ? "Acheteur" : "Locataire", name: record.buyerName });
+            if (!reader.a || reader.admin) {
+                partyRows.push({ role: "Agent de l'acheteur", name: "Clarisse Mbarga",
+                    whatsapp: "https://wa.me/237677123458" });
+            }
+            offerPartiesList(partiesList, partyRows);
+        }
+
+        var documents = $("[data-offer-documents]");
+        var documentsEmpty = $("[data-offer-documents-empty]");
+        documents.textContent = "";
+        (record.documents || []).forEach(function (doc) {
+            var li = document.createElement("li");
+            var type = document.createElement("span");
+            type.className = "offer-documents__type";
+            type.textContent = OFFER_DOCUMENT_TYPES[doc.type] || OFFER_DOCUMENT_TYPES.OTHER;
+            li.appendChild(type);
+            if (doc.title && doc.title !== type.textContent) {
+                var title = document.createElement("span");
+                title.className = "offer-documents__title";
+                title.textContent = doc.title;
+                li.appendChild(title);
+            }
+            documents.appendChild(li);
+        });
+        documents.hidden = !(record.documents || []).length;
+        documentsEmpty.hidden = !!(record.documents || []).length;
+
+        var listingSection = $("#offer-listing-title").closest("section");
+        var listingUnavailable = $("[data-offer-listing-unavailable]", listingSection);
+        var listingContent = $("[data-offer-listing-content]", listingSection);
+        if (params.get("listing") === "unavailable") {
+            listingUnavailable.hidden = false;
+            listingContent.hidden = true;
+        } else {
+            listingUnavailable.hidden = true;
+            listingContent.hidden = false;
+        }
+
+        var tagEl = $("[data-offer-tag]");
+        function renderState() {
+            if (record.status === "SUBMITTED") record.status = "WITH_AGENT";
+            if (!overrideRaw) reader = offerReader(record, null);
+            listingOnly = reader.b && !reader.a;
+            var liveTag = pageTag();
+            tagEl.textContent = liveTag[0];
+            tagEl.className = "status-tag status-tag--" + liveTag[1];
+            if (listingOnly) renderListingState();
+            else renderBuyerState();
+            renderListingSide();
+            renderDates(listingOnly);
+            syncEnding();
+            syncClose();
+            syncPrototype();
+        }
+        document.title = "Offre n° " + record.id + " — Ndopify Partner Central";
+        $("[data-offer-number]").textContent = record.id;
+        $("[data-offer-meta]").textContent = offerPropertyLine(record) +
+            (listingOnly && record.buyerName ? " · acheteur : " + record.buyerName : "");
+        $("[data-offer-deal-tag]").textContent = sale ? "Vente" : "Location";
+        renderState();
+        updateSansSuiteCounter();
+        if (sansSuiteError === "reason") {
+            sansSuiteComment.value = "Le client attend encore la réponse de sa banque.";
+            updateSansSuiteCounter();
+            showSansSuiteErrors(sansSuiteErrors());
+        } else if (sansSuiteError === "comment") {
+            sansSuiteComment.value = SANS_SUITE_LONG_COMMENT;
+            $('input[name="reason"][value="FINANCING_DECLINED"]', sansSuiteSection).checked = true;
+            updateSansSuiteCounter();
+            showSansSuiteErrors(sansSuiteErrors());
+        }
+        if (params.get("withdraw") === "1" && !ending.hidden && record.status !== "DRAFT") {
+            endingButtons.hidden = true;
+            endingLead.hidden = true;
+            endingOpen.setAttribute("aria-expanded", "true");
+            endingForm.hidden = false;
+        }
     }
 
     /* ---------- Boot ---------- */
@@ -13184,7 +14789,7 @@
         "mandate-visit": initMandateVisit,
         "mandate-visit-fee": initMandateVisitFee,
         "customer-edit": initCustomerEdit,
-        "offer-show": initOfferShow,
+        "offer-show": initOfferPage,
         "offer-received": initReceivedOffer,
         "offer-new": initOfferNew,
         listing: initListing,

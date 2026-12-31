@@ -1775,12 +1775,12 @@ class HomeTemplateTest {
 
         // Every live card precedes every ended card in its group.
         assertEquals(
-            "/mandates/301/offers-received/8300?back=/%23home-offers-title",
+            "/offers/8300?back=/%23home-offers-title",
             receivedCards.first()!!.selectFirst("a")!!.attr("href"),
         )
         assertEquals("/offers/8301?back=/%23home-offers-title", sentCards.first()!!.selectFirst("a")!!.attr("href"))
         val receivedHrefs = receivedCards.map { it.selectFirst("a")!!.attr("href") }
-        assertEquals(0, receivedHrefs.indexOf("/mandates/301/offers-received/8300?back=/%23home-offers-title"))
+        assertEquals(0, receivedHrefs.indexOf("/offers/8300?back=/%23home-offers-title"))
         val sentHrefs = sentCards.map { it.selectFirst("a")!!.attr("href") }
         assertEquals(0, sentHrefs.indexOf("/offers/8301?back=/%23home-offers-title"))
 
@@ -1790,7 +1790,7 @@ class HomeTemplateTest {
             receivedExpired.selectFirst(".offer-row__title a")!!.text().replace('\u00A0', ' ').replace('\u202F', ' '),
         )
         assertEquals(
-            "/mandates/301/offers-received/8310?back=/%23home-offers-title",
+            "/offers/8310?back=/%23home-offers-title",
             receivedExpired.selectFirst(".offer-row__title a")!!.attr("href"),
         )
         assertEquals("Expirée", receivedExpired.selectFirst(".status-tag")!!.text())
@@ -1996,7 +1996,7 @@ class HomeTemplateTest {
             assertTrue(card.selectFirst(".offer-row__title a")!!.hasClass("mandate-card__link"))
         }
         assertEquals(
-            "/mandates/301/offers-received/8100?back=/%23home-offers-title",
+            "/offers/8100?back=/%23home-offers-title",
             cards[0].selectFirst("a.mandate-card__link")!!.attr("href"),
         )
         assertEquals(
@@ -2015,8 +2015,8 @@ class HomeTemplateTest {
 
         assertEquals(
             listOf(
-                "/mandates/301/offers-received/8100?back=/%23home-offers-title",
-                "/mandates/301/offers-received/8102?back=/%23home-offers-title",
+                "/offers/8100?back=/%23home-offers-title",
+                "/offers/8102?back=/%23home-offers-title",
             ),
             received.map { it.attr("href") },
         )

@@ -15,84 +15,8 @@
     <link rel="stylesheet" href="../assets/css/rejoindre.css">
     <link rel="stylesheet" href="../assets/css/home.css?v=20261226a">
     <link rel="stylesheet" href="../assets/css/offers.css?v=20261226a">
-    <script src="../assets/js/partner-central.js?v=20261226c" defer></script>
+    <script src="../assets/js/partner-central.js?v=20261229a" defer></script>
 </head>
-<!--
-    The offer page (#514): A's draft, its number, its terms, its documents' figures, Modifier in its panel and
-    Supprimer le brouillon in the page's danger zone, its last section (#527). #515 (approved 2026-12-05, PRD-001's
-    offer-a.html): the draft's panel adds Envoyer au client; #919 (approved 2026-12-26): the sendable draft's panel is
-    the yellow warning block (*Offre à envoyer*) naming the buyer, the deadline (a date only) and the frozen terms,
-    with *Modifier* and a one-step *Envoyer au client* POST form (the version read hidden), and ?send=1 opens nothing;
-    a refused send (?outcome=send-unpublished|send-match|send-mandate) is a warning flash with the way back, the draft
-    keeping only its deletion, and a blocked draft or another reader keeps the neutral *Brouillon* panel. Sent, the
-    offer is frozen: Attente client (neutral) with its send date and time and its deadline, then
-    À transmettre (warning) with the buyer's signature row and QR code, both with Retirer l'offre in the danger zone
-    (?withdraw=1#withdraw-title); Refusée par votre client (with the buyer's Précisions), Expirée and Retirée close it
-    with Faire une nouvelle offre. ?status=AWAITING_BUYER|BUYER_SIGNED|BUYER_REFUSED|EXPIRED|WITHDRAWN shows an offer in
-    that state; offer 8002 walks it (send, then the prototype's sign / refuse / deadline controls).
-
-    #516 (approved 2026-12-05, PRD-001's offer-a.html): the buyer-signed offer goes to the listing's agent. A's side
-    adds with-b, with-owner, accepted, refused, accepted-sale and closed-by-acceptance; the own-inventory states
-    (with-b-own, with-owner-own, refused-own) transmit from the listing mandate's received page, never Approuver
-    nor a relayed refusal. No PDF promise. ?state=<name> opens a sampled state: signed, with-b,
-    with-b-own, with-owner, with-owner-own, refused-own, accepted, refused, accepted-sale,
-    closed-by-acceptance; ?status= still opens BUYER_SIGNED, WITH_AGENT, WITH_OWNER, OWNER_APPROVED, OWNER_REFUSED or
-    CLOSED_BY_ACCEPTANCE on ?id=.
-
-    #552 (approved 2026-12-06, PRD-001's offer-a.html; the fallback since #592): the buyer's signature hands the
-    offer on in the same transaction. A failed handoff check forwards it to the listing's agent; own inventory
-    included, it then leaves the offer WITH_AGENT. A lands on with-b (with-b-own on its own listing, linking the
-    received page) and may still withdraw it. Only a failed handoff check keeps the pre-handoff signed state: signed
-    (search mandate no longer active), signed-listing, signed-unpublished or signed-generic (a pre-existing signed
-    offer whose checks pass), each naming the reason and offering Envoyer à l'agent du bien. B sees an offer only once
-    it reached him (transmitted to the owner, or forwarded): BUYER_SIGNED is not a received state.
-    B's own page is offer/received.html. The #514/#515 draft, send and buyer states are unchanged. The later states
-    (#486/#487's old sent, forwarded, answered and closed offers) stay for those stories.
-
-    #518 (approved 2026-12-06, PRD-001's offer-a.html): the owner has seven days from the transmission to answer.
-    with-owner and with-owner-own read Réponse attendue avant (the date) beside Transmise au propriétaire, a date
-    only, never a countdown; ?state=expired opens the owner's expired offer (Expirée, Le propriétaire n'a pas répondu
-    à temps., Délai dépassé le, Faire une nouvelle offre, the transmission date). The #515 buyer-expired stays
-    (?status=EXPIRED on a sent offer, Non signée avant le).
-
-    #520 (approved 2026-12-05, PRD-001's offer-a.html): an accepted offer ends normally by a close at its own price.
-    On accepted / accepted-sale, the Fin de l'offre zone offers Clôturer la location / Clôturer la vente; the
-    confirmation (?close=1#close-title) is a server-rendered form in that zone, with the offer number, the full
-    non-editable price, the listing and what the close does (both mandates close, the listing leaves the market, its
-    open visits are cancelled). ?state=close-confirm / close-confirm-sale, close-busy / close-busy-sale and closed /
-    closed-sale open those states; closed reads Clôturée (success); #560: its alert states only the closure date
-    (a date only) with Voir le mandat fermé — the full price and both approval dates stay in Conditions de l'offre
-    — with no other action. The refused closes are the close-changed, close-not-accepted and
-    close-not-under-offer warning flashes. The close is never a JavaScript confirm().
-
-    #519 (approved 2026-12-06, PRD-001's offer-a.html): a fall-through ends the deal without a close. On an accepted
-    offer, Fin de l'offre offers Déclarer Sans suite beside Clôturer; the confirmation (?state=sans-suite-form /
-    sans-suite-form-sale) is a server-rendered POST: a required reason (the four choices) and optional Précisions
-    (1 000 at most, with their counter). The two validation failures re-render it with the answers kept
-    (sans-suite-form-error for the reason, sans-suite-form-too-long for the comment), the busy submit is
-    sans-suite-busy / sans-suite-busy-sale, and the result (sans-suite, ?flash=sans-suite) reads Annulée (error; its
-    panel keeps « Sans suite » in the danger tone), the declaration date, the reason and the Précisions, with
-    Faire une nouvelle offre only. #629: Les parties opens the sheet above Conditions de l'offre (seller, seller's
-    agent with a light-blue WhatsApp button, buyer, buyer's agent; the signed-in agent omitted), Conditions keep
-    only the terms, L'annonce always renders (unavailable sentence when the listing can't be read), and there is
-    no Signature section nor relayed refusal. The
-    offer keeps its accepted status: closedAt and closeReason FALL_THROUGH record the end, both mandates are approved
-    again and the listing takes offers. B's page is offer/received.html.
-
-    #920 (approved 2026-12-26): the draft's yellow panel and the awaiting panel keep the Offer's own dates; the
-    awaiting panel gains *Renvoyer l'e-mail* while the Offer awaits the Buyer before its deadline (never past it,
-    never for an Admin). ?state=awaiting and ?state=awaiting-overdue open those samples; ?outcome=resent,
-    rate-limited, changed and error word its flash.
-
-    No "Accepter" anywhere: an acceptance is the customer's, never the agent's. The property never changes: to offer
-    on another property, the draft is deleted and a new offer is made from the other accepted match.
-
-    PROTOTYPE: ?id= picks the offer (fixtures OFFERS in partner-central.js); ?as=a|b|admin forces the reader
-    (otherwise the fixture's sides decide), the admin being the non-agent reader, and a side without access gets the
-    locked view; ?error=CODE renders a refused action on
-    the page; ?outcome= names the flash; a bare ?status= opens 8003's sample. Without JavaScript, the markup is offer
-    8001 and stays readable.
--->
 <body data-page="offer-show">
     <a class="skip-link" href="#main">Aller au contenu</a>
     <header class="site-header">
@@ -124,11 +48,11 @@
     </header>
     <main id="main" class="page">
         <div class="column">
-            <p class="back-link"><a href="../mandate.html?id=204#matches-title" data-back-link>← Mandat</a></p>
+            <p class="back-link"><a href="../mandate.html?id=204#matches-title" data-back-link>← Suivi des correspondances</a></p>
 
-            <!-- The reader may not read this offer: another agent's match, or a stage the listing side never sees. -->
             <div class="alert alert--warning" hidden data-offer-locked>
-                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-locked-icon="info"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-locked-icon="warning" hidden><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                 <div>
                     <h1 class="alert__title" data-offer-locked-title>Cette offre n'est pas disponible</h1>
                     <p data-offer-locked-text>Elle concerne un autre mandat, ou elle n'a pas encore été approuvée par
@@ -140,11 +64,10 @@
                 <div class="page-intro offer-head">
                     <h1>Offre n° <span data-offer-number>8001</span></h1>
                     <span class="status-tag status-tag--type" data-offer-deal-tag>Location</span>
-                    <span class="status-tag status-tag--warning" data-offer-tag>À transmettre</span>
+                    <span class="status-tag status-tag--info" data-offer-tag>Chez l'agent du bien</span>
                 </div>
                 <p class="offer-meta" data-offer-meta>Appartement · Bonapriso · Douala · annonce n° 3012</p>
 
-                <!-- #515: a send refused because the draft can no longer leave; nothing was sent. -->
                 <div class="alert alert--warning alert--flash" role="status" tabindex="-1" hidden data-offer-blocked>
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                     <div>
@@ -165,34 +88,28 @@
                     </div>
                 </div>
 
-                <!-- A refused action (a forward or a relayed refusal): the page keeps its state and says what to do. -->
                 <div class="alert alert--error" role="alert" hidden data-offer-error>
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-                    <p data-offer-error-text></p>
+                    <div>
+                        <p class="alert__title" hidden data-offer-error-title></p>
+                        <p data-offer-error-text></p>
+                    </div>
                 </div>
 
-                <!--
-                    The state's panel: .mandate-panel while the offer is open, an .alert once it is answered or ended
-                    (success for an acceptance, info when nothing is left, warning when a new offer is the next step).
-                    The script sets the tone, the title, the sentences and the actions.
-                -->
-                <section class="mandate-panel offer-state" aria-labelledby="offer-state-title" data-offer-state>
-                    <div class="offer-state__icons" hidden data-offer-state-icons>
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-state-icon="success"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-state-icon="info" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                <section class="alert alert--info offer-state" aria-labelledby="offer-state-title" data-offer-state>
+                    <div class="offer-state__icons" data-offer-state-icons>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-state-icon="success" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-state-icon="info"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-state-icon="warning" hidden><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-state-icon="error" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                     </div>
                     <div class="offer-state__content" data-offer-state-content>
-                        <h2 class="mandate-panel__title" id="offer-state-title" data-offer-state-title>Signée par votre
-                            client</h2>
+                        <h2 class="mandate-panel__title" id="offer-state-title" data-offer-state-title>Chez l'agent du bien</h2>
                         <div class="offer-state__body" data-offer-state-body>
-                            <p>Votre client a signé ces conditions, qui ne changent plus. Transmettez-la à votre
-                                propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                            <p>Envoyée à l'agent du bien le 28 décembre 2026. Il la transmet au propriétaire. Vous pouvez
+                                encore la retirer tant qu'elle n'est pas chez le propriétaire.</p>
                         </div>
-                        <div class="mandate-panel__actions" data-offer-state-actions>
-                            <button type="button" class="btn btn--primary" data-offer-forward>Transmettre au
-                                propriétaire</button>
-                        </div>
+                        <div class="mandate-panel__actions" data-offer-state-actions hidden></div>
                         <form method="post" novalidate hidden data-offer-draft-actions>
                             <input type="hidden" name="version" value="4">
                             <div class="mandate-panel__actions">
@@ -200,7 +117,6 @@
                                 <button type="submit" class="btn btn--primary" data-offer-send>Envoyer au client</button>
                             </div>
                         </form>
-                        <!-- #516: the hand-off confirmation, in place of the state's action (production ?forward=1#forward-title). -->
                         <form class="form offer-ending__form alert alert--warning" method="post" novalidate hidden
                               data-offer-forward-form aria-labelledby="forward-title">
                             <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
@@ -217,18 +133,36 @@
                         </form>
                         <dl class="review review--reference offer-dates signature-list" data-offer-dates>
                             <div class="review__item">
-                                <dt class="review__term">Envoyée à l'acheteur</dt>
-                                <dd class="review__value">29 novembre 2026</dd>
+                                <dt class="review__term">Envoyée au client</dt>
+                                <dd class="review__value">26 décembre 2026 à 10:15</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Envoyée à l'agent du bien</dt>
+                                <dd class="review__value">28 décembre 2026 à 14:32</dd>
                             </div>
                         </dl>
                     </div>
                 </section>
 
+                <section class="mandate-panel offer-state" aria-labelledby="offer-listing-side-title" data-offer-listing-side>
+                    <div class="offer-state__content">
+                        <h2 class="mandate-panel__title" id="offer-listing-side-title">Côté annonce</h2>
+                        <div class="offer-state__body" data-offer-listing-side-body>
+                            <p>L'envoi automatique au propriétaire n'a pas eu lieu. L'acheteur Sandrine Eboa a signé
+                                l'offre : transmettez-la à votre propriétaire, qui répond depuis le lien reçu par
+                                e-mail.</p>
+                        </div>
+                        <div class="mandate-panel__actions" data-offer-listing-side-actions>
+                            <form method="post" action="show.html?id=8001&amp;state=with-owner-own&amp;outcome=forwarded">
+                                <input type="hidden" name="version" value="4">
+                                <button type="submit" class="btn btn--primary" data-offer-transmit>Transmettre au
+                                    propriétaire</button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
                 <div class="section-list">
-                <!-- #629: Les parties opens the sheet, above Conditions de l'offre: the seller, the seller's agent
-                     (a plain row with the light-blue WhatsApp button, no icon, no phone number), the buyer and the
-                     buyer's agent — the signed-in agent omitted (both omitted on own inventory). The script rebuilds
-                     them per reader and deal. -->
                 <section class="section offer-sheet" aria-labelledby="offer-parties-title" data-offer-parties>
                     <h2 id="offer-parties-title">Les parties</h2>
                     <dl class="review review--reference" data-offer-parties-list>
@@ -237,20 +171,12 @@
                             <dd class="review__value">Mme Ngo Bassong</dd>
                         </div>
                         <div class="review__item">
-                            <dt class="review__term">Agent du propriétaire</dt>
-                            <dd class="review__value">Marlyse Tchana
-                                <a class="btn btn--secondary btn--compact" href="https://wa.me/237677123456" target="_blank" rel="noopener" aria-label="WhatsApp — Marlyse Tchana">WhatsApp</a>
-                            </dd>
-                        </div>
-                        <div class="review__item">
                             <dt class="review__term">Locataire</dt>
                             <dd class="review__value">Sandrine Eboa</dd>
                         </div>
                     </dl>
                 </section>
 
-                <!-- #591: three full sections both customers read — the frozen terms, the documents announced,
-                     then the listing as read now (its key facts and asking figures beside the offer's own). -->
                 <section class="section offer-sheet" aria-labelledby="offer-terms-title">
                     <h2 id="offer-terms-title">Conditions de l'offre</h2>
                     <dl class="review review--reference" data-offer-terms>
@@ -332,11 +258,6 @@
                     </div>
                 </section>
 
-                <!--
-                    The prototype's two customer approvals, marked as the prototype's, as the mandate page's
-                    "Simuler la signature": the buyer and the owner answer on the e-signature portal, which this
-                    prototype does not render. They are what makes the whole chain walkable here.
-                -->
                 <div class="offer-prototype" hidden data-offer-prototype>
                     <p data-offer-prototype-text>Le client et le propriétaire répondent depuis le portail de signature,
                         hors de cette page.</p>
@@ -354,13 +275,7 @@
                     </div>
                 </div>
 
-                <!--
-                    The danger zone (#527; DESIGN.md, Destructive actions, Danger zone (placement)): the page's last
-                    section, for the action that deletes or withdraws the offer itself. Its heading names the action
-                    (Supprimer le brouillon / Retirer l'offre); step 2 opens in place of the sentence and the button,
-                    the heading kept. The mandate page's .mandate-close, reused.
-                -->
-                <section class="section mandate-close" aria-labelledby="offer-ending-title" hidden data-offer-ending>
+                <section class="section mandate-close" aria-labelledby="offer-ending-title" data-offer-ending>
                     <h2 class="mandate-panel__title" id="offer-ending-title" data-offer-ending-title-text>Retirer
                         l'offre</h2>
                     <p data-offer-ending-lead>L'offre s'arrêtera ici, sans retour possible : d'autres conditions
@@ -373,8 +288,8 @@
                           novalidate aria-labelledby="offer-ending-title">
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                         <div>
-                            <p data-offer-ending-text>Le propriétaire n'aura pas à répondre, et d'autres conditions
-                                demanderont une nouvelle offre avec un nouvel accord de votre client. Définitif.</p>
+                            <p data-offer-ending-text>L'agent du bien ne pourra plus la transmettre au propriétaire, et
+                                d'autres conditions demanderont une nouvelle offre. Définitif.</p>
                             <div class="form__actions">
                                 <button type="button" class="btn btn--outline" data-offer-ending-cancel>Retour</button>
                                 <button type="submit" class="btn btn--danger" data-offer-ending-submit>Retirer
@@ -384,13 +299,6 @@
                     </form>
                 </section>
 
-                <!--
-                    #520: the accepted offer's normal end, in the Fin de l'offre zone at the price of the offer.
-                    Server-rendered in production: the close action, its confirmation (?close=1#close-title, a
-                    .mandate-close__form with the full non-editable price) and the submit's busy render. Never a
-                    JavaScript confirm(). #519 adds the fall-through beside it: Déclarer Sans suite, its
-                    confirmation, its two validation failures and its busy render, all in this same zone.
-                -->
                 <section class="section mandate-close" aria-labelledby="offer-close-title" hidden data-offer-close>
                     <h2 class="mandate-panel__title" id="offer-close-title">Fin de l'offre</h2>
                     <p data-offer-close-lead>Clôturer ferme les deux mandats au loyer de l'offre, sans retour
@@ -430,12 +338,6 @@
                             </div>
                         </div>
                     </form>
-                    <!--
-                        #519: the fall-through's confirmation, the same in-place step as the close. A server-rendered
-                        POST in production (?state=sans-suite-form#sans-suite-title): one required reason among four
-                        and optional Précisions (1 000 at most). The two validation failures re-render this form with
-                        the answers kept, its summary first in focus order and the message beside the field.
-                    -->
                     <form class="form mandate-close__form alert alert--warning" id="offer-sans-suite-form" method="post"
                           data-offer-sans-suite-form hidden novalidate aria-labelledby="fall-through-title">
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
@@ -486,7 +388,6 @@
                     </form>
                 </section>
 
-                <!-- #520: the close submit's busy render, the shipped pattern (aria-busy, a visually-hidden status). -->
                 <section class="section mandate-close" aria-labelledby="offer-close-busy-title" hidden
                          data-offer-close-busy aria-busy="true">
                     <h2 class="mandate-panel__title" id="offer-close-busy-title">Clôture en cours…</h2>
@@ -494,7 +395,6 @@
                     <p class="visually-hidden" role="status">Clôture de la location en cours.</p>
                 </section>
 
-                <!-- #519: the Sans suite submit's busy render, the same shipped pattern. -->
                 <section class="section mandate-close" aria-labelledby="offer-sans-suite-busy-title" hidden
                          data-offer-sans-suite-busy aria-busy="true">
                     <h2 class="mandate-panel__title" id="offer-sans-suite-busy-title">Sans suite en cours…</h2>
