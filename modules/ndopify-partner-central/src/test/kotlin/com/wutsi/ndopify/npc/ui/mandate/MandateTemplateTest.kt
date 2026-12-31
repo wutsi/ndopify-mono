@@ -21,6 +21,7 @@ import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.mandate.dto.AssignmentSummary
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.DocumentStatus
 import com.wutsi.ndopify.mandate.dto.DocumentType
@@ -4223,6 +4224,102 @@ class MandateTemplateTest {
     )
 
     private fun listingMandate() = APPROVED.copy(mandateType = MandateType.LISTING)
+
+    /** A Chat-onboarded Listing mandate: born APPROVED on the Agent's Attestation, no Assignment and no Contract. */
+    private fun chatOnboarded(status: MandateStatus, closedAt: Date? = null) = APPROVED.copy(
+        mandateType = MandateType.LISTING,
+        contractId = null,
+        status = status,
+        closedAt = closedAt,
+    )
+
+    @Test
+    fun `AC1 - a closed Chat-onboarded mandate shows Assignment and Approval as skipped`() {
+        doReturn(null as AssignmentSummary?).whenever(assignmentClient).accepted(201)
+        val page = render(chatOnboarded(MandateStatus.CLOSED, closedAt = date("2026-11-01T10:00:00Z")))
+
+        val steps = page.select("[data-mandate-steps] li")
+        assertEquals(listOf("ASSIGNED", "PENDING_APPROVAL", "APPROVED", "CLOSED"), steps.map { it.attr("data-step") })
+        assertEquals(listOf("skipped", "skipped", "done", "done"), steps.map { it.attr("data-state") })
+        assertEquals(
+            listOf("Sans objet", "Sans objet", "Terminé", "Terminé"),
+            steps.map { it.selectFirst(".tracker__mark .visually-hidden")?.text() },
+        )
+        assertEquals(listOf("", "", "20 oct. 2026", "01 nov. 2026"), steps.map { it.selectFirst("[data-step-date]")?.text() })
+        assertEquals(listOf("", "", "", "step"), steps.map { it.attr("aria-current") })
+        assertEquals("Étape 4 sur 4 · Clôturé, le 01 nov. 2026", page.selectFirst("[data-step-summary]")?.text())
+        assertEquals("Mandat n° 201", page.selectFirst(".mandate__meta")?.text())
+    }
+
+    @Test
+    fun `AC2 - a cancelled Chat-onboarded mandate shows Assignment and Approval as skipped`() {
+        doReturn(null as AssignmentSummary?).whenever(assignmentClient).accepted(201)
+        val page = render(
+            chatOnboarded(MandateStatus.CANCELLED, closedAt = date("2026-10-19T10:00:00Z")).copy(
+                cancellationCode = MandateCancellationCode.CHANGE_OF_PLANS,
+            ),
+        )
+
+        val steps = page.select("[data-mandate-steps] li")
+        assertEquals(listOf("skipped", "skipped", "done", "done"), steps.map { it.attr("data-state") })
+        assertEquals(
+            listOf("Sans objet", "Sans objet", "Terminé", "Terminé"),
+            steps.map { it.selectFirst(".tracker__mark .visually-hidden")?.text() },
+        )
+        assertEquals(listOf("", "", "20 oct. 2026", "19 oct. 2026"), steps.map { it.selectFirst("[data-step-date]")?.text() })
+        assertEquals("Annulé", page.selectFirst("[data-step=CLOSED] .mandate-steps__label")?.text())
+        assertEquals(listOf(false, false, false, true), steps.map { it.hasClass("mandate-steps__step--cancelled") })
+        assertEquals("Étape 4 sur 4 · Annulé, le 19 oct. 2026", page.selectFirst("[data-step-summary]")?.text())
+    }
+
+    @Test
+    fun `AC3 - an active Chat-onboarded mandate shows Assignment and Approval as skipped`() {
+        doReturn(null as AssignmentSummary?).whenever(assignmentClient).accepted(201)
+
+        listOf(
+            MandateStatus.APPROVED to "Étape 3 sur 4 · Actif, le 20 oct. 2026",
+            MandateStatus.UNDER_OFFER to "Étape 3 sur 4 · Sous offre, le 20 oct. 2026",
+        ).forEach { (status, summary) ->
+            val page = render(chatOnboarded(status))
+
+            val steps = page.select("[data-mandate-steps] li")
+            assertEquals(listOf("skipped", "skipped", "current", "todo"), steps.map { it.attr("data-state") })
+            assertEquals(
+                listOf("Sans objet", "Sans objet", null, null),
+                steps.map { it.selectFirst(".tracker__mark .visually-hidden")?.text() },
+            )
+            assertEquals(listOf("", "", "20 oct. 2026", ""), steps.map { it.selectFirst("[data-step-date]")?.text() })
+            assertEquals(listOf("", "", "step", ""), steps.map { it.attr("aria-current") })
+            assertEquals(summary, page.selectFirst("[data-step-summary]")?.text())
+        }
+    }
+
+    @Test
+    fun `AC6 - a mandate approved through its contract never marks a step skipped`() {
+        val closed = render(APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-11-01T10:00:00Z")))
+        assertEquals(listOf("done", "done", "done", "done"), closed.select("[data-mandate-steps] li").map { it.attr("data-state") })
+
+        val approved = render(APPROVED)
+        assertEquals(listOf("done", "done", "current", "todo"), approved.select("[data-mandate-steps] li").map { it.attr("data-state") })
+        assertEquals(
+            listOf("Terminé", "Terminé", null, null),
+            approved.select("[data-mandate-steps] li").map { it.selectFirst(".tracker__mark .visually-hidden")?.text() },
+        )
+    }
+
+    @Test
+    fun `AC7 - a failed contract read never marks a step skipped`() {
+        doThrow(ResourceAccessException("down")).whenever(contractClient).get("c-201")
+
+        val page = render(APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-11-01T10:00:00Z")))
+
+        val steps = page.select("[data-mandate-steps] li")
+        assertEquals(listOf("done", "todo", "done", "done"), steps.map { it.attr("data-state") })
+        assertEquals(
+            listOf("Terminé", null, "Terminé", "Terminé"),
+            steps.map { it.selectFirst(".tracker__mark .visually-hidden")?.text() },
+        )
+    }
 
     private fun endedListing(
         mandateStatus: MandateStatus,

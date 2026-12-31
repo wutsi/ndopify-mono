@@ -49,7 +49,8 @@ object MandateViews {
      * can't be loaded: the lines that need them are left out. An editable mandate that never had a contract shows the
      * send page's default terms as a preview ([MandateView.termsPreview]); a mandate that points at a contract whose
      * read failed shows neither. [listingPublished] freezes the co-brokerage share (#440) of a LISTING mandate whose
-     * listing was published.
+     * listing was published. A Chat-onboarded mandate (`contractId == null`, `approvedAt != null`) is born approved, so
+     * the steps before `APPROVED` are skipped.
      */
     fun of(
         mandate: Mandate,
@@ -78,7 +79,16 @@ object MandateViews {
             STEPS.indexOf(if (status == MandateStatus.UNDER_OFFER) MandateStatus.APPROVED else status).coerceAtLeast(0)
         }
         val dates = listOf(accepted?.modifiedAt, requestedAt, mandate.approvedAt, mandate.closedAt)
+        // #977: a Chat-onboarded mandate is born APPROVED on the Agent's Attestation, with no Assignment and no
+        // Contract, so the steps before Actif were never part of its lifecycle. A Contract or Assignment read that
+        // failed is not this: the Contract's contractId stays set, and the dates stay unknown.
+        val skippedBefore = if (mandate.contractId == null && mandate.approvedAt != null) {
+            STEPS.indexOf(MandateStatus.APPROVED)
+        } else {
+            0
+        }
         val steps = STEPS.mapIndexed { i, step ->
+            val skipped = i < skippedBefore
             StepView(
                 status = step.name,
                 label = if (step == MandateStatus.CLOSED && status == MandateStatus.CANCELLED) {
@@ -86,9 +96,10 @@ object MandateViews {
                 } else {
                     MandateRules.tag(step).label
                 },
-                date = if (i <= current) format(dates[i]) else null,
+                date = if (!skipped && i <= current) format(dates[i]) else null,
                 // A mandate ended without a lease may have skipped steps (ex: cancelled before its approval).
-                done = if (ended) i == current || dates[i] != null else i < current,
+                done = !skipped && (if (ended) i == current || dates[i] != null else i < current),
+                skipped = skipped,
                 cancelled = step == MandateStatus.CLOSED && status == MandateStatus.CANCELLED,
             )
         }
