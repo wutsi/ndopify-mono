@@ -175,3 +175,11 @@ jobs:
                     heroku config:set --app ${HEROKU_APP} NDOPIFY_SERVER_URL=${{secrets.NDOPIFY_SERVER_URL}}
                     heroku config:set --app ${HEROKU_APP} TELEGRAM_BOT_USERNAME="$TELEGRAM_BOT_USERNAME"
                     java -jar heroku-jvm-application-deployer-4.0.14.jar --app=${HEROKU_APP} ndopify-partner-central.jar
+
+            -   name: Health check
+                env:
+                    HEROKU_APP: ndopify-partner-central-test
+                    HEROKU_API_KEY: ${{secrets.HEROKU_API_KEY}}
+                run: |
+                    url=$(heroku apps:info --app "$HEROKU_APP" --json | jq -r '.app.web_url')
+                    .github/scripts/wait-for-health.sh "$url/actuator/health"
