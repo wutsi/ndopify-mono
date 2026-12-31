@@ -877,6 +877,93 @@ class MandateViewsTest {
         assertNull(view.renewalHistory)
     }
 
+    private fun onboarded(status: MandateStatus, closedAt: Date? = null) = APPROVED.copy(
+        contractId = null,
+        status = status,
+        closedAt = closedAt,
+    )
+
+    @Test
+    fun `AC1 - a closed Chat-onboarded mandate skips Assignment and Approval`() {
+        val view = view(onboarded(MandateStatus.CLOSED, closedAt = date("2026-11-01T10:00:00Z")), contract = null, accepted = null)
+
+        assertEquals(3, view.currentStep)
+        assertEquals(listOf(true, true, false, false), view.steps.map { it.skipped })
+        assertEquals(listOf(false, false, true, true), view.steps.map { it.done })
+        assertEquals(listOf(null, null, "20 oct. 2026", "01 nov. 2026"), view.steps.map { it.date })
+        assertEquals("Étape 4 sur 4 · Clôturé, le 01 nov. 2026", view.stepSummary)
+    }
+
+    @Test
+    fun `AC2 - a cancelled Chat-onboarded mandate skips Assignment and Approval`() {
+        val view = view(
+            onboarded(MandateStatus.CANCELLED, closedAt = date("2026-10-19T10:00:00Z")).copy(
+                cancellationCode = MandateCancellationCode.CHANGE_OF_PLANS,
+            ),
+            contract = null,
+            accepted = null,
+        )
+
+        assertEquals(3, view.currentStep)
+        assertEquals(listOf(true, true, false, false), view.steps.map { it.skipped })
+        assertEquals(listOf(false, false, true, true), view.steps.map { it.done })
+        assertEquals(listOf(false, false, false, true), view.steps.map { it.cancelled })
+        assertEquals("Annulé", view.steps.last().label)
+        assertEquals("Étape 4 sur 4 · Annulé, le 19 oct. 2026", view.stepSummary)
+    }
+
+    @Test
+    fun `AC3 - an active Chat-onboarded mandate skips Assignment and Approval`() {
+        listOf(
+            MandateStatus.APPROVED to "Étape 3 sur 4 · Actif, le 20 oct. 2026",
+            MandateStatus.UNDER_OFFER to "Étape 3 sur 4 · Sous offre, le 20 oct. 2026",
+        ).forEach { (status, summary) ->
+            val view = view(onboarded(status), contract = null, accepted = null)
+
+            assertEquals(2, view.currentStep)
+            assertEquals(listOf(true, true, false, false), view.steps.map { it.skipped })
+            assertEquals(listOf(false, false, false, false), view.steps.map { it.done })
+            assertEquals(listOf(null, null, "20 oct. 2026", null), view.steps.map { it.date })
+            assertEquals(summary, view.stepSummary)
+        }
+    }
+
+    @Test
+    fun `AC6 - a mandate approved through its contract never skips a step`() {
+        listOf(
+            view(MANDATE, contract = null),
+            view(PENDING),
+            view(APPROVED),
+            view(APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-11-01T10:00:00Z"))),
+            view(
+                PENDING.copy(
+                    status = MandateStatus.CANCELLED,
+                    closedAt = date("2026-10-19T10:00:00Z"),
+                    cancellationCode = MandateCancellationCode.CHANGE_OF_PLANS,
+                ),
+            ),
+        ).forEach { view ->
+            assertTrue(view.steps.none { it.skipped })
+        }
+    }
+
+    @Test
+    fun `AC7 - a failed contract or assignment read never skips a step`() {
+        val closed = APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-11-01T10:00:00Z"))
+
+        val contractFailed = view(closed, contract = null)
+        assertEquals(listOf(false, false, false, false), contractFailed.steps.map { it.skipped })
+        assertEquals(listOf(true, false, true, true), contractFailed.steps.map { it.done })
+
+        val assignmentFailed = view(closed, accepted = null)
+        assertEquals(listOf(false, false, false, false), assignmentFailed.steps.map { it.skipped })
+        assertEquals(listOf(false, true, true, true), assignmentFailed.steps.map { it.done })
+
+        val bothFailed = view(closed, contract = null, accepted = null)
+        assertEquals(listOf(false, false, false, false), bothFailed.steps.map { it.skipped })
+        assertEquals(listOf(false, false, true, true), bothFailed.steps.map { it.done })
+    }
+
     private fun acceptedOffer() = OfferSummary(
         id = 8010,
         number = "OFF-2026-000042",

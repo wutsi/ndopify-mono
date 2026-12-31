@@ -2451,6 +2451,120 @@
                 comments: "Meublé, disponible immédiatement."
             }
         },
+        331: {
+            party: "bailleur",
+            createdAt: -4,
+            initial: { status: "APPROVED", approvedAt: -4, chatOnboarded: true },
+            contact: {
+                firstName: "Clarisse",
+                lastName: "Ndongo",
+                whatsapp: "+237699550331",
+                email: "c.ndongo@example.com",
+                period: "Matin"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonapriso"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT",
+                furnitureType: "UNFURNISHED",
+                rooms: "3",
+                parkings: "1",
+                area: 90,
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"],
+                price: 200000,
+                movingPeriod: "WITHIN_1_MONTH",
+                securityDeposit: 2,
+                advanceRent: 2,
+                leaseTerm: 12
+            }
+        },
+        332: {
+            party: "bailleur",
+            createdAt: -34,
+            initial: { status: "CLOSED", approvedAt: -34, closedAt: -2, finalPrice: 195000, dealOfferId: "8072",
+                buyerApprovedAt: -8, ownerApprovedAt: -2, chatOnboarded: true },
+            contact: {
+                firstName: "Étienne",
+                lastName: "Kamga",
+                whatsapp: "+237699550332",
+                email: "e.kamga@example.com",
+                period: "Après-midi"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonamoussadi"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT",
+                furnitureType: "FURNISHED",
+                rooms: "2",
+                parkings: "1",
+                area: 72,
+                amenities: ["dedicatedWaterMeter", "waterTank", "securedFenced"],
+                price: 200000,
+                movingPeriod: "WITHIN_1_MONTH",
+                securityDeposit: 2,
+                advanceRent: 2,
+                leaseTerm: 12
+            }
+        },
+        333: {
+            party: "bailleur",
+            createdAt: -18,
+            initial: { status: "CANCELLED", approvedAt: -18, closedAt: -1, cancellationCode: "CHANGE_OF_PLANS",
+                chatOnboarded: true },
+            contact: {
+                firstName: "Victoire",
+                lastName: "Ndjock",
+                whatsapp: "+237699550333",
+                email: "v.ndjock@example.com",
+                period: "Matin"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Akwa"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "STUDIO",
+                furnitureType: "UNFURNISHED",
+                rooms: "1",
+                parkings: "0",
+                area: 35,
+                amenities: ["waterMeter", "electricityMeter"],
+                price: 120000,
+                movingPeriod: "WITHIN_1_MONTH",
+                securityDeposit: 2,
+                advanceRent: 2,
+                leaseTerm: 12
+            }
+        },
+        334: {
+            party: "bailleur",
+            createdAt: -10,
+            initial: { status: "UNDER_OFFER", approvedAt: -10, ownerApprovedAt: -2, chatOnboarded: true },
+            contact: {
+                firstName: "Aristide",
+                lastName: "Nguea",
+                whatsapp: "+237699550334",
+                email: "a.nguea@example.com",
+                period: "Soirée"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonapriso"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "HOUSE",
+                furnitureType: "UNFURNISHED",
+                rooms: "4",
+                parkings: "2",
+                area: 180,
+                amenities: ["dedicatedElectricityMeter", "generatorSet", "roadPaved", "securedFenced"],
+                price: 450000,
+                movingPeriod: "WITHIN_1_MONTH",
+                securityDeposit: 3,
+                advanceRent: 3,
+                leaseTerm: 12
+            }
+        },
         // #738: the search mandates of the new proposal-card samples on mandates 203 / 314 / 319 (the agent's own
         // clients: their cards link to their search mandate page). No card on index.html: opened by URL only.
         231: {
@@ -3001,6 +3115,7 @@
     var CHECK_MARK = '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     // A done tracker step: filled by CSS, the state is carried for screen readers only.
     var DONE_MARK = '<span class="visually-hidden">Terminé</span>';
+    var SKIPPED_MARK = '<span class="visually-hidden">Sans objet</span>';
 
     function formatDate(ms) {
         return DATE_FORMAT.format(new Date(ms));
@@ -4223,6 +4338,16 @@
             price: 235000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
             comment: "Le client propose 235 000 FCFA.", documents: [],
             initial: { status: "EXPIRED", createdAt: -9, sentAt: -8, deadline: -4, expiredAt: -4 }
+        },
+        8072: {
+            matchId: null, searchMandateId: null, listingMandateId: "332", listingId: "708",
+            listingType: "RENTAL", selfA: false, selfB: true,
+            property: { type: "APARTMENT", neighbourhood: "Bonamoussadi", city: "Douala" },
+            buyerName: "Ariane Mballa", ownerName: "Étienne Kamga",
+            price: 195000, advanceRent: 2, securityDeposit: 2, leaseTerm: 12,
+            comment: "Bail de 12 mois.", documents: [],
+            initial: { status: "OWNER_APPROVED", createdAt: -12, submittedAt: -11, buyerApprovedAt: -9,
+                forwardedAt: -9, answeredAt: -2, answeredBy: "OWNER", ownerApprovedAt: -2 }
         },
         8080: {
             matchId: "9701", searchMandateId: "331", listingMandateId: "322", listingId: "604",
@@ -6767,25 +6892,34 @@
                 : state.status === "UNDER_OFFER" ? MANDATE_STEPS.indexOf("APPROVED")
                     : MANDATE_STEPS.indexOf(state.status);
             var dates = [state.acceptedAt, state.requestedAt, state.approvedAt, state.closedAt];
-
-            $("[data-mandate-accepted]").textContent = formatDate(state.acceptedAt);
+            var approvalIndex = MANDATE_STEPS.indexOf("APPROVED");
+            var acceptedSuffix = $("[data-mandate-accepted-suffix]");
+            var accepted = $("[data-mandate-accepted]");
+            if (acceptedSuffix) acceptedSuffix.hidden = !state.acceptedAt;
+            if (accepted) accepted.textContent = state.acceptedAt ? formatDate(state.acceptedAt) : "";
             setStatusTag($("[data-status-tag]"), state.status);
             // #520: a closed mandate's tag carries its close date, as the approved prototype reads it.
             if (state.status === "CLOSED") {
                 $("[data-status-tag]").textContent = "Clôturé le " + formatDate(state.closedAt);
             }
             $all("[data-step]").forEach(function (li, i) {
+                var skipped = !!state.chatOnboarded && i < approvalIndex;
                 // A mandate closed without a lease may skip steps (ex: cancelled before its approval): never done.
-                var done = closed ? i === current || !!dates[i] : i < current;
-                li.setAttribute("data-state", done ? "done" : i === current ? "current" : "todo");
-                $(".tracker__mark", li).innerHTML = done ? DONE_MARK : "";
+                var done = !skipped && (closed ? i === current || !!dates[i] : i < current);
+                li.setAttribute("data-state", skipped ? "skipped" : done ? "done" : i === current ? "current" : "todo");
+                $(".tracker__mark", li).innerHTML = skipped ? SKIPPED_MARK : done ? DONE_MARK : "";
                 if (i === current) li.setAttribute("aria-current", "step");
                 else li.removeAttribute("aria-current");
-                $("[data-step-date]", li).textContent = i <= current && dates[i] ? formatDate(dates[i]) : "";
+                $("[data-step-date]", li).textContent = !skipped && i <= current && dates[i] ? formatDate(dates[i]) : "";
+                if (state.status === "CANCELLED" && i === MANDATE_STEPS.length - 1) {
+                    li.classList.add("mandate-steps__step--cancelled");
+                } else {
+                    li.classList.remove("mandate-steps__step--cancelled");
+                }
             });
-            // The wizard's last step is the mandate's end: Fermé (lease signed) or Annulé.
-            var label = STATUS_TAGS[state.status][0];
-            $('[data-step="CLOSED"] .mandate-steps__label').textContent = state.status === "CANCELLED" ? "Annulé" : "Fermé";
+            var label = state.status === "CANCELLED" ? "Annulé"
+                : state.status === "CLOSED" ? "Clôturé" : STATUS_TAGS[state.status][0];
+            $('[data-step="CLOSED"] .mandate-steps__label').textContent = state.status === "CANCELLED" ? "Annulé" : "Clôturé";
             var date = dates[current];
             $("[data-step-summary]").textContent = "Étape " + (current + 1) + " sur " + MANDATE_STEPS.length + " · " +
                 label + (date ? ", le " + tightDate(formatDate(date)) : "");

@@ -425,6 +425,37 @@ class BundledAssetsTest {
         )
     }
 
+    @Test
+    fun `AC4 - the mandate tracker's current step has a green border and a half-filled mark`() {
+        val css = resource("public/assets/dist/app.min.css")
+        val current = Regex("\\.mandate-steps li\\[data-state=current\\] \\.tracker__mark\\{([^}]*)\\}")
+            .find(css)?.groupValues?.get(1).orEmpty()
+        assertTrue(current.contains("border-color:var(--color-success-fg)"), "the current step's border turns green: $current")
+        assertTrue(
+            current.contains("background:linear-gradient(90deg,var(--color-success-fg) 50%,var(--color-bg) 50%)"),
+            "the current step's mark is half filled in green: $current",
+        )
+        assertTrue(
+            Regex("\\.tracker \\[data-state=current\\] \\.tracker__mark\\{border-color:var\\(--color-accent\\)\\}").containsMatchIn(css),
+            "the shared tracker's current mark stays blue",
+        )
+    }
+
+    @Test
+    fun `AC5 - a skipped step feeds the mandate tracker's green connector`() {
+        val css = resource("public/assets/dist/app.min.css")
+        assertTrue(
+            Regex("\\.tracker \\[data-state=skipped\\] \\.tracker__mark\\{border-color:var\\(--color-success-fg\\);background:var\\(--color-success-fg\\)\\}")
+                .containsMatchIn(css),
+            "the skipped mark is filled green like done",
+        )
+        assertTrue(
+            Regex("\\.mandate-steps li\\[data-state=skipped\\]:has\\(\\+li:not\\(\\[data-state=todo\\]\\)\\):after\\{background:var\\(--color-success-fg\\)\\}")
+                .containsMatchIn(css),
+            "a skipped step turns the phone connector green like a done step",
+        )
+    }
+
     private fun resource(path: String): String =
         javaClass.classLoader.getResourceAsStream(path)?.use { it.readBytes().decodeToString() }
             ?: fail("missing classpath resource $path")
