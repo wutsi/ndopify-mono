@@ -1,0 +1,5 @@
+$ java CronCheck
+TEST '* * * * * ?' fires at: 2026-12-31T17:00:01, then 2026-12-31T17:00:02, then 2026-12-31T17:00:03
+  gap seconds: 1, 1, 1
+Intended '0 * * * * ?' fires at: 2026-12-31T17:01, then 2026-12-31T17:02 (gap 60s)
+Base '0 */15 * * * ?' fires at: 2026-12-31T17:15, then 2026-12-31T17:30 (gap 900s)
