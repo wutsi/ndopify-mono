@@ -1,0 +1,12 @@
+2026-12-31T21:27:17.878602+00:00 app[web.1]: Setting JAVA_TOOL_OPTIONS defaults based on dyno size. Custom settings will override them.
+2026-12-31T21:27:17.882170+00:00 app[web.1]: Picked up JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8 -XX:MaxRAM=536870912 -Xmx300m -Xss512k -XX:CICompilerCount=2
+2026-12-31T21:27:18.938632+00:00 app[web.1]: :: Spring Boot ::                (v4.2.1)
+2026-12-31T21:27:18.995578+00:00 app[web.1]: 2026-12-31 21:27:18,993 level=INFO logger=c.w.n.ApplicationKt Starting ApplicationKt v1.0.0-SNAPSHOT using Java 25.0.5.1 with PID 2 (/app/ndopify-server.jar started by u14435 in /app)
+2026-12-31T21:27:34.524789+00:00 app[web.1]: 2026-12-31 21:27:34,524 level=INFO logger=o.s.b.t.TomcatWebServer Tomcat started on port 34114 (http) with context path '/'
+2026-12-31T21:27:35.825960+00:00 app[web.1]: 2026-12-31 21:27:35,825 level=INFO logger=c.w.n.ApplicationKt Started ApplicationKt in 17.259 seconds (process running for 17.943)
+2026-12-31T23:01:47.946860+00:00 app[web.1]: Setting JAVA_TOOL_OPTIONS defaults based on dyno size. Custom settings will override them.
+2026-12-31T23:01:47.953186+00:00 app[web.1]: Picked up JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8 -XX:MaxRAM=536870912 -Xmx300m -Xss512k -XX:CICompilerCount=2
+2026-12-31T23:01:49.157418+00:00 app[web.1]: :: Spring Boot ::                (v4.2.1)
+2026-12-31T23:01:49.227864+00:00 app[web.1]: 2026-12-31 23:01:49,224 level=INFO logger=c.w.n.ApplicationKt Starting ApplicationKt v1.0.0-SNAPSHOT using Java 25.0.5.1 with PID 2 (/app/ndopify-server.jar started by u8023 in /app)
+2026-12-31T23:02:03.425040+00:00 app[web.1]: 2026-12-31 23:02:03,424 level=INFO logger=o.s.b.t.TomcatWebServer Tomcat started on port 38216 (http) with context path '/'
+2026-12-31T23:02:04.138464+00:00 app[web.1]: 2026-12-31 23:02:04,138 level=INFO logger=c.w.n.ApplicationKt Started ApplicationKt in 15.422 seconds (process running for 16.185)
