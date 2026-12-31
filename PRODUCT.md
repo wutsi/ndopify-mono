@@ -9,7 +9,7 @@ web
 ## Users
 
 - **Primary: agents, of two kinds.** Independent agents (*démarcheurs*) and real estate agents attached to an agency —
-  the sign-up and profile record them as `INDEPENDANT` and `REAL_ESTATE_AGENT` ("Rattaché à une agence immobilière").
+  the sign-up and profile record them as `INDEPENDANT` and `REAL_ESTATE_AGENT` (*Démarcheur* and *Agent immobilier*).
   They work in the field, mostly from a phone, in French; they receive mandates, give them visibility, run visits and
   close the deal. Ndopify exists to feed them mandates and get those mandates to a closed deal, so their app (Partner
   Central) sets the bar for every other surface.
@@ -17,8 +17,8 @@ web
   (*Trouver un bien*, a search mandate) and an owner offering a property for sale or rent (*Proposer un bien*, a
   listing mandate). They enter their need through a public wizard — or, for a buyer, by asking about a published
   listing on its public page — confirm their e-mail, sign the mandate contract that approves it, then answer
-  proposals and sign offers. An owner whose agent onboards an existing mandate from the chat does none of this: they
-  sign nothing and enter nothing (see *Chat onboarding*).
+  proposals and sign offers. An owner whose agent onboards an existing mandate from the chat does none of this: no
+  wizard, no e-mail confirmation, no mandate contract (see *Chat onboarding*).
 - **Contract parties.** The customers named on a contract — with a guarantor on a lease agreement — who read and sign
   it, or an offer, from the e-signature portal.
 - **Visitors.** The audience a mandate's visibility reaches. They browse a tenant's public site, a published listing
@@ -75,8 +75,9 @@ not to collect a signature.
   page is the platform's.
 - **Telegram is the agent's bot; e-mail is the customer's channel.** An agent links their Telegram account from
   Partner Central (an e-mailed `t.me` deep link). A linked agent receives their notifications there — text first,
-  with *Contacter sur WhatsApp* always the last button — and by e-mail otherwise, or when a Telegram send fails. A
-  linked, KYC-verified agent also onboards an existing listing mandate and captures a draft listing's photos and GPS
+  with *Contacter sur WhatsApp* always the last button — and by e-mail otherwise, or when a Telegram send fails; the
+  closing commission e-mail is always sent by e-mail, even to a linked agent. A linked, KYC-verified agent also
+  onboards an existing listing mandate and captures a draft listing's photos and GPS
   position from the bot. Customers never use the bot: they get e-mails in their agent's voice, and reply over WhatsApp. The
   onboarding flow is channel-neutral, so another chat channel can follow; Telegram is the only one built.
 - **Time-boxed dispatch.** A mandate is dispatched exclusively to one agent: the assignment expires if the agent
@@ -129,6 +130,11 @@ not to collect a signature.
   direct close and no outside-match close any more; the accepted offer is the deal's record (`dealOfferId`, the offer
   it closed on), and the mandate keeps `finalPrice`, `closedAt` and its `age` (whole days from approval to closing).
   The price is recorded, not collected: the platform holds no transaction or payment record of the deal.
+- **Closing commission:** closing records each closed mandate's earned commission — the mandate contract's rate on
+  the accepted offer's terms (its price, or on a rental its rent over the offer's lease term), less or plus the
+  co-brokerage share when two agents shared the deal — and e-mails that mandate's agent the closure with their own
+  figures; a mandate whose contract states no rate records none. The closed mandate page reads the recorded figures
+  and *Ma performance* totals an agent's own recorded commissions.
 - **Offers:** an offer is a buyer's signed proposal to buy or rent a published property, made by the buyer's agent —
   price, terms and announced documents (never identity documents) — signed by the buyer, transmitted to the owner as
   soon as the buyer signs (by the listing's agent when that fails) and signed (accepted) or refused by the owner; both
@@ -148,16 +154,17 @@ not to collect a signature.
   public listing is an ACCEPTED match when the request carries that customer's own link token, a PROPOSED one
   otherwise. Reminders keep accepted matches moving: the customer who accepted without booking a visit, the agent
   48 hours after an accepted match still has no visit, and the agent once, 24 hours after a public-page interest
-  still has no visit — never on each interest. `ListingStats` reports matches and visits per listing — the activity
-  signal, since listings carry no counters of their own.
+  still has no visit — never on each interest. `ListingStats` reports a listing's interested matches, visits and
+  received offers — the activity signal, since listings carry no counters of their own.
 - **Visits:** ON_SITE or VIDEO visits on an accepted proposal, requested by the buyer from the proposal's page or
   booked by the agent, with a 4-digit check-in code; checked in/out, marked no-show or cancelled, then answered with
   the buyer's interest and feedback. A VIDEO visit is a WhatsApp video call.
 - **Agent performance:** *Ma performance* shows an agent their own figures per transaction type (*Location*,
   *Vente*), over the last 12 months or all time: assignments answered and accepted; mandates taken on, in progress,
-  cancelled and closed; visits assigned and completed; and the total value of their closed deals. Any agent of the
-  tenant sees a compact *Performance* summary on another agent's profile. There is no ranking, composite score or
-  customer data, and the figures don't feed dispatch scoring yet (a later PRD).
+  cancelled and closed; visits assigned and completed; the total value of their closed deals; and the total of their
+  recorded commissions. Any agent of the tenant sees a compact *Performance* summary on another agent's profile,
+  without their commissions. There is no ranking, composite score or customer data, and the figures don't feed
+  dispatch scoring yet (a later PRD).
 - **Contracts:** numbered per tenant, one type per need — a rental search or listing (`SEARCH`, `LISTING`), a sale
   search or listing (`SALE_SEARCH`, `SALE_LISTING`), and the lease agreement (`LEASE_AGREEMENT`, numbered `BAIL`). The
   mandate contract is signed by the customer only (the agent is a party, not a signer); the last required signature
@@ -166,8 +173,9 @@ not to collect a signature.
   its end date, after a reminder to the customer and the agent, unless the renewal was stopped or its mandate has
   ended. Only the party itself can sign, from
   the e-signature portal; the signed PDF carries a QR code opening a public verification page. Closing a mandate does
-  not create the lease agreement automatically: auto-creating it on closing is planned for a future version, and the
-  `LEASE_AGREEMENT` type stays available on its own until then.
+  not create the lease agreement automatically: the listing agent creates one on a rental listing mandate under
+  offer, from its accepted offer, the Owner and the Renter sign it, and a declared fall-through cancels an unsigned
+  one.
 - **Payments:** mobile-money gateway abstraction; only MTN is implemented today (an Orange number is recognised, but its
   account can't be checked). It backs the agent's mobile-money
   payment method and the KYC match, not the collection of the deal price: the mandate contract states a
@@ -183,9 +191,8 @@ not to collect a signature.
   `ndopify-web-core` library. All web apps are stateless clients of `ndopify-server` over REST, and all
   user-visible dates and amounts go through the tenant's formatter. Behind them: the admins' read-only
   investigation CLI (`ndopify-cli`) and a local, never-deployed mock of the server for demos (`ndopify-sandbox`).
-- **Not built yet (do not assume):** admin console, SDK, tracking server, messaging broker, a payment/transaction
-  record of a closed deal, and auto-creating the lease agreement when a rental mandate closes (planned for a future
-  version). Tokens and roles for them may exist in contracts, but no code does.
+- **Not built yet (do not assume):** admin console, SDK, tracking server, messaging broker, and a payment/transaction
+  record of a closed deal. Tokens and roles for them may exist in contracts, but no code does.
 - **Prototypes:** `docs/prototype/<component>/` for each web app is the reviewed static prototype. Never serve it, never delete
   or clean it up; implementation follows it.
 - **Tenant formatting is a rule, not a detail:** no hard-coded currency symbol, date pattern or time zone anywhere
