@@ -184,10 +184,10 @@ class ReceivedOfferTemplateTest {
     }
 
     @Test
-    fun `AC2 - the received offer page's top back link reads Offres reçues`() {
+    fun `AC5 - the received offer page's default back link returns to the listing mandate's Suivi des correspondances`() {
         val page = render(get("/mandates/203/offers-received/8002"))
         val back = page.selectFirst("[data-back-link]")!!
-        assertEquals("/mandates/203#offers-title", back.attr("href"))
+        assertEquals("/mandates/203#proposals-title", back.attr("href"))
         assertEquals("← Offres reçues", back.text())
     }
 
@@ -961,13 +961,13 @@ class ReceivedOfferTemplateTest {
     }
 
     @Test
-    fun `AC7 - an invalid received-offer origin renders the mandate default`() {
+    fun `AC5 - an invalid received-offer origin renders the listing mandate's Suivi des correspondances`() {
         listOf("https://evil.example/x", "javascript:alert(1)", "//evil", "/listings/501", "/mandates/abc")
             .forEach { back ->
                 val page = render(get("/mandates/203/offers-received/8002").param("back", back))
 
                 val link = page.selectFirst("[data-back-link]")!!
-                assertEquals("/mandates/203#offers-title", link.attr("href"), back)
+                assertEquals("/mandates/203#proposals-title", link.attr("href"), back)
                 assertEquals("← Offres reçues", link.text(), back)
                 assertFalse(page.html().contains(back), back)
             }

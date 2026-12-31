@@ -996,34 +996,6 @@
                     </article>
                 </section>
 
-                <!--
-                    #596: a published or under-offer listing keeps no *Offres reçues* thread — each client's newest
-                    received offer sits on its card in *Suivi des correspondances*. Only a CLOSED listing mandate keeps
-                    this slim *Offres reçues* list: the mandate's offers, newest first, each linking its number and
-                    price to the offer page, without the thread's intro, panels or actions. A SEARCH mandate renders no
-                    section here (#557): each accepted match's card in Suivi des correspondances carries its offer line
-                    instead.
-                -->
-                <section class="section" aria-labelledby="offers-title" hidden data-offers>
-                    <h2 id="offers-title" data-offers-title>Offres reçues</h2>
-                    <ul class="offer-list" data-offer-list></ul>
-                    <p class="section-empty" hidden data-offers-empty>Aucune offre reçue : ce mandat a été clôturé
-                        sans offre.</p>
-                    <p class="section-empty" hidden data-offers-error>Les offres de cette annonce ne peuvent pas
-                        être lues pour le moment.</p>
-                    <template data-offers-template>
-                        <li class="offer-row" data-offer-row>
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a data-offer-link></a></h3>
-                                <p class="status-tag" data-offer-tag></p>
-                            </div>
-                            <p class="offer-row__facts" data-offer-date></p>
-                            <p class="offer-row__context" data-offer-context></p>
-                            <p class="offer-row__answer" data-offer-answer hidden></p>
-                        </li>
-                    </template>
-                </section>
-
                 <section class="section co-brokerage" aria-labelledby="co-brokerage-title" data-co-brokerage>
                     <div class="co-brokerage__head">
                         <h2 id="co-brokerage-title">Co-courtage</h2>

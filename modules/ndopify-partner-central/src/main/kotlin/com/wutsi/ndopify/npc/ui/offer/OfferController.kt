@@ -102,7 +102,7 @@ import java.util.Date
  * The page's top back link follows the validated `back` origin (the Espace agent home's Offres section or the offer's
  * mandate; anything else falls back to the mandate's match cards, `← Mandat`), and every action returning to the page
  * keeps that origin in its redirect. Unknown / denied views have no top back link, and deleting a draft returns to
- * the validated mandate origin (`/mandates/{mandateId}#offers-title` when the origin is absent, the home or foreign).
+ * the validated mandate origin (`/mandates/{mandateId}#matches-title` when the origin is absent, the home or foreign).
  *
  * #918: the offer form, its create, edit and update carry the same validated `back` origin, so the Listing Proposal
  * card that opened the flow gets the agent back (its `← Suivi des correspondances` label, the form's hidden `back`
@@ -715,7 +715,7 @@ class OfferController(
         currentAgent.get() ?: throw SignInRequiredException()
         val offer = id.toLongOrNull()?.let { loadOffer(it) } ?: return "redirect:/"
         val origin = OriginRules.of(back)?.takeIf { it.kind == OriginRules.Kind.MANDATE }
-        val destination = origin?.url ?: "/mandates/${offer.mandateId}#offers-title"
+        val destination = origin?.url ?: BACK.format(offer.mandateId)
         return try {
             offerClient.delete(offer.id)
             redirect.addFlashAttribute(MandateController.OFFER_DELETED, offer.id)

@@ -67,22 +67,6 @@ data class ReceivedOfferView(
     val readOnly: Boolean = false,
 )
 
-/** One row of a listing mandate's *Offres reçues*: its linked number, short price, buyer, B-tone badge and dates. */
-data class ReceivedOfferRowView(
-    val id: Long,
-    val number: String,
-    /** B's page of the offer. */
-    val href: String,
-    /** Short price, "235K FCFA / mois". */
-    val price: String,
-    val customerName: String?,
-    val tag: MandateRules.Tag,
-    /** "accord de l'acheteur le 10 déc. 2026 · réponse attendue". */
-    val dateLine: String,
-    /** The owner's acceptance or a competing closure's sentence; null otherwise. */
-    val answer: String?,
-)
-
 /**
  * The received offer a match card carries, keyed by match in [ReceivedOfferViews.byMatch]: the match's newest offer,
  * its linked number, its compact price and its relevant date (the card's one line, the tenant's compact amount and
@@ -102,13 +86,4 @@ data class ReceivedOfferCardView(
     val ended: Boolean,
     val buyerName: String?,
     val transmittable: Boolean,
-)
-
-/**
- * A listing mandate's *Offres reçues* thread. [offers] null is [unavailable], never an empty thread. The thread has no
- * next action any more: the offer waiting for B sits on its match card ([ReceivedOfferCardView.transmittable]).
- */
-data class ReceivedOfferSectionView(
-    val rows: List<ReceivedOfferRowView>,
-    val unavailable: Boolean,
 )
