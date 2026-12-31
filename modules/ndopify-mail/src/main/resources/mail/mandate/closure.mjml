@@ -1,0 +1,74 @@
+<mjml>
+    <mj-head>
+        {{> mail/fragments/styles.mjml}}
+        <mj-preview>Votre mandat à {{city}} est clôturé.</mj-preview>
+    </mj-head>
+    <mj-body css-class="body">
+        <mj-wrapper background-color="#ffffff" border-radius="30px" padding="20px">
+            <mj-section padding="0">
+                <mj-column>
+                    <!-- The 4 px primary rule at the card's top; the approved prototype has no logo -->
+                    <mj-divider css-class="divider"/>
+
+                    <mj-text>
+                        Bonjour <strong>{{recipient_name}}</strong>,
+                    </mj-text>
+                    <mj-text>
+                        {{#search}}Votre mandat de recherche{{/search}}{{^search}}{{#sale}}Votre mandat de vente{{/sale}}{{^sale}}Votre mandat de mise en location{{/sale}}{{/search}} n° <strong>{{mandate_id}}</strong> est clôturé.
+                    </mj-text>
+
+                    <!-- In an mj-text: MJML drops raw HTML outside of it -->
+                    <mj-text>
+                        <ul>
+                            <li><b>Bien</b> : {{listing_title}}</li>
+                            {{#sale}}
+                            <li><b>Prix</b> : {{price}}</li>
+                            {{/sale}}
+                            {{^sale}}
+                            <li><b>Loyer</b> : {{price}}</li>
+                            <li><b>Durée du bail</b> : {{lease_term}}</li>
+                            {{/sale}}
+                            <li><b>Clôturé le</b> : {{closed_at}}</li>
+                            {{#has_commission}}
+                            <li><b>Commission</b> : <strong style="color:#1d7edf;font-size:20px;line-height:1.4;font-weight:bold;">{{commission_rate}} — {{commission_amount}}</strong></li>
+                            {{/has_commission}}
+                            {{#co_brokered}}
+                            <li><b>Co-courtage</b> : {{co_brokerage_rate}}</li>
+                            {{#share_amount}}
+                            <li><b>{{share_label}}</b> : <strong style="color:#1d7edf;font-size:20px;line-height:1.4;font-weight:bold;">{{share_amount}}</strong></li>
+                            <li><b>Commission nette</b> : <strong style="color:#1d7edf;font-size:20px;line-height:1.4;font-weight:bold;">{{net_amount}}</strong></li>
+                            {{/share_amount}}
+                            {{/co_brokered}}
+                        </ul>
+                    </mj-text>
+                    {{^has_commission}}
+                    <mj-text>
+                        Aucune commission n'est stipulée sur ce mandat.
+                    </mj-text>
+                    {{/has_commission}}
+
+                    {{#mandate_url}}
+                    <!-- Button with class for CSS injection (full width on a phone) -->
+                    <mj-button mj-class="button-primary" href="{{mandate_url}}" css-class="nd-btn" align="center">
+                        Voir le mandat
+                    </mj-button>
+                    {{/mandate_url}}
+
+                    <!-- Sign-off -->
+                    <mj-spacer/>
+                    <mj-text>
+                        Cordialement,
+                        <br/>
+                        L'équipe {{tenant_name}}
+                    </mj-text>
+
+                    <!-- The 4 px primary rule at the card's bottom, then the baseline's footer line -->
+                    <mj-divider css-class="divider"/>
+                    <mj-text font-size="13px">
+                        Envoyé via {{tenant_name}} · {{sender_email}}
+                    </mj-text>
+                </mj-column>
+            </mj-section>
+        </mj-wrapper>
+    </mj-body>
+</mjml>

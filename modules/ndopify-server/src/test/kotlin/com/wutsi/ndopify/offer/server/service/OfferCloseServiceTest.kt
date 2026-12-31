@@ -12,7 +12,9 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.listing.server.dao.ListingRepository
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.mandate.server.service.EarnedCommissionRecorder
 import com.wutsi.ndopify.mandate.server.service.MandateService
 import com.wutsi.ndopify.offer.dto.CloseOfferRequest
 import com.wutsi.ndopify.offer.dto.OfferStatus
@@ -29,10 +31,11 @@ class OfferCloseServiceTest {
     private val dao = mock<OfferRepository>()
     private val listingDao = mock<ListingRepository>()
     private val mandateService = mock<MandateService>()
+    private val earnedCommissionRecorder = mock<EarnedCommissionRecorder>()
     private val access = mock<OfferAccessService>()
     private val clock = mock<Clock>()
 
-    private val service = OfferCloseService(dao, listingDao, mandateService, access, clock)
+    private val service = OfferCloseService(dao, listingDao, mandateService, earnedCommissionRecorder, access, clock)
 
     private val now = 1_800_000_000_000L
     private val searchMandate = MandateEntity(id = 1L, agentId = 20L)
@@ -44,6 +47,8 @@ class OfferCloseServiceTest {
         listing = listing,
         status = OfferStatus.OWNER_APPROVED,
         price = 245000L,
+        currencyCode = "XAF",
+        leaseTerm = 12,
         version = 3L,
     )
 
@@ -57,5 +62,40 @@ class OfferCloseServiceTest {
 
         assertFailsWith<ConflictException> { service.close(8007L, CloseOfferRequest(version = 3L)) }
         verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `a mandate refusal records no Earned commission`() {
+        doReturn(now).whenever(clock).millis()
+        doReturn(offer).whenever(dao).findByIdForUpdate(8007L)
+        doReturn(Optional.of(listing)).whenever(listingDao).findById(501L)
+        doThrow(ConflictException(Error(ErrorCode.MANDATE_NOT_UNDER_OFFER)))
+            .whenever(mandateService).closeOnOffer(1L, 2L, 8007L, 245000L, Date(now))
+
+        assertFailsWith<ConflictException> { service.close(8007L, CloseOfferRequest(version = 3L)) }
+        verify(earnedCommissionRecorder, never()).record(any(), any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun `AC1 - a closing records both closed mandates' Earned commissions from the offer's facts`() {
+        doReturn(now).whenever(clock).millis()
+        doReturn(offer).whenever(dao).findByIdForUpdate(8007L)
+        doReturn(Optional.of(listing)).whenever(listingDao).findById(501L)
+        val closedSearch = searchMandate.copy(status = MandateStatus.CLOSED)
+        val closedListing = listingMandate.copy(status = MandateStatus.CLOSED)
+        doReturn(listOf(closedSearch, closedListing))
+            .whenever(mandateService).closeOnOffer(1L, 2L, 8007L, 245000L, Date(now))
+        doReturn(offer).whenever(dao).save(any())
+
+        service.close(8007L, CloseOfferRequest(version = 3L))
+
+        verify(earnedCommissionRecorder).record(
+            searchMandate = closedSearch,
+            listingMandate = closedListing,
+            price = 245000L,
+            leaseTerm = 12,
+            currencyCode = "XAF",
+            closedAt = Date(now),
+        )
     }
 }

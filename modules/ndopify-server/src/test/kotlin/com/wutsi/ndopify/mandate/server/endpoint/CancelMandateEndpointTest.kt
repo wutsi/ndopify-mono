@@ -18,6 +18,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -58,6 +59,19 @@ class CancelMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         assertEquals(AssignmentStatus.ACCEPTED, assignmentDao.findById(2L).get().status)
         assertEquals(ContractStatus.CANCELLED, contractDao.findById("c-2").get().status)
+    }
+
+    @Test
+    fun `AC2 - a cancellation records no Earned commission and sends no closure e-mail`() {
+        val response = rest.postForEntity("/v1/mandates/2/cancel", request, Any::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals(
+            0,
+            jdbc.queryForObject("SELECT COUNT(*) FROM T_EARNED_COMMISSION WHERE mandate_id = 2", Int::class.java),
+        )
+        awaitAsyncTasks()
+        assertFalse(smtp.waitForIncomingEmail(1000, 1), "no closure e-mail on a cancellation")
     }
 
     @Test
