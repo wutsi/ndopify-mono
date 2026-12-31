@@ -515,7 +515,7 @@ class MandateViewsTest {
             dealOffer = DEAL_OFFER,
         )
 
-        assertEquals("/mandates/201/offers-received/8002?back=/mandates/201", view.mainOffer?.href)
+        assertEquals("/offers/8002?back=/mandates/201", view.mainOffer?.href)
     }
 
     @Test
@@ -593,7 +593,7 @@ class MandateViewsTest {
         )
 
         assertEquals(
-            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            "/offers/8010?back=/mandates/201%23proposals-title",
             view.mainOffer?.href,
         )
     }

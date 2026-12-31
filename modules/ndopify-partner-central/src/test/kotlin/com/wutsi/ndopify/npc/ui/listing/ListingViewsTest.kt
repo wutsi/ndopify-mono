@@ -964,7 +964,7 @@ class ListingViewsTest {
     ) = ReceivedOfferCardView(
         id,
         "OFF-2026-000042",
-        "/mandates/203/offers-received/$id",
+        "/offers/$id",
         "235K FCFA / mois",
         "modifiée le 9 déc. 2026",
         OfferRules.receivedTag(status),
@@ -1189,13 +1189,13 @@ class ListingViewsTest {
             listingMandateApproved = true,
         ).proposals.rows.first { it.matchId == 9002L }
         assertEquals(
-            "/mandates/203/offers-received/8021?back=/mandates/203%23proposal-9002-title",
+            "/offers/8021?back=/mandates/203%23proposal-9002-title",
             active.offer?.href,
         )
         assertEquals(OfferRules.receivedTag(OfferStatus.WITH_AGENT), active.offer?.tag)
         assertEquals(
             ProposalOfferActionView(
-                "/mandates/203/offers-received/8021?back=/mandates/203%23proposal-9002-title",
+                "/offers/8021?back=/mandates/203%23proposal-9002-title",
                 "Ouvrir et transmettre",
                 "offer-send",
             ),
@@ -1211,7 +1211,7 @@ class ListingViewsTest {
             readOnly = true,
         ).proposals.rows.first { it.matchId == 9002L }
         assertEquals(
-            "/mandates/203/offers-received/8021?back=/mandates/203%23proposal-9002-title",
+            "/offers/8021?back=/mandates/203%23proposal-9002-title",
             ended.offer?.href,
         )
         assertNull(ended.offerAction)
@@ -1902,7 +1902,7 @@ class ListingViewsTest {
         val row = view.rows.first { it.matchId == 9003L }
         assertEquals(ProposalGroup.TO_DO, row.group)
         assertEquals(
-            ProposalOfferActionView("/mandates/203/offers-received/8010", "Ouvrir et transmettre", "offer-send"),
+            ProposalOfferActionView("/offers/8010", "Ouvrir et transmettre", "offer-send"),
             row.offerAction,
         )
         assertEquals(listOf("À faire", "Intéressés", "En attente", "Terminés"), view.groups.map { it.label })

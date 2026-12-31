@@ -16,8 +16,8 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateRules
  * [resendable] are A's (the search mandate's agent), [forwardable] hands the signed offer to the listing's agent when
  * the automatic hand-off to the owner failed, and [closeable] closes the accepted deal.
  * An admin
- * reads, never writes. A buyer-signed offer on A's own inventory links the listing mandate's received page
- * ([receivedOfferUrl]); it is no longer transmitted from the search page.
+ * reads, never writes. A same-Agent Offer carries the listing side's block ([listingSide]): the listing's Agent's
+ * next step or answer on the Buyer's Agent's page (#959).
  */
 data class OfferView(
     val id: Long,
@@ -94,8 +94,8 @@ data class OfferView(
     val forwardable: Boolean = false,
     /** The handoff check that failed, in the server's order; `"unknown"` when the page can't name one. */
     val forwardBlocked: String? = null,
-    /** A forwarded offer whose listing A also holds: the listing mandate's received offer page; null otherwise. */
-    val receivedOfferUrl: String? = null,
+    /** #959: the listing side's block on a same-Agent offer; null on any other offer. */
+    val listingSide: OfferListingSideView? = null,
     /** The accepted offer may be closed: A reads it, it is not closed and both mandates are under offer. */
     val closeable: Boolean = false,
     /** The close confirmation is open on the page. */
@@ -109,6 +109,21 @@ data class OfferView(
     /** A closed offer's *Faire une nouvelle offre*, back to the form of the same accepted match; null otherwise. */
     val reofferUrl: String?,
     val mandateId: Long,
+)
+
+/**
+ * The listing side's block on a same-Agent offer (#959): the Buyer's Agent keeps the page; what the listing's Agent
+ * would read or do sits in this labelled block while the listing mandate allows it. [action] is `"transmit"` while
+ * the offer is with the listing's agent, `"resend"` while it awaits the Owner, or null; [linkLabel] and [linkUrl]
+ * link the listing once the Owner accepted, under offer.
+ */
+data class OfferListingSideView(
+    val heading: String,
+    val body: String,
+    val action: String? = null,
+    val actionLabel: String? = null,
+    val linkLabel: String? = null,
+    val linkUrl: String? = null,
 )
 
 /**

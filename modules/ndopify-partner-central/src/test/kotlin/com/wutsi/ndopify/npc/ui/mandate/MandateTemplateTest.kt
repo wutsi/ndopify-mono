@@ -1495,7 +1495,7 @@ class MandateTemplateTest {
         val page = render(closed)
 
         assertEquals(
-            "/mandates/201/offers-received/8007?back=/mandates/201",
+            "/offers/8007?back=/mandates/201",
             page.selectFirst("[data-main-offer] [data-match-offer-link]")?.attr("href"),
         )
     }
@@ -1514,7 +1514,7 @@ class MandateTemplateTest {
             .selectFirst("[data-main-offer] [data-match-offer-link]")
 
         assertEquals("/offers/8007?back=/mandates/201", search?.attr("href"))
-        assertEquals("/mandates/201/offers-received/8007?back=/mandates/201", listing?.attr("href"))
+        assertEquals("/offers/8007?back=/mandates/201", listing?.attr("href"))
     }
 
     @Test
@@ -3306,11 +3306,11 @@ class MandateTemplateTest {
         val card = render(listingMandate()).selectFirst("#proposal-9003")!!
 
         assertEquals(
-            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            "/offers/8010?back=/mandates/201%23proposals-title",
             card.selectFirst("[data-match-offer-link]")?.attr("href"),
         )
         assertEquals(
-            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            "/offers/8010?back=/mandates/201%23proposals-title",
             card.selectFirst("[data-proposal-offer-send]")?.attr("href"),
         )
     }
@@ -4286,7 +4286,7 @@ class MandateTemplateTest {
         val action = card.selectFirst("[data-proposal-offer-send]")!!
         assertEquals("Ouvrir et transmettre", action.text())
         assertEquals(
-            "/mandates/203/offers-received/8010?back=/mandates/203%23proposal-9002-title",
+            "/offers/8010?back=/mandates/203%23proposal-9002-title",
             action.attr("href"),
         )
         assertEquals("Ouvrir et transmettre l'offre n° OFF-2026-000042", action.attr("aria-label"))
@@ -4334,7 +4334,7 @@ class MandateTemplateTest {
         assertEquals("Terminés", page.select(".assignments__group-title").last()?.text())
         assertEquals("Refusée", plain(page.selectFirst("#proposal-9003 [data-match-offer-tag]")))
         assertEquals(
-            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            "/offers/8010?back=/mandates/201%23proposals-title",
             page.selectFirst("[data-main-offer] [data-match-offer-link]")?.attr("href"),
         )
     }
@@ -4448,10 +4448,10 @@ class MandateTemplateTest {
         val card = page.selectFirst("#proposal-9003")!!
 
         assertNull(page.selectFirst("[data-offers-received-section]"))
-        assertNull(page.selectFirst("a[href*='/offers-received/8010']"))
-        assertNull(page.selectFirst("a[href*='/offers-received/8012']"))
+        assertNull(page.selectFirst("a[href*='/offers/8010']"))
+        assertNull(page.selectFirst("a[href*='/offers/8012']"))
         assertEquals(
-            "/mandates/201/offers-received/8011?back=/mandates/201%23proposals-title",
+            "/offers/8011?back=/mandates/201%23proposals-title",
             card.selectFirst("[data-proposal-offer] [data-match-offer-link]")?.attr("href"),
         )
         assertEquals("Acceptée", plain(card.selectFirst("[data-match-offer-tag]")))
@@ -4753,7 +4753,7 @@ class MandateTemplateTest {
         assertNull(page.selectFirst("[data-proposal-outcomes]"))
         val card = section.selectFirst("#proposal-9002")!!
         assertEquals(
-            "/mandates/203/offers-received/8010?back=/mandates/203%23proposal-9002-title",
+            "/offers/8010?back=/mandates/203%23proposal-9002-title",
             card.selectFirst("[data-proposal-offer] [data-match-offer-link]")?.attr("href"),
         )
         assertNull(card.selectFirst("[data-proposal-offer-send]"))
@@ -4814,7 +4814,7 @@ class MandateTemplateTest {
         assertNull(card.selectFirst("[data-visit-schedule]"))
         assertNull(card.selectFirst("[data-visit-timer]"))
         assertEquals(
-            "/mandates/203/offers-received/8010?back=/mandates/203%23proposal-9002-title",
+            "/offers/8010?back=/mandates/203%23proposal-9002-title",
             card.selectFirst("[data-proposal-offer] [data-match-offer-link]")?.attr("href"),
         )
         assertNull(card.selectFirst("[data-proposal-offer-send]"))

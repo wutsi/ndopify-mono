@@ -16,7 +16,8 @@ import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 
 /**
- * Builds agent B's offer page and a listing mandate's received-offer card lines from ndopify-server's offer(s).
+ * Builds the Listing's Agent's read of the one Offer page and a listing mandate's received-offer card lines from
+ * ndopify-server's offer(s).
  *
  * The page shows the offer's parties (#629), then the buyer's frozen terms in full amounts and the listing as read
  * now. The owner's answer adds its date, its reason and its *Précisions*; the dates list keeps the handoff, the
@@ -24,8 +25,8 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
  * still with the listing's agent because the automatic hand-off failed); he never accepts for him and never edits
  * (an admin only reads). An ended listing mandate's page (`readOnly`, #779) is consult-only: it keeps its past/neutral
  * tags and never offers the transmission, while the active page is unchanged. Each match card carries its Match's
- * newest Offer ([byMatch]); its link carries the listing mandate origin as `back` (#765), `#proposals-title`
- * (#596, #958).
+ * newest Offer ([byMatch]); its link opens `/offers/{id}` with the listing mandate origin as `back` (#765),
+ * `#proposals-title` (#596, #958, #959).
  */
 object ReceivedOfferViews {
     fun of(
@@ -111,7 +112,7 @@ object ReceivedOfferViews {
                 ReceivedOfferCardView(
                     offerId = offer.id,
                     number = offer.number,
-                    href = url(listingMandateId, offer.id, "proposals-title"),
+                    href = url(listingMandateId, offer.id),
                     price = OfferLabels.price(offer, formatter),
                     date = OfferLabels.date(offer, formatter),
                     tag = tag(offer.status, closed, fellThrough),
@@ -122,10 +123,10 @@ object ReceivedOfferViews {
                 )
             }
 
-    private fun url(listingMandateId: Long, offerId: Long, anchor: String): String =
+    private fun url(listingMandateId: Long, offerId: Long): String =
         OriginRules.withBack(
-            "/mandates/$listingMandateId/offers-received/$offerId",
-            OriginRules.mandate(listingMandateId, anchor),
+            "/offers/$offerId",
+            OriginRules.mandate(listingMandateId, "proposals-title"),
         )
 
     /**

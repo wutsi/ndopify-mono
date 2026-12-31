@@ -639,11 +639,7 @@ object ListingViews {
             ProposalOfferLineView(
                 offerId = it.id,
                 number = it.number,
-                href = if (listingSide) {
-                    OriginRules.withBack("/mandates/$listingMandateId/offers-received/${it.id}", origin)
-                } else {
-                    OriginRules.withBack("/offers/${it.id}", origin)
-                },
+                href = OriginRules.withBack("/offers/${it.id}", origin),
                 tag = if (listingSide) {
                     OfferRules.receivedTag(it.status)
                 } else {

@@ -40,6 +40,7 @@ import com.wutsi.ndopify.npc.ui.match.MatchFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.offer.dto.CreateOfferRequest
 import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
+import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.junit.jupiter.api.BeforeEach
@@ -60,6 +61,7 @@ import java.time.ZoneOffset
 import java.util.Date
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -98,6 +100,8 @@ class OfferControllerTest {
         doReturn(mandate).whenever(mandateClient).get(204)
         doReturn(match).whenever(matchClient).get(9008)
         doReturn(OfferFixtures.RENTAL).whenever(listingClient).get(3012)
+        doReturn(OfferFixtures.RENTAL.copy(agentId = OfferFixtures.OTHER_AGENT.id))
+            .whenever(listingClient).get(3012)
         doReturn(documents).whenever(documentClient).search(204)
         doReturn(CUSTOMER).whenever(customerClient).get(300)
         doReturn(offer).whenever(offerClient).get(8002)
@@ -168,7 +172,7 @@ class OfferControllerTest {
         assertEquals("offer/form", result.modelAndView?.viewName)
         assertEquals(mandate, model(result)["mandate"])
         assertEquals(match, model(result)["match"])
-        assertEquals(OfferFixtures.RENTAL, model(result)["listing"])
+        assertEquals(OfferFixtures.RENTAL.copy(agentId = OfferFixtures.OTHER_AGENT.id), model(result)["listing"])
         assertNull(model(result)["locked"])
         verify(matchClient).get(9008)
         verify(listingClient).get(3012)
@@ -372,7 +376,7 @@ class OfferControllerTest {
         assertTrue(model(result)["editing"] as Boolean)
         assertEquals("OFF-2026-000042", model(result)["offerNumber"])
         assertEquals(OfferRules.forOffer(offer), model(result)["form"])
-        assertEquals(OfferFixtures.RENTAL, model(result)["listing"])
+        assertEquals(OfferFixtures.RENTAL.copy(agentId = OfferFixtures.OTHER_AGENT.id), model(result)["listing"])
         assertEquals(OfferPriceDeltaView("-65K FCFA / mois", "below"), model(result)["priceDelta"])
         assertEquals(",", model(result)["decimalSeparator"])
     }
@@ -615,13 +619,13 @@ class OfferControllerTest {
     }
 
     @Test
-    fun `show - a server failure is the unknown view`() {
+    fun `show - a server failure is the unavailable view`() {
         doThrow(ResourceAccessException("down")).whenever(offerClient).get(8002)
 
         val result = mvc.perform(get("/offers/8002")).andReturn()
 
         assertEquals("offer/show", result.modelAndView?.viewName)
-        assertEquals(true, model(result)["unknown"])
+        assertEquals(true, model(result)["unavailable"])
     }
 
     @Test
@@ -1529,6 +1533,118 @@ class OfferControllerTest {
         val denied = mvc.perform(get("/offers/8002").param("back", "/#home-offers-title")).andReturn()
         assertEquals(true, model(denied)["denied"])
         assertNull(model(denied)["back"])
+    }
+
+    private val ownListing = OfferFixtures.RENTAL.copy(agentId = AGENT.id)
+    private val otherMandate = MatchFixtures.MANDATE.copy(agentId = 30)
+    private val listingMandate = MatchFixtures.MANDATE.copy(
+        id = 301,
+        agentId = 30,
+        mandateType = MandateType.LISTING,
+        status = MandateStatus.APPROVED,
+    )
+
+    @Test
+    fun `AC1 - the reader's role comes from the Offer's mandates and listing, never the URL`() {
+        val asBuyer = mvc.perform(get("/offers/8002")).andReturn()
+        assertNotNull(model(asBuyer)["offer"])
+        assertNull(model(asBuyer)["received"])
+        assertNull((model(asBuyer)["offer"] as OfferView).listingSide)
+        // A role-looking query parameter opens no other role's view.
+        val withRoleParam = mvc.perform(get("/offers/8002").param("as", "listing")).andReturn()
+        assertNotNull(model(withRoleParam)["offer"])
+        assertNull(model(withRoleParam)["received"])
+
+        doReturn(ownListing).whenever(listingClient).get(3012)
+        doReturn(listingMandate).whenever(mandateClient).get(301)
+        doReturn(OfferFixtures.RENTAL_OFFER.copy(status = OfferStatus.WITH_AGENT, mandateId = 204))
+            .whenever(offerClient).get(8002)
+        val both = mvc.perform(get("/offers/8002")).andReturn()
+        assertNotNull(model(both)["offer"])
+        assertNull(model(both)["received"])
+        assertNotNull((model(both)["offer"] as OfferView).listingSide)
+    }
+
+    @Test
+    fun `AC3 - the Listing's Agent reads the received Offer on the Offer page with its own default back`() {
+        doReturn(otherMandate).whenever(mandateClient).get(204)
+        doReturn(ownListing).whenever(listingClient).get(3012)
+        doReturn(listingMandate).whenever(mandateClient).get(301)
+        doReturn(OfferFixtures.RENTAL_OFFER.copy(status = OfferStatus.WITH_AGENT, mandateId = 204))
+            .whenever(offerClient).get(8002)
+
+        val result = mvc.perform(get("/offers/8002")).andReturn()
+
+        val received = model(result)["received"] as ReceivedOfferView
+        assertNull(model(result)["offer"])
+        assertEquals("/mandates/301#proposals-title", model(result)["back"])
+        assertEquals("← Offres reçues", model(result)["backLabel"])
+        assertTrue(received.transmittable)
+    }
+
+    @Test
+    fun `AC4 - the Listing's Agent keeps the listing mandate gates`() {
+        doReturn(otherMandate).whenever(mandateClient).get(204)
+        doReturn(ownListing).whenever(listingClient).get(3012)
+        doReturn(OfferFixtures.RENTAL_OFFER.copy(status = OfferStatus.WITH_AGENT, mandateId = 204))
+            .whenever(offerClient).get(8002)
+        doReturn(listingMandate.copy(status = MandateStatus.CANCELLED, approvedAt = null))
+            .whenever(mandateClient).get(301)
+        val denied = mvc.perform(get("/offers/8002")).andReturn()
+        assertEquals(true, model(denied)["denied"])
+        assertEquals(
+            "Elle concerne une autre annonce, ou l'agent de l'acheteur ne vous l'a pas encore transmise.",
+            model(denied)["deniedText"],
+        )
+
+        doReturn(listingMandate.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(301)
+        val ended = mvc.perform(get("/offers/8002")).andReturn()
+        val received = model(ended)["received"] as ReceivedOfferView
+        assertTrue(received.readOnly)
+        assertTrue(!received.transmittable)
+    }
+
+    @Test
+    fun `AC5 - the same Agent on both sides transmits from the Offer page and defaults to the search mandate`() {
+        doReturn(ownListing).whenever(listingClient).get(3012)
+        doReturn(listingMandate).whenever(mandateClient).get(301)
+        val offer = OfferFixtures.RENTAL_OFFER.copy(status = OfferStatus.WITH_AGENT, mandateId = 204)
+        doReturn(offer).whenever(offerClient).get(8002)
+
+        val page = mvc.perform(get("/offers/8002")).andReturn()
+        val view = model(page)["offer"] as OfferView
+        assertEquals("Côté annonce", view.listingSide?.heading)
+        assertEquals("transmit", view.listingSide?.action)
+        assertEquals("← Suivi des correspondances", model(page)["backLabel"])
+
+        val sent = mvc.perform(post("/offers/8002/transmit").param("version", "1")).andReturn()
+        verify(offerClient).transmit(8002L, 1L)
+        assertEquals("redirect:/offers/8002?outcome=transmitted", sent.modelAndView?.viewName)
+    }
+
+    @Test
+    fun `AC6 - an Admin reads the Buyer's Agent's page and takes no action`() {
+        doReturn(AGENT.copy(id = 99)).whenever(currentAgent).get()
+
+        val result = mvc.perform(get("/offers/8002")).andReturn()
+
+        val view = model(result)["offer"] as OfferView
+        assertFalse(view.editable)
+        assertFalse(view.sendable)
+        assertFalse(view.closeable)
+        assertNull(view.listingSide)
+        assertNull(model(result)["received"])
+    }
+
+    @Test
+    fun `AC7 - a transmit refused or failed comes back with its listing-side flash`() {
+        doReturn(ownListing).whenever(listingClient).get(3012)
+        doReturn(listingMandate).whenever(mandateClient).get(301)
+        doThrow(conflict(ErrorCode.OFFER_NOT_WITH_AGENT)).whenever(offerClient).transmit(8002L, 1L)
+
+        val result = mvc.perform(post("/offers/8002/transmit").param("version", "1")).andReturn()
+
+        assertEquals("redirect:/offers/8002?outcome=transmit-changed", result.modelAndView?.viewName)
     }
 
     @Test

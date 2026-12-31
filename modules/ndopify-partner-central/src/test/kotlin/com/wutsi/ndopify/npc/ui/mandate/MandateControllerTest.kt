@@ -811,7 +811,7 @@ class MandateControllerTest {
         val row = proposals()!!.rows.first { it.matchId == 9002L }
 
         assertNull(row.offerAction)
-        assertEquals("/mandates/203/offers-received/8010?back=/mandates/203%23proposal-9002-title", row.offer?.href)
+        assertEquals("/offers/8010?back=/mandates/203%23proposal-9002-title", row.offer?.href)
         verify(offerClient).search(204L)
 
         publishedListing()
@@ -840,7 +840,7 @@ class MandateControllerTest {
         val row = proposals()!!.rows.first { it.matchId == 9002L }
 
         verify(offerClient).search(204L)
-        assertEquals("/mandates/203/offers-received/8010?back=/mandates/203%23proposal-9002-title", row.offer?.href)
+        assertEquals("/offers/8010?back=/mandates/203%23proposal-9002-title", row.offer?.href)
         assertNull(row.offerAction)
     }
 
@@ -2463,7 +2463,7 @@ class MandateControllerTest {
         assertNull(model(result)["receivedOfferSection"])
         val proposals = model(result)["listingProposals"] as ProposalsView
         assertEquals(
-            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            "/offers/8010?back=/mandates/201%23proposals-title",
             proposals.rows.first { it.matchId == 9003L }.offer?.href,
         )
         verify(offerClient).searchByListingMandate(201L)
@@ -2556,7 +2556,7 @@ class MandateControllerTest {
 
         assertEquals("OFF-2026-000042", mandate(result).mainOffer?.number)
         assertEquals(
-            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            "/offers/8010?back=/mandates/201%23proposals-title",
             mandate(result).mainOffer?.href,
         )
     }

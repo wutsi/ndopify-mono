@@ -78,6 +78,8 @@ class OfferTemplateTest {
         doReturn(AGENT).whenever(currentAgent).get()
         doReturn(mandate).whenever(mandateClient).get(204)
         doReturn(OfferFixtures.RENTAL).whenever(listingClient).get(3012)
+        doReturn(OfferFixtures.RENTAL.copy(agentId = OfferFixtures.OTHER_AGENT.id))
+            .whenever(listingClient).get(3012)
         doReturn(CUSTOMER).whenever(customerClient).get(300)
         doReturn(offer).whenever(offerClient).get(8002)
         doReturn(OfferFixtures.OTHER_AGENT).whenever(agentClient).get(30)
@@ -916,21 +918,6 @@ class OfferTemplateTest {
     }
 
     @Test
-    fun `the own-inventory with-agent panel opens the received offer`() {
-        withOffer(
-            OfferFixtures.SIGNED_OFFER.copy(status = OfferStatus.WITH_AGENT, forwardedAt = OfferFixtures.DECIDED),
-        )
-
-        val panel = render(get("/offers/8002")).selectFirst("[data-offer-panel]")!!
-        val link = panel.selectFirst("a[data-offer-received]")!!
-
-        assertTrue(plain(panel)!!.contains("L'envoi automatique au propriétaire n'a pas eu lieu."))
-        assertTrue(plain(panel)!!.contains("Vous êtes aussi l'agent de l'annonce n° 3012"))
-        assertEquals("/mandates/301/offers-received/8002", link.attr("href"))
-        assertEquals("Ouvrir l'offre reçue", link.text())
-    }
-
-    @Test
     fun `a with-agent offer keeps Retirer l'offre in the danger zone`() {
         otherListingAgent()
         withOffer(OfferFixtures.SIGNED_OFFER.copy(status = OfferStatus.WITH_AGENT, forwardedAt = OfferFixtures.DECIDED))
@@ -1410,14 +1397,92 @@ class OfferTemplateTest {
             refused.selectFirst("[data-offer-reoffer]")?.attr("href"),
         )
 
+        doReturn(OfferFixtures.RENTAL.copy(agentId = AGENT.id)).whenever(listingClient).get(3012)
+        doReturn(
+            MatchFixtures.MANDATE.copy(
+                id = 301,
+                agentId = 30,
+                mandateType = MandateType.LISTING,
+                status = MandateStatus.APPROVED,
+            ),
+        ).whenever(mandateClient).get(301)
         withOffer(
             OfferFixtures.SIGNED_OFFER.copy(status = OfferStatus.WITH_AGENT, forwardedAt = OfferFixtures.DECIDED),
         )
         val received = render(get("/offers/8002").param("back", back))
         assertEquals(
-            "/mandates/301/offers-received/8002?$query",
-            received.selectFirst("[data-offer-received]")?.attr("href"),
+            "/offers/8002/transmit?$query",
+            received.selectFirst("[data-offer-listing-side] form[action*=transmit]")?.attr("action"),
         )
+    }
+
+    @Test
+    fun `AC5 - the same Agent on both sides gets the Cote annonce block and posts the transmit from this page`() {
+        doReturn(OfferFixtures.RENTAL.copy(agentId = AGENT.id)).whenever(listingClient).get(3012)
+        doReturn(
+            MatchFixtures.MANDATE.copy(
+                id = 301,
+                agentId = 30,
+                mandateType = MandateType.LISTING,
+                status = MandateStatus.APPROVED,
+            ),
+        ).whenever(mandateClient).get(301)
+        doReturn(OfferFixtures.RENTAL_OFFER.copy(status = OfferStatus.WITH_AGENT, mandateId = 204))
+            .whenever(offerClient).get(8002)
+
+        val page = render(get("/offers/8002"))
+
+        val block = page.selectFirst("[data-offer-listing-side]")!!
+        assertEquals("Côté annonce", block.selectFirst("h2")?.text())
+        val form = block.selectFirst("form[action*=transmit]")!!
+        assertEquals("/offers/8002/transmit", form.attr("action"))
+        assertEquals("Transmettre au propriétaire", form.selectFirst("button")?.text())
+        assertEquals("← Suivi des correspondances", page.selectFirst("[data-back-link]")?.text())
+        assertNull(page.selectFirst("[data-offer-received]"))
+        assertFalse(page.text().contains("Ouvrir l'offre reçue"))
+    }
+
+    @Test
+    fun `AC4 - the same Agent's Cote annonce block is absent when the listing mandate is ended`() {
+        doReturn(OfferFixtures.RENTAL.copy(agentId = AGENT.id)).whenever(listingClient).get(3012)
+        doReturn(
+            MatchFixtures.MANDATE.copy(
+                id = 301,
+                agentId = 30,
+                mandateType = MandateType.LISTING,
+                status = MandateStatus.CLOSED,
+            ),
+        ).whenever(mandateClient).get(301)
+        doReturn(OfferFixtures.RENTAL_OFFER.copy(status = OfferStatus.WITH_AGENT, mandateId = 204))
+            .whenever(offerClient).get(8002)
+
+        val page = render(get("/offers/8002"))
+
+        assertNull(page.selectFirst("[data-offer-listing-side]"))
+        assertNotNull(page.selectFirst("[data-offer-panel]"))
+        assertNotNull(page.selectFirst("[data-offer-danger]"))
+    }
+
+    @Test
+    fun `AC6 - an Admin reads the Buyer's Agent's wording with no action`() {
+        doReturn(mandate.copy(agentId = 99)).whenever(mandateClient).get(204)
+
+        val page = render(get("/offers/8002"))
+
+        assertNull(page.selectFirst("form[action*=delete]"))
+        assertNull(page.selectFirst("form[action*=send]"))
+        assertNull(page.selectFirst("[data-offer-listing-side]"))
+        assertEquals("← Mandat", page.selectFirst("[data-back-link]")?.text())
+    }
+
+    @Test
+    fun `AC4 - a failed Offer read shows the unavailable view`() {
+        doThrow(ResourceAccessException("down")).whenever(offerClient).get(8002)
+
+        val page = render(get("/offers/8002"))
+
+        assertEquals("Offre indisponible", page.selectFirst("h1")?.text())
+        assertNotNull(page.selectFirst("[data-offer-unavailable]"))
     }
 
     @Test

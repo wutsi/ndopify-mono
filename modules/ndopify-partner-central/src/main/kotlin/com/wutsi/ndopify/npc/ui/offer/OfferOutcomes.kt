@@ -23,6 +23,15 @@ object OfferOutcomes {
 
     /** #920: the resend was throttled because an e-mail was just sent. */
     const val RATE_LIMITED = "rate-limited"
+
+    /** #959: the listing's Agent transmitted the Offer to the Owner (sale and rental wording). */
+    const val TRANSMITTED = "transmitted"
+
+    /** #959: the transmission was refused because the Offer moved on. */
+    const val TRANSMIT_CHANGED = "transmit-changed"
+
+    /** #959: the transmission failed. */
+    const val TRANSMIT_ERROR = "transmit-error"
     const val WITHDRAWN = "withdrawn"
     const val FORWARDED = "forwarded"
     const val SEND_CHANGED = "send-changed"
@@ -60,6 +69,9 @@ object OfferOutcomes {
         SENT -> "Offre envoyée à votre client."
         RESENT -> "Un e-mail a été renvoyé au client."
         RATE_LIMITED -> "Un e-mail vient d'être envoyé au client. Réessayez dans quelques minutes."
+        TRANSMITTED -> if (sale) "Offre transmise à votre vendeur." else "Offre transmise à votre propriétaire."
+        TRANSMIT_CHANGED -> "Cette offre a changé entre-temps : vérifiez-la avant de recommencer."
+        TRANSMIT_ERROR -> "Action impossible pour le moment. Réessayez dans quelques instants."
         WITHDRAWN -> "Offre retirée."
         FORWARDED -> "Offre envoyée à l'agent du bien."
         SEND_CHANGED -> "Le brouillon a changé entre-temps. Relisez-le, puis envoyez-le."
@@ -78,14 +90,16 @@ object OfferOutcomes {
         ALREADY_SENT -> "Offre déjà envoyée"
         CLOSE_CHANGED -> "Clôture non enregistrée"
         CLOSE_NOT_ACCEPTED, CLOSE_NOT_UNDER_OFFER -> "Clôture impossible"
+        TRANSMIT_CHANGED -> "Offre non transmise"
+        TRANSMIT_ERROR -> "Transmission impossible"
         else -> null
     }
 
     /** `warning` when the offer changed meanwhile or the resend was throttled, `error` on a failure, else `success`. */
     fun style(outcome: String): String = when (outcome) {
         CHANGED, SEND_CHANGED, ALREADY_SENT, RATE_LIMITED,
-        CLOSE_CHANGED, CLOSE_NOT_ACCEPTED, CLOSE_NOT_UNDER_OFFER -> "warning"
-        ERROR -> "error"
+        CLOSE_CHANGED, CLOSE_NOT_ACCEPTED, CLOSE_NOT_UNDER_OFFER, TRANSMIT_CHANGED -> "warning"
+        ERROR, TRANSMIT_ERROR -> "error"
         else -> "success"
     }
 
