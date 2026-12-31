@@ -14,6 +14,8 @@ import org.junit.jupiter.api.BeforeEach
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class AgentAccessServiceTest {
     private val callerService = mock<CallerService>()
@@ -59,6 +61,34 @@ class AgentAccessServiceTest {
     fun `agent without a party id is denied`() {
         whenever(callerService.findPartyIdOrNull(principal)).thenReturn(null)
         assertDenied { service.ensureCanUpdate(AgentEntity(id = 11, party = PartyEntity())) }
+    }
+
+    @Test
+    fun `canSeeEarnings - the agent itself`() {
+        whenever(callerService.findPartyIdOrNull(principal)).thenReturn(100L)
+
+        assertTrue(service.canSeeEarnings(agent))
+    }
+
+    @Test
+    fun `canSeeEarnings - an admin`() {
+        whenever(callerService.isAdmin(principal)).thenReturn(true)
+
+        assertTrue(service.canSeeEarnings(agent))
+    }
+
+    @Test
+    fun `canSeeEarnings - another agent`() {
+        whenever(callerService.findPartyIdOrNull(principal)).thenReturn(200L)
+
+        assertFalse(service.canSeeEarnings(agent))
+    }
+
+    @Test
+    fun `canSeeEarnings - a caller without a party or an agent without one`() {
+        whenever(callerService.findPartyIdOrNull(principal)).thenReturn(null)
+        assertFalse(service.canSeeEarnings(agent))
+        assertFalse(service.canSeeEarnings(AgentEntity(id = 11, party = PartyEntity())))
     }
 
     @Test

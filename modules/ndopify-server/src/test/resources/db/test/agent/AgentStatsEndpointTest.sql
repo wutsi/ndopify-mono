@@ -127,3 +127,27 @@ INSERT INTO T_VISIT(
     (14, 2, 101, 101, 101, 20, 10, 'COMPLETED', 'ON_SITE', NOW(), '2026-01-01 09:00:00', NOW()),
     (15, 1, 992, 992, 992, 20, 10, 'COMPLETED', 'ON_SITE', NOW(), '2026-01-01 09:00:00', NOW()),
     (16, 1, 401, 102, 101, 40, 10, 'COMPLETED', 'ON_SITE', NOW(), '2026-01-01 09:00:00', NOW());
+
+-- 302: agent 30's closed rental mandate, so another agent of the same tenant has a recorded Earned commission.
+INSERT INTO T_MANDATE(
+    id, tenant_id, customer_id, agent_id, status, mandate_type, listing_type, property_category, city_id,
+    property_type, rooms, price, price_periodicity_type, currency_code, final_price
+) VALUES
+    (302, 1, 10, 30, 'CLOSED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', 200000);
+
+INSERT INTO T_ASSIGNMENT(id, tenant_id, mandate_id, agent_id, status, score, created_at, modified_at, expires_at) VALUES
+    (32, 1, 302, 30, 'ACCEPTED', 0.8, NOW(), NOW(), '2099-01-01 00:00:00');
+
+-- Recorded Earned commissions (#941): 101/201 closed within 12 months, 108/207 closed 13 months ago, 109 an UNKNOWN
+-- listing type (ignored), 302 agent 30's (never agent 20's), 991 Tenant 2's (never Tenant 1's).
+INSERT INTO T_EARNED_COMMISSION(
+    tenant_id, mandate_id, agent_id, listing_type, closed_at, commission_rate, base, lease_term, currency_code,
+    commission_amount, co_brokerage_rate, co_brokerage_share, earned_amount
+) VALUES
+    (1, 101, 20, 'RENTAL', NOW(), 8.33, 2940000, 12, 'XAF', 245000, NULL, NULL, 245000),
+    (1, 108, 20, 'RENTAL', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 13 MONTH), 5.00, 3600000, 12, 'XAF', 180000, NULL, NULL, 180000),
+    (1, 201, 20, 'SALE', NOW(), 5.00, 240000000, NULL, 'XAF', 12000000, NULL, NULL, 12000000),
+    (1, 207, 20, 'SALE', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 13 MONTH), 5.00, 230000000, NULL, 'XAF', 11500000, NULL, NULL, 11500000),
+    (1, 109, 20, 'UNKNOWN', NOW(), 5.00, 1000000, NULL, 'XAF', 50000, NULL, NULL, 50000),
+    (1, 302, 30, 'RENTAL', NOW(), 5.00, 150000, 12, 'XAF', 7500, NULL, NULL, 7500),
+    (2, 991, 90, 'RENTAL', NOW(), 5.00, 150000, 12, 'XAF', 7500, NULL, NULL, 7500);

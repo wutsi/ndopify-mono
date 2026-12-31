@@ -108,6 +108,7 @@ rentals and sales (decided 2026-11-22): no mandate is filtered on a specialisati
 | `mandate.html`, `mandate/lease-agreement.html`, `assets/js/lease.js`, `README.md` (#936) | The Lease agreement gains its **cancelled state and cancellation**: the danger zone at the bottom of the agreement page shows while the agreement is unsigned (*Annuler le contrat de bail*, "Les parties ne pourront plus signer le contrat de bail. Cette action est définitive.", its link opening the confirmation with `?cancel=1#cancel-title`, the warning block "Le contrat de bail sera annulé et les parties ne pourront plus le signer." with *Retour* and *Confirmer l'annulation*), and the cancelled page shows *Annulé* (neutral), the cancelled panel *Contrat de bail annulé* / "Les parties ne peuvent plus le signer.", both parties *Non signé* (neutral), the cancelled flash "Contrat de bail annulé." and no action. The mandate page's *Contrat de bail* section shows *Annulé* (neutral), the number alone, both parties *Non signé*, no *Signé le* row and both *Créer le contrat de bail* and *Ouvrir le contrat de bail*, never a cancel action, and stays absent once the mandate left Under offer (a fall-through). |
 | `mandate.html`, `mandate/contract.html`, `mandate/co-brokerage.html`, `listing.html`, `assets/js/partner-central.js`, `README.md` (#940) | Commission amounts round half-up to the nearest 1 000 of the mandate's currency, a positive amount never below 1 000 (a zero share stays `0`): the mandate page's *Commission* row and *Co-courtage* row, the contract send page's estimate and its typed preview, the co-brokerage page's current offer and its typed preview, another agent's listing and the match and proposal cards. A co-brokerage estimate is the mandate's rounded commission times the share, rounded by the same rule, so the estimate and the closing share agree; prices, rents and bases stay unrounded. |
 | `mandate.html`, `assets/js/partner-central.js`, `README.md` (#942) | A CLOSED mandate's *Commission* row reads the Earned commission recorded at Closing (#941): the contract's rate then the mandate's own rounded Commission in compact money (`8,33 % — 245K FCFA`, `5 % — 12M FCFA`), with the hint *Calculée sur le prix de vente final.* on a sale or *Calculée sur N mois du loyer convenu.* on a rental where N is the deal's recorded lease term; a closed mandate with no record keeps its contract's rate alone (`5 % du prix de vente`, `8,33 % du loyer total sur la durée du bail signé`) with no hint, never recomputed; a chat-onboarded mandate with no rate has no *Commission* row. A CLOSED listing mandate's *Co-courtage* row reads the share recorded at closing (`50 % — 150K FCFA (sur 3,6M FCFA)`), else the configured share rate alone (`50 %`), never a recomputed estimate. Open and cancelled mandates keep their rounded live estimate. Samples 322/324/325, offers 8080–8082. |
+| `performance.html`, `assets/css/performance.css`, `README.md` (#943) | **Commissions total on Ma performance**: each active Location/Vente card gains a *Commissions* row right after *Total des locations* / *Total des ventes* and before *Visites réalisées*, the sum of the Agent's recorded Earned commissions for the type and period in tenant-formatted short money (bold `performance-total`: `640K FCFA`, `36,5M FCFA`, and `0 FCFA` when none); an inactive type keeps *Aucune activité* and no *Commissions* row; the new `?state=older-server` state omits the row when an older server omits `earnedCommissions`; from 640 px a narrower term column (`minmax(6.5rem, 10rem)`) leaves both totals their room. The compact *Performance* section on the agent profile is unchanged (no commissions row). |
 
 To review #525 (the co-brokerage share belongs to a LISTING mandate), one URL per state. A SEARCH mandate's page
 renders no *Co-courtage* section and no *Modifier*, the rest of the page unchanged; a LISTING mandate keeps every
@@ -3087,6 +3088,24 @@ and the no-rate and legacy-closure states. One URL per state:
 | `mandate.html?state=closed` / `mandate.html?id=314&state=closed` | Rental buyer's and listing mandates closed on a recorded deal. |
 | `mandate.html?id=324` | Chat-onboarded closed rental listing with no rate: no *Commission* row. |
 | `mandate.html?state=closed-legacy` | Closed before the record existed: the contract's rate alone, no amount and no hint. |
+
+The same URLs at 390 px.
+
+## To review #943 — the Commissions total on Ma performance
+
+The approved PRD-009 prototype's *Commissions* row is folded into this prototype: each active Location/Vente card shows
+the sum of the Agent's recorded Earned commissions after *Total des locations* / *Total des ventes* and before
+*Visites réalisées*, the active zero state and the omitted row from an older server. One URL per state:
+
+| URL | State |
+|---|---|
+| `performance.html` | 12 months, both cards active with their *Commissions* row (`640K FCFA`, `36,5M FCFA`). |
+| `performance.html?period=all` | Tout le temps, the same *Commissions* samples on both cards. |
+| `performance.html?state=inactive-type` | Location active with its *Commissions* row; Vente *Aucune activité* with no *Commissions* row. |
+| `performance.html?state=zero-closed` | Active Location with *Commissions* `0 FCFA`; Vente *Aucune activité*. |
+| `performance.html?state=no-activity` | Both cards *Aucune activité*, no *Commissions* row. |
+| `performance.html?state=unavailable` | Unavailable state unchanged. |
+| `performance.html?state=older-server` | Both cards active without any *Commissions* row (an older server omits `earnedCommissions`). |
 
 The same URLs at 390 px.
 

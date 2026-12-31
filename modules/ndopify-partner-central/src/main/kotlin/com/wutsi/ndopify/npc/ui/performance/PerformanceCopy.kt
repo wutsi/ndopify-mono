@@ -26,6 +26,7 @@ object PerformanceCopy {
     const val CLOSED = "Clôturés"
     const val TOTAL_RENTAL = "Total des locations"
     const val TOTAL_SALE = "Total des ventes"
+    const val COMMISSIONS = "Commissions"
 
     /** "Location" for `RENTAL`, "Vente" for `SALE`, and the type's own name for any other value. */
     fun listingTypeLabel(type: ListingType): String =

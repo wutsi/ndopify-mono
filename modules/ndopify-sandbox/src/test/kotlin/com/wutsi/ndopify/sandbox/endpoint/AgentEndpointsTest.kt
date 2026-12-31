@@ -7,6 +7,7 @@ import com.wutsi.ndopify.agent.dto.GetAgentStatsResponse
 import com.wutsi.ndopify.agent.dto.UpdateAgentRequest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.sandbox.SandboxTest
 import com.wutsi.ndopify.sandbox.world.Personas
@@ -36,7 +37,14 @@ class AgentEndpointsTest : SandboxTest() {
 
         val stats = get("/v1/agents/1001/stats?period=LAST_12_MONTHS", token, GetAgentStatsResponse::class.java)
         assertEquals(200, stats.statusCode.value())
-        assertEquals(emptyList(), stats.body!!.performances)
+        assertEquals(
+            listOf(ListingType.RENTAL, ListingType.SALE),
+            stats.body!!.performances.map { it.listingType },
+        )
+        stats.body!!.performances.forEach { row ->
+            assertEquals(0, row.answeredAssignments)
+            assertEquals(0L, row.earnedCommissions)
+        }
 
         val user = get("/v1/users/1001", token, GetUserResponse::class.java).body!!.user
         assertEquals(agent.party.id, user.party?.id)
@@ -72,6 +80,23 @@ class AgentEndpointsTest : SandboxTest() {
         assertTrue(upload.statusCode.is2xxSuccessful)
         val other = rest.exchange("/v1/parties/1002/photo", HttpMethod.POST, HttpEntity(body, headers), ErrorResponse::class.java)
         assertEquals(ErrorCode.PARTY_NOT_FOUND, other.body!!.error.code)
+    }
+
+    @Test
+    fun `AC7 - the busy agent reads its commissions total per type on both periods`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        for (period in listOf("LAST_12_MONTHS", "ALL_TIME")) {
+            val stats = get("/v1/agents/1003/stats?period=$period", token, GetAgentStatsResponse::class.java)
+
+            assertEquals(200, stats.statusCode.value())
+            assertEquals(
+                listOf(ListingType.RENTAL, ListingType.SALE),
+                stats.body!!.performances.map { it.listingType },
+            )
+            assertEquals(542_000L, stats.body!!.performances[0].earnedCommissions, period)
+            assertEquals(24_000_000L, stats.body!!.performances[1].earnedCommissions, period)
+        }
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.server.dao.AssignmentRepository
+import com.wutsi.ndopify.mandate.server.dao.EarnedCommissionRepository
 import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.server.dao.VisitRepository
 import org.springframework.stereotype.Service
@@ -25,7 +26,10 @@ import java.util.Date
  * the transaction type is the listing's `listingType`. The closed-deals value is the raw sum of `finalPrice` over
  * the `ACCEPTED` assignments whose mandate is `CLOSED`, grouped by transaction type: declined/expired assignments,
  * non-closed mandates and unknown listing types contribute nothing, and a legacy closed mandate with a null
- * `finalPrice` counts as closed while contributing 0. An inactive type returns `0`, never `null`.
+ * `finalPrice` counts as closed while contributing 0. An inactive type returns `0`, never `null`. The commissions
+ * total is the raw sum of `earnedAmount` over the agent's recorded Earned commissions (#941) of the Listing type,
+ * selected by closing date (`closedAt`) at or after the period cutoff (the existing rows keep their start-event
+ * cohorts) and `0` when none; another agent's, another Tenant's and an unknown Listing type's records never count.
  *
  * Period cohort: `LAST_12_MONTHS` selects assignments answered/mandates taken on by `AssignmentEntity.modifiedAt`
  * and visits by `VisitEntity.createdAt` at or after the clock's instant minus 12 calendar months in UTC
@@ -36,6 +40,7 @@ import java.util.Date
 class AgentStatsService(
     private val assignmentDao: AssignmentRepository,
     private val visitDao: VisitRepository,
+    private val earnedCommissionDao: EarnedCommissionRepository,
     private val clock: Clock,
 ) {
     /**
@@ -83,6 +88,10 @@ class AgentStatsService(
                 counts.completedVisits += total
             }
         }
+        earnedCommissionDao.sumEarnedAmountByAgentIdSince(agentId, from).forEach { row ->
+            val counts = counts(row.listingType, rental, sale) ?: return@forEach
+            counts.earnedCommissions += row.total
+        }
 
         return listOf(rental.toStats(ListingType.RENTAL), sale.toStats(ListingType.SALE))
     }
@@ -104,6 +113,7 @@ class AgentStatsService(
         var assignedVisits = 0
         var completedVisits = 0
         var closedDealsValue = 0L
+        var earnedCommissions = 0L
 
         fun toStats(type: ListingType) = AgentStats(
             listingType = type,
@@ -116,6 +126,7 @@ class AgentStatsService(
             assignedVisits = assignedVisits,
             completedVisits = completedVisits,
             closedDealsValue = closedDealsValue,
+            earnedCommissions = earnedCommissions,
         )
     }
 

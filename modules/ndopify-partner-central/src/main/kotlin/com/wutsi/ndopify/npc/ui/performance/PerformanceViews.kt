@@ -11,9 +11,10 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
  *
  * Every French label and definition comes from [PerformanceCopy]; the template only renders the model.
  *
- * An active type's counts include the closed-deals total after `Clôturés` only when
- * [AgentStats.closedDealsValue] is non-null: `null` means an older server omitted the field, so the row is omitted
- * instead of showing a false zero. A non-null `0` renders the formatted zero total.
+ * An active type's counts include the closed-deals total after `Clôturés` and the commissions total right after it,
+ * each only when its field on [AgentStats] is non-null: `null` means an older server omitted the field (or the caller
+ * may not read the agent's earnings), so the row is omitted instead of showing a false zero. A non-null `0` renders
+ * the formatted zero total.
  */
 object PerformanceViews {
     fun of(
@@ -122,11 +123,19 @@ object PerformanceViews {
             PerformanceCountView(PerformanceCopy.CANCELLED, formatter.count(performance.cancelledMandates.toLong())),
             PerformanceCountView(PerformanceCopy.CLOSED, formatter.count(performance.closedMandates.toLong())),
         )
-        val total = PerformanceRules.total(performance.closedDealsValue, formatter)
+        val total = PerformanceRules.money(performance.closedDealsValue, formatter)
         if (total != null) {
             counts += PerformanceCountView(
                 label = PerformanceCopy.totalLabel(performance.listingType),
                 value = total,
+                total = true,
+            )
+        }
+        val commissions = PerformanceRules.money(performance.earnedCommissions, formatter)
+        if (commissions != null) {
+            counts += PerformanceCountView(
+                label = PerformanceCopy.COMMISSIONS,
+                value = commissions,
                 total = true,
             )
         }

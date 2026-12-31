@@ -10,6 +10,7 @@ import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.RENTAL_12M
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.SALE_12M
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.ZERO_RENTAL
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.ZERO_SALE
+import com.wutsi.ndopify.npc.ui.performance.PerformanceCopy
 import com.wutsi.ndopify.npc.ui.performance.PerformancePeriodLinkView
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -94,6 +95,25 @@ class AgentStatsSummaryViewsTest {
             view.types[1].counts,
         )
         assertTrue(view.types.flatMap { it.counts }.none { it.label.startsWith("Total des") })
+    }
+
+    @Test
+    fun `AC6 - the compact Performance section never shows commissions`() {
+        val view = summary(
+            performances = listOf(
+                RENTAL_12M.copy(earnedCommissions = 640_000L),
+                SALE_12M.copy(earnedCommissions = 36_500_000L),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                AgentStatsCountView("Mandats clôturés", "8"),
+                AgentStatsCountView("Visites réalisées", "18"),
+            ),
+            view.types[0].counts,
+        )
+        assertTrue(view.types.flatMap { it.counts }.none { it.label == PerformanceCopy.COMMISSIONS })
     }
 
     @Test

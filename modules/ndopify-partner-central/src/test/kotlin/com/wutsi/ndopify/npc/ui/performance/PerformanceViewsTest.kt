@@ -55,6 +55,7 @@ class PerformanceViewsTest {
                 PerformanceCountView("Annulés", "1"),
                 PerformanceCountView("Clôturés", "4"),
                 PerformanceCountView("Total des locations", "18M\u00A0FCFA", true),
+                PerformanceCountView("Commissions", "640K\u00A0FCFA", true),
                 PerformanceCountView("Visites réalisées", "11"),
             ),
             rental.counts,
@@ -77,6 +78,7 @@ class PerformanceViewsTest {
                 PerformanceCountView("Annulés", "1"),
                 PerformanceCountView("Clôturés", "2"),
                 PerformanceCountView("Total des ventes", "125M\u00A0FCFA", true),
+                PerformanceCountView("Commissions", "36,5M\u00A0FCFA", true),
                 PerformanceCountView("Visites réalisées", "4"),
             ),
             sale.counts,
@@ -112,6 +114,7 @@ class PerformanceViewsTest {
                 PerformanceCountView("Annulés", "1"),
                 PerformanceCountView("Clôturés", "4"),
                 PerformanceCountView("Total des locations", "18M\u00A0FCFA", true),
+                PerformanceCountView("Commissions", "640K\u00A0FCFA", true),
                 PerformanceCountView("Visites réalisées", "11"),
             ),
             view.types[0].counts,
@@ -132,10 +135,14 @@ class PerformanceViewsTest {
         )
         assertTrue(
             rental.counts.indexOfFirst { it.label == PerformanceCopy.CLOSED } <
-                rental.counts.indexOfFirst { it.total },
+                rental.counts.indexOfFirst { it.label == PerformanceCopy.TOTAL_RENTAL },
         )
         assertTrue(
-            rental.counts.indexOfFirst { it.total } <
+            rental.counts.indexOfFirst { it.label == PerformanceCopy.TOTAL_RENTAL } <
+                rental.counts.indexOfFirst { it.label == PerformanceCopy.COMMISSIONS },
+        )
+        assertTrue(
+            rental.counts.indexOfFirst { it.label == PerformanceCopy.COMMISSIONS } <
                 rental.counts.indexOfFirst { it.label == PerformanceCopy.COMPLETED_VISITS },
         )
 
@@ -146,12 +153,98 @@ class PerformanceViewsTest {
         )
         assertTrue(
             sale.counts.indexOfFirst { it.label == PerformanceCopy.CLOSED } <
-                sale.counts.indexOfFirst { it.total },
+                sale.counts.indexOfFirst { it.label == PerformanceCopy.TOTAL_SALE },
         )
         assertTrue(
-            sale.counts.indexOfFirst { it.total } <
+            sale.counts.indexOfFirst { it.label == PerformanceCopy.TOTAL_SALE } <
+                sale.counts.indexOfFirst { it.label == PerformanceCopy.COMMISSIONS },
+        )
+        assertTrue(
+            sale.counts.indexOfFirst { it.label == PerformanceCopy.COMMISSIONS } <
                 sale.counts.indexOfFirst { it.label == PerformanceCopy.COMPLETED_VISITS },
         )
+    }
+
+    @Test
+    fun `AC1 - the commissions total sits after the closed-deals total before the visits`() {
+        val view = PerformanceViews.of(listOf(RENTAL_12M, SALE_12M), AgentStatsPeriod.LAST_12_MONTHS, formatter)
+
+        val rental = view.types[0]
+        assertEquals(
+            listOf(
+                PerformanceCountView("Mandats pris en charge", "7"),
+                PerformanceCountView("En cours", "2"),
+                PerformanceCountView("Annulés", "1"),
+                PerformanceCountView("Clôturés", "4"),
+                PerformanceCountView("Total des locations", "18M\u00A0FCFA", true),
+                PerformanceCountView("Commissions", "640K\u00A0FCFA", true),
+                PerformanceCountView("Visites réalisées", "11"),
+            ),
+            rental.counts,
+        )
+        val sale = view.types[1]
+        assertEquals(
+            listOf("Mandats pris en charge", "En cours", "Annulés", "Clôturés", "Total des ventes", "Commissions", "Visites réalisées"),
+            sale.counts.map { it.label },
+        )
+        assertEquals("36,5M\u00A0FCFA", sale.counts.single { it.label == PerformanceCopy.COMMISSIONS }.value)
+        assertTrue(sale.counts.single { it.label == PerformanceCopy.COMMISSIONS }.total)
+    }
+
+    @Test
+    fun `AC2 - the commissions total follows the selected period`() {
+        val recent = PerformanceViews.of(listOf(RENTAL_12M, SALE_12M), AgentStatsPeriod.LAST_12_MONTHS, formatter)
+        val all = PerformanceViews.of(listOf(RENTAL_ALL_TIME, SALE_ALL_TIME), AgentStatsPeriod.ALL_TIME, formatter)
+
+        assertEquals(
+            PerformanceCountView("Commissions", "640K\u00A0FCFA", true),
+            recent.types[0].counts.single { it.label == PerformanceCopy.COMMISSIONS },
+        )
+        assertEquals(
+            PerformanceCountView("Commissions", "1M\u00A0FCFA", true),
+            all.types[0].counts.single { it.label == PerformanceCopy.COMMISSIONS },
+        )
+        assertEquals(
+            PerformanceCountView("Commissions", "40M\u00A0FCFA", true),
+            all.types[1].counts.single { it.label == PerformanceCopy.COMMISSIONS },
+        )
+    }
+
+    @Test
+    fun `AC3 - an active type with no recorded commission shows the zero total`() {
+        val view = PerformanceViews.of(
+            listOf(VISITS_ONLY, SALE_12M.copy(earnedCommissions = 0L)),
+            AgentStatsPeriod.LAST_12_MONTHS,
+            formatter,
+        )
+
+        assertEquals(
+            PerformanceCountView("Commissions", "0\u00A0FCFA", true),
+            view.types[0].counts.single { it.label == PerformanceCopy.COMMISSIONS },
+        )
+        assertEquals(
+            PerformanceCountView("Commissions", "0\u00A0FCFA", true),
+            view.types[1].counts.single { it.label == PerformanceCopy.COMMISSIONS },
+        )
+    }
+
+    @Test
+    fun `AC4 - an inactive type keeps no counts and an omitted earnedCommissions omits the commissions row`() {
+        val inactive = PerformanceViews.of(listOf(RENTAL_12M, ZERO_SALE), AgentStatsPeriod.LAST_12_MONTHS, formatter)
+        assertEquals(emptyList(), inactive.types[1].counts)
+        assertTrue(inactive.types[1].counts.none { it.label == PerformanceCopy.COMMISSIONS })
+
+        val older = PerformanceViews.of(
+            listOf(RENTAL_12M.copy(earnedCommissions = null), SALE_12M.copy(earnedCommissions = null)),
+            AgentStatsPeriod.LAST_12_MONTHS,
+            formatter,
+        )
+        assertEquals(
+            PerformanceCountView("Total des locations", "18M\u00A0FCFA", true),
+            older.types[0].counts.single { it.label == PerformanceCopy.TOTAL_RENTAL },
+        )
+        assertTrue(older.types[0].counts.none { it.label == PerformanceCopy.COMMISSIONS })
+        assertTrue(older.types[1].counts.none { it.label == PerformanceCopy.COMMISSIONS })
     }
 
     @Test
@@ -165,11 +258,11 @@ class PerformanceViewsTest {
         )
         assertEquals(
             PerformanceCountView("Total des locations", "18M\u00A0FCFA", true),
-            recent.types[0].counts.single { it.total },
+            recent.types[0].counts.single { it.label == PerformanceCopy.TOTAL_RENTAL },
         )
         assertEquals(
             PerformanceCountView("Total des ventes", "125M\u00A0FCFA", true),
-            recent.types[1].counts.single { it.total },
+            recent.types[1].counts.single { it.label == PerformanceCopy.TOTAL_SALE },
         )
         assertEquals(
             PerformanceCountView("Clôturés", "2"),
@@ -182,7 +275,11 @@ class PerformanceViewsTest {
         )
         assertEquals(
             PerformanceCountView("Total des locations", "27M\u00A0FCFA", true),
-            all.types[0].counts.single { it.total },
+            all.types[0].counts.single { it.label == PerformanceCopy.TOTAL_RENTAL },
+        )
+        assertEquals(
+            PerformanceCountView("Commissions", "1M\u00A0FCFA", true),
+            all.types[0].counts.single { it.label == PerformanceCopy.COMMISSIONS },
         )
         assertEquals(
             PerformanceCountView("Clôturés", "2"),
@@ -190,7 +287,7 @@ class PerformanceViewsTest {
         )
         assertEquals(
             PerformanceCountView("Total des ventes", "125M\u00A0FCFA", true),
-            all.types[1].counts.single { it.total },
+            all.types[1].counts.single { it.label == PerformanceCopy.TOTAL_SALE },
         )
     }
 
@@ -206,7 +303,11 @@ class PerformanceViewsTest {
         assertTrue(rental.active)
         assertEquals(
             PerformanceCountView("Total des locations", "0\u00A0FCFA", true),
-            rental.counts.single { it.total },
+            rental.counts.single { it.label == PerformanceCopy.TOTAL_RENTAL },
+        )
+        assertEquals(
+            PerformanceCountView("Commissions", "0\u00A0FCFA", true),
+            rental.counts.single { it.label == PerformanceCopy.COMMISSIONS },
         )
         assertEquals(
             listOf("—", "—", "—"),
@@ -226,7 +327,7 @@ class PerformanceViewsTest {
     @Test
     fun `AC4 - an omitted closedDealsValue omits the total row instead of a false zero`() {
         val view = PerformanceViews.of(
-            listOf(RENTAL_12M.copy(closedDealsValue = null)),
+            listOf(RENTAL_12M.copy(closedDealsValue = null, earnedCommissions = null)),
             AgentStatsPeriod.LAST_12_MONTHS,
             formatter,
         )
@@ -236,6 +337,7 @@ class PerformanceViewsTest {
         assertEquals(5, rental.counts.size)
         assertTrue(rental.counts.none { it.total })
         assertTrue(rental.counts.none { it.label.startsWith("Total des") })
+        assertTrue(rental.counts.none { it.label == PerformanceCopy.COMMISSIONS })
         assertTrue(rental.counts.none { it.value.contains("0\u00A0FCFA") })
     }
 

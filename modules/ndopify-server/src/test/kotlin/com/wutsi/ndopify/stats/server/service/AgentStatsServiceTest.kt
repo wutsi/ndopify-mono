@@ -8,7 +8,9 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.server.dao.AgentStatsAssignmentCount
+import com.wutsi.ndopify.mandate.server.dao.AgentStatsCommissionTotal
 import com.wutsi.ndopify.mandate.server.dao.AssignmentRepository
+import com.wutsi.ndopify.mandate.server.dao.EarnedCommissionRepository
 import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.server.dao.AgentStatsVisitCount
 import com.wutsi.ndopify.visit.server.dao.VisitRepository
@@ -22,8 +24,9 @@ import kotlin.test.assertEquals
 class AgentStatsServiceTest {
     private val assignmentDao = mock<AssignmentRepository>()
     private val visitDao = mock<VisitRepository>()
+    private val earnedCommissionDao = mock<EarnedCommissionRepository>()
     private val clock = Clock.fixed(Instant.parse("2026-12-14T10:00:00Z"), ZoneOffset.UTC)
-    private val service = AgentStatsService(assignmentDao, visitDao, clock)
+    private val service = AgentStatsService(assignmentDao, visitDao, earnedCommissionDao, clock)
 
     private data class AssignmentCount(
         override val listingType: ListingType,
@@ -39,6 +42,11 @@ class AgentStatsServiceTest {
         override val total: Long,
     ) : AgentStatsVisitCount
 
+    private data class CommissionTotal(
+        override val listingType: ListingType,
+        override val total: Long,
+    ) : AgentStatsCommissionTotal
+
     private fun emptyAllTime() {
         whenever(
             assignmentDao.countByAgentIdAndStatusInSince(
@@ -48,6 +56,7 @@ class AgentStatsServiceTest {
             ),
         ).thenReturn(emptyList())
         whenever(visitDao.countByAgentIdSince(20L, null)).thenReturn(emptyList())
+        whenever(earnedCommissionDao.sumEarnedAmountByAgentIdSince(20L, null)).thenReturn(emptyList())
     }
 
     @Test
@@ -56,16 +65,68 @@ class AgentStatsServiceTest {
         val statuses = listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED)
         whenever(assignmentDao.countByAgentIdAndStatusInSince(20L, statuses, cutoff)).thenReturn(emptyList())
         whenever(visitDao.countByAgentIdSince(20L, cutoff)).thenReturn(emptyList())
+        whenever(earnedCommissionDao.sumEarnedAmountByAgentIdSince(20L, cutoff)).thenReturn(emptyList())
         whenever(assignmentDao.countByAgentIdAndStatusInSince(20L, statuses, null)).thenReturn(emptyList())
         whenever(visitDao.countByAgentIdSince(20L, null)).thenReturn(emptyList())
+        whenever(earnedCommissionDao.sumEarnedAmountByAgentIdSince(20L, null)).thenReturn(emptyList())
 
         service.get(20L, AgentStatsPeriod.LAST_12_MONTHS)
         service.get(20L, AgentStatsPeriod.ALL_TIME)
 
         verify(assignmentDao).countByAgentIdAndStatusInSince(20L, statuses, cutoff)
         verify(visitDao).countByAgentIdSince(20L, cutoff)
+        verify(earnedCommissionDao).sumEarnedAmountByAgentIdSince(20L, cutoff)
         verify(assignmentDao).countByAgentIdAndStatusInSince(20L, statuses, null)
         verify(visitDao).countByAgentIdSince(20L, null)
+        verify(earnedCommissionDao).sumEarnedAmountByAgentIdSince(20L, null)
+    }
+
+    @Test
+    fun `AC2 - earned commissions sum per listing type by closing date`() {
+        val cutoff = Date.from(Instant.parse("2025-12-14T10:00:00Z"))
+        val statuses = listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED)
+        whenever(assignmentDao.countByAgentIdAndStatusInSince(20L, statuses, cutoff)).thenReturn(emptyList())
+        whenever(visitDao.countByAgentIdSince(20L, cutoff)).thenReturn(emptyList())
+        whenever(earnedCommissionDao.sumEarnedAmountByAgentIdSince(20L, cutoff)).thenReturn(
+            listOf(
+                CommissionTotal(ListingType.RENTAL, 245_000L),
+                CommissionTotal(ListingType.SALE, 12_000_000L),
+            ),
+        )
+        whenever(assignmentDao.countByAgentIdAndStatusInSince(20L, statuses, null)).thenReturn(emptyList())
+        whenever(visitDao.countByAgentIdSince(20L, null)).thenReturn(emptyList())
+        whenever(earnedCommissionDao.sumEarnedAmountByAgentIdSince(20L, null)).thenReturn(
+            listOf(
+                CommissionTotal(ListingType.RENTAL, 425_000L),
+                CommissionTotal(ListingType.SALE, 23_500_000L),
+            ),
+        )
+
+        val recent = service.get(20L, AgentStatsPeriod.LAST_12_MONTHS)
+        val all = service.get(20L, AgentStatsPeriod.ALL_TIME)
+
+        assertEquals(245_000L, recent.first().earnedCommissions)
+        assertEquals(12_000_000L, recent.last().earnedCommissions)
+        assertEquals(425_000L, all.first().earnedCommissions)
+        assertEquals(23_500_000L, all.last().earnedCommissions)
+        verify(earnedCommissionDao).sumEarnedAmountByAgentIdSince(20L, cutoff)
+        verify(earnedCommissionDao).sumEarnedAmountByAgentIdSince(20L, null)
+    }
+
+    @Test
+    fun `AC3 - a type with no recorded commission returns 0 and an unknown type is ignored`() {
+        emptyAllTime()
+        whenever(earnedCommissionDao.sumEarnedAmountByAgentIdSince(20L, null)).thenReturn(
+            listOf(
+                CommissionTotal(ListingType.SALE, 12_000_000L),
+                CommissionTotal(ListingType.UNKNOWN, 9_000L),
+            ),
+        )
+
+        val stats = service.get(20L, AgentStatsPeriod.ALL_TIME)
+
+        assertEquals(0L, stats.first().earnedCommissions)
+        assertEquals(12_000_000L, stats.last().earnedCommissions)
     }
 
     @Test
