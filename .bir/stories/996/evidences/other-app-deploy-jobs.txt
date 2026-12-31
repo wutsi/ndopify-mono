@@ -1,0 +1,9 @@
+=== ndopify-partner-central-main ===
+147:    deploy-test:
+177:                    java -jar heroku-jvm-application-deployer-4.0.14.jar --app=${HEROKU_APP} ndopify-partner-central.jar
+=== ndopify-esignature-main ===
+147:    deploy-test:
+175:                    java -jar heroku-jvm-application-deployer-4.0.14.jar --app=${HEROKU_APP} ndopify-esignature.jar
+=== ndopify-web-main ===
+147:    deploy-test:
+175:                    java -jar heroku-jvm-application-deployer-4.0.14.jar --app=${HEROKU_APP} ndopify-web.jar
