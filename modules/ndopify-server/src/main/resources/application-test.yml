@@ -67,8 +67,11 @@ ndopify:
             origin-url: "https://${ndopify.storage.s3.bucket}.s3.amazonaws.com"
             endpoint-url: "${IMAGE_KIT_ENDPOINT_URL}"
     listing:
+        verify:
+            cron: "* * * * * ?"            # Every minute on TEST: a QA check's Listing is verified without a 15-minute wait
         publish:
             require-owner-verification: false  # Same as PROD: publish a PENDING or unusable verdict, never a contradicted one; the fact is still frozen
+            cron: "* * * * * ?"            # Every minute on TEST: a QA check's Listing is published without a 15-minute wait
     mandate:
         max-new-searches-per-day: 200      # The QA data set-up creates SEARCH mandates per run: room for every check and re-run
     security:

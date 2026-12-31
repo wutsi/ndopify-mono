@@ -223,8 +223,8 @@ A story's starting states are keyed by its id:
   Listing's checklist saved section by section from `scripts/qa-templates/listing.json` (placeholders `{{story}}`,
   `{{qaEmailDomain}}` and `{{availableFrom}}`), five photo fixtures `scripts/qa-fixtures/listing-photo-1.jpg` …
   `listing-photo-5.jpg` uploaded to `POST /v1/listings/{id}/images/upload`, then `verify` and `publish` while the
-  Listing verify and publish crons run (`ndopify.listing.verify.cron` and `ndopify.listing.publish.cron` every 15
-  minutes, inherited from `application.yml`); a SEARCH mandate of `buyer` from `scripts/qa-templates/search-mandate.json`
+  TEST-only Listing verify and publish crons run (`ndopify.listing.verify.cron` and `ndopify.listing.publish.cron`
+  every minute in `application-test.yml` only); a SEARCH mandate of `buyer` from `scripts/qa-templates/search-mandate.json`
   signed through its contract, its Match proposed then accepted by `buyer`, an Offer from `scripts/qa-templates/offer.json`
   signed by `buyer` and approved by `contract-party` (the buyer's Offer link is read from the TEST Mailpit inbox, never
   printed or logged, through `GET /api/v1/search` and `GET /api/v1/message/{id}`), and a Lease agreement from
