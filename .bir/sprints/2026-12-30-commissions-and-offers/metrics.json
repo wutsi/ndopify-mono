@@ -1,0 +1,1376 @@
+{
+  "sprint": "2026-12-30-commissions-and-offers",
+  "run": {
+    "start": "2026-12-31T00:55:12Z",
+    "end": "2026-12-31T14:29:08Z",
+    "ended": true,
+    "wall_seconds": 48836,
+    "stopped_seconds": 0,
+    "active_seconds": 48836,
+    "lanes": 4,
+    "lane_utilization": 0.183,
+    "stops": [],
+    "resumes": 0,
+    "wakeups": 0
+  },
+  "counts": {
+    "stories": {
+      "shipped": 6,
+      "dropped": 0,
+      "skipped": 0,
+      "left": 0
+    },
+    "gates": 2,
+    "revises": 5,
+    "handoffs": 0,
+    "notes": {
+      "env": 8,
+      "kit": 2,
+      "off-plan": 6,
+      "plan": 10,
+      "tooling": 5
+    },
+    "findings": {
+      "domain": 2
+    }
+  },
+  "time": {
+    "agent_seconds": {
+      "developer": 14540,
+      "reviewer": 11466,
+      "deployer": 3352,
+      "tester": 5505,
+      "analyst": 6494
+    },
+    "gate_seconds": 9369,
+    "wait_seconds": {
+      "#941": 34262,
+      "#942": 36759,
+      "#958": 45191,
+      "#959": 47336
+    },
+    "merge_queue_seconds": 17
+  },
+  "cost": {
+    "tokens_in": 4704208,
+    "tokens_out": 1331950,
+    "cache_write": 0,
+    "cache_read": 264915067,
+    "cost_usd": 3.6592,
+    "phases_without_usage": 0,
+    "lines_without_cost": 0,
+    "sources": [
+      "harness"
+    ],
+    "agents": {
+      "analyst": {
+        "tokens_in": 1063452,
+        "tokens_out": 368753,
+        "cache_write": 0,
+        "cache_read": 75570043,
+        "cost_usd": 0.6075
+      },
+      "bir": {
+        "tokens_in": 69320,
+        "tokens_out": 42559,
+        "cache_write": 0,
+        "cache_read": 22312960,
+        "cost_usd": 0.1029
+      },
+      "deployer": {
+        "tokens_in": 594496,
+        "tokens_out": 37806,
+        "cache_write": 0,
+        "cache_read": 4898816,
+        "cost_usd": 0.1266
+      },
+      "developer": {
+        "tokens_in": 1594221,
+        "tokens_out": 428973,
+        "cache_write": 0,
+        "cache_read": 118613504,
+        "cost_usd": 0.8524
+      },
+      "reviewer": {
+        "tokens_in": 870588,
+        "tokens_out": 305375,
+        "cache_write": 0,
+        "cache_read": 25997184,
+        "cost_usd": 1.7512
+      },
+      "tester": {
+        "tokens_in": 512131,
+        "tokens_out": 148484,
+        "cache_write": 0,
+        "cache_read": 17522560,
+        "cost_usd": 0.2186
+      }
+    },
+    "models": {
+      "deepseek-flash": {
+        "tokens_in": 3833620,
+        "tokens_out": 1026575,
+        "cache_write": 0,
+        "cache_read": 238917883,
+        "cost_usd": 1.908
+      },
+      "deepseek-v4-pro": {
+        "tokens_in": 870588,
+        "tokens_out": 305375,
+        "cache_write": 0,
+        "cache_read": 25997184,
+        "cost_usd": 1.7512
+      }
+    }
+  },
+  "stories": [
+    {
+      "id": 941,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "986",
+      "lead_seconds": 13935,
+      "agent_seconds": {
+        "developer": 1193,
+        "reviewer": 3078,
+        "deployer": 222,
+        "tester": 487
+      },
+      "gates": [
+        {
+          "type": "question",
+          "decision": "answered",
+          "seconds": 61
+        },
+        {
+          "type": "question",
+          "decision": "answered",
+          "seconds": 9308
+        }
+      ],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 3,
+      "review_rounds": 3,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC3, 7 Decided",
+      "verified": {
+        "env": "test",
+        "pass": 0,
+        "fail": 0,
+        "not_verified": 1
+      },
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "endpoint test assumed exactly two e-mails and XAF amounts, but closing an Offer also e-mails a visit's owner and the tenant's default monetaryFormat is FCFA"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "MandateClosureMailet: co-brokered flag and Co-courtage percentage derived from the deal's two mandates when a closed mandate has no recorded commission, not from the record alone (a no-rate listing's own e-mail still shows Co-courtage 50 % per AC4)"
+        },
+        {
+          "agent": "developer",
+          "kind": "kit",
+          "text": "Round 1's answer recorded a developer Decided line for a DEC-4 GLOSSARY.md term contradiction, so Round 2 re-raises it as GATE: question"
+        },
+        {
+          "agent": "tester",
+          "kind": "env",
+          "text": "TEST server returned HTTP 503 Application Error to every request about nine minutes after release v355"
+        },
+        {
+          "agent": "tester",
+          "kind": "plan",
+          "text": "AC3's manual start needs an accepted Offer the story's TEST set-up (scripts/qa-setup.py 941) does not create"
+        }
+      ],
+      "findings": {
+        "domain": 2
+      },
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T00:56:03Z",
+          "seconds": 1052,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 986",
+          "findings": {},
+          "usage": {
+            "tokens_in": 223688,
+            "tokens_out": 75091,
+            "cache_write": 0,
+            "cache_read": 19300096,
+            "cost_usd": 0.1365
+          }
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-31T01:13:38Z",
+          "seconds": 569,
+          "outcome": "handoff",
+          "gate": "-",
+          "next": "implement 941",
+          "findings": {
+            "domain": 1
+          },
+          "usage": {
+            "tokens_in": 99764,
+            "tokens_out": 48525,
+            "cache_write": 0,
+            "cache_read": 3840256,
+            "cost_usd": 0.2464
+          }
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T01:23:10Z",
+          "seconds": 49,
+          "outcome": "gate",
+          "gate": "question",
+          "next": "answer the questions",
+          "findings": {},
+          "usage": {
+            "tokens_in": 73397,
+            "tokens_out": 10540,
+            "cache_write": 0,
+            "cache_read": 633216,
+            "cost_usd": 0.0192
+          }
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-31T01:25:03Z",
+          "seconds": 26,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 986",
+          "findings": {},
+          "usage": {
+            "tokens_in": 3999,
+            "tokens_out": 4318,
+            "cache_write": 0,
+            "cache_read": 407168,
+            "cost_usd": 0.0044
+          }
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 2,
+          "resume": false,
+          "started": "2026-12-31T01:25:31Z",
+          "seconds": 806,
+          "outcome": "handoff",
+          "gate": "-",
+          "next": "implement 941",
+          "findings": {
+            "domain": 1
+          },
+          "usage": {
+            "tokens_in": 94915,
+            "tokens_out": 70249,
+            "cache_write": 0,
+            "cache_read": 2988288,
+            "cost_usd": 0.2675
+          }
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T01:38:59Z",
+          "seconds": 43,
+          "outcome": "gate",
+          "gate": "question",
+          "next": "answer the questions",
+          "findings": {},
+          "usage": {
+            "tokens_in": 56424,
+            "tokens_out": 5281,
+            "cache_write": 0,
+            "cache_read": 440064,
+            "cost_usd": 0.013
+          }
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-31T04:14:52Z",
+          "seconds": 23,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 986",
+          "findings": {},
+          "usage": {
+            "tokens_in": 2275,
+            "tokens_out": 3863,
+            "cache_write": 0,
+            "cache_read": 401408,
+            "cost_usd": 0.0039
+          }
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 3,
+          "resume": false,
+          "started": "2026-12-31T04:15:18Z",
+          "seconds": 1703,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 986",
+          "findings": {},
+          "usage": {
+            "tokens_in": 63309,
+            "tokens_out": 71274,
+            "cache_write": 0,
+            "cache_read": 1945216,
+            "cost_usd": 0.2257
+          }
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T04:43:44Z",
+          "seconds": 222,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {},
+          "usage": {
+            "tokens_in": 48411,
+            "tokens_out": 6722,
+            "cache_write": 0,
+            "cache_read": 929920,
+            "cost_usd": 0.0141
+          }
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T04:47:30Z",
+          "seconds": 487,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: AC3",
+          "findings": {},
+          "usage": {
+            "tokens_in": 96784,
+            "tokens_out": 26440,
+            "cache_write": 0,
+            "cache_read": 2995328,
+            "cost_usd": 0.0394
+          }
+        }
+      ],
+      "usage": {
+        "tokens_in": 762966,
+        "tokens_out": 322303,
+        "cache_write": 0,
+        "cache_read": 33880960,
+        "cost_usd": 0.9701
+      }
+    },
+    {
+      "id": 942,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "987",
+      "lead_seconds": 6392,
+      "agent_seconds": {
+        "analyst": 613,
+        "developer": 2082,
+        "reviewer": 2974,
+        "deployer": 475,
+        "tester": 3282
+      },
+      "gates": [],
+      "wait_seconds": 13935,
+      "merge_queue_seconds": 3,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC3, 6 Decided",
+      "verified": {
+        "env": "sandbox",
+        "pass": 2,
+        "fail": 0,
+        "not_verified": 1
+      },
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "its manual QA scripts opened sandbox-only mandates with no `**Environment:** sandbox` line"
+        },
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "Task 3 kept pre-lease append points and omitted the test assertions the merged lease fixtures move"
+        },
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "Task 3 test list named neither SandboxPublicListingEndpointsTest nor VisitOfferPageReadsTest, both failing on the new fixtures"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 3 test list: also updated SandboxPublicListingEndpointsTest and VisitOfferPageReadsTest expectations for the new public closed listings and the busy Agent's home sent offers"
+        },
+        {
+          "agent": "deployer",
+          "kind": "env",
+          "text": "ndopify-sandbox-main deployment run 52915830426 failed attempt 1 and passed on restart attempt 2/3"
+        },
+        {
+          "agent": "tester",
+          "kind": "tooling",
+          "text": "playwright-cli open defaulted to the chrome channel, so PLAYWRIGHT_MCP_BROWSER=chromium was needed"
+        },
+        {
+          "agent": "tester",
+          "kind": "env",
+          "text": "sandbox origins allowlist blocked https://fonts.googleapis.com (page still rendered)"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T04:51:10Z",
+          "seconds": 613,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 942",
+          "findings": {},
+          "usage": {
+            "tokens_in": 307171,
+            "tokens_out": 137373,
+            "cache_write": 0,
+            "cache_read": 29227008,
+            "cost_usd": 0.2162
+          }
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T05:01:42Z",
+          "seconds": 2082,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 987",
+          "findings": {},
+          "usage": {
+            "tokens_in": 293850,
+            "tokens_out": 91083,
+            "cache_write": 0,
+            "cache_read": 24378240,
+            "cost_usd": 0.1719
+          }
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-31T05:36:27Z",
+          "seconds": 2974,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 987",
+          "findings": {},
+          "usage": {
+            "tokens_in": 164027,
+            "tokens_out": 27712,
+            "cache_write": 0,
+            "cache_read": 3305984,
+            "cost_usd": 0.2359
+          }
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T06:26:04Z",
+          "seconds": 475,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {},
+          "usage": {
+            "tokens_in": 390021,
+            "tokens_out": 8808,
+            "cache_write": 0,
+            "cache_read": 515968,
+            "cost_usd": 0.0653
+          }
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T06:34:02Z",
+          "seconds": 3282,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: AC3",
+          "findings": {},
+          "usage": {
+            "tokens_in": 90876,
+            "tokens_out": 26532,
+            "cache_write": 0,
+            "cache_read": 4769280,
+            "cost_usd": 0.0439
+          }
+        }
+      ],
+      "usage": {
+        "tokens_in": 1245945,
+        "tokens_out": 291508,
+        "cache_write": 0,
+        "cache_read": 62196480,
+        "cost_usd": 0.7332
+      }
+    },
+    {
+      "id": 943,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "988",
+      "lead_seconds": 16432,
+      "agent_seconds": {
+        "analyst": 2905,
+        "developer": 6120,
+        "reviewer": 3687,
+        "deployer": 2110,
+        "tester": 1093
+      },
+      "gates": [],
+      "wait_seconds": 20327,
+      "merge_queue_seconds": 2,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC1, AC4, 7 Decided",
+      "verified": {
+        "env": "test",
+        "pass": 0,
+        "fail": 0,
+        "not_verified": 2
+      },
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "Task 3 SandboxAgentStats snippet had a cross-module smart cast on Mandate.closedAt that failed compile and now uses closedAt?.let"
+        },
+        {
+          "agent": "developer",
+          "kind": "tooling",
+          "text": "first mvn AgentStatsEndpointTest run stayed alive ~16 min after surefire finished, rerun took 3.5 min"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 2 (templates stay unchanged): updated the Thymeleaf comment in performance.html since total now marks the closed-deals and commissions totals (DOC-3)"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "tooling",
+          "text": "intermittent \"Permission denied: shell\" on git merge-base / rm -rf"
+        },
+        {
+          "agent": "tester",
+          "kind": "env",
+          "text": "test server returned HTTP 503 Application Error after the f5232df7 deploy, failing the set-up and clean-up scripts"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T07:00:26Z",
+          "seconds": 2905,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 943",
+          "findings": {},
+          "usage": {
+            "tokens_in": 190426,
+            "tokens_out": 56449,
+            "cache_write": 0,
+            "cache_read": 12525184,
+            "cost_usd": 0.1
+          }
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T07:49:10Z",
+          "seconds": 6120,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 988",
+          "findings": {},
+          "usage": {
+            "tokens_in": 237297,
+            "tokens_out": 68796,
+            "cache_write": 0,
+            "cache_read": 19745920,
+            "cost_usd": 0.1361
+          }
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-31T09:31:12Z",
+          "seconds": 3687,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 988",
+          "findings": {},
+          "usage": {
+            "tokens_in": 98246,
+            "tokens_out": 22549,
+            "cache_write": 0,
+            "cache_read": 3080192,
+            "cost_usd": 0.1773
+          }
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T10:32:41Z",
+          "seconds": 2110,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {},
+          "usage": {
+            "tokens_in": 33679,
+            "tokens_out": 5703,
+            "cache_write": 0,
+            "cache_read": 863744,
+            "cost_usd": 0.0111
+          }
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T11:07:55Z",
+          "seconds": 1093,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: AC1, AC4",
+          "findings": {},
+          "usage": {
+            "tokens_in": 71175,
+            "tokens_out": 16607,
+            "cache_write": 0,
+            "cache_read": 1749504,
+            "cost_usd": 0.0259
+          }
+        }
+      ],
+      "usage": {
+        "tokens_in": 630823,
+        "tokens_out": 170104,
+        "cache_write": 0,
+        "cache_read": 37964544,
+        "cost_usd": 0.4504
+      }
+    },
+    {
+      "id": 958,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "989",
+      "lead_seconds": 8432,
+      "agent_seconds": {
+        "analyst": 2141,
+        "developer": 3926,
+        "reviewer": 1076,
+        "deployer": 167,
+        "tester": 242
+      },
+      "gates": [],
+      "wait_seconds": 36759,
+      "merge_queue_seconds": 3,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "5 Decided",
+      "verified": {
+        "env": "test",
+        "pass": 0,
+        "fail": 0,
+        "not_verified": 1
+      },
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "the prototype fold step omitted the #738 comment hunk in docs/prototype/partner-central/v2/assets/js/partner-central.js"
+        },
+        {
+          "agent": "developer",
+          "kind": "env",
+          "text": "a Maven test invocation with -Dtest also runs page-script-tests, which fail unless every template test wrote its fixture"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "File Structure: also updated templates/offer/received.html's header comment and OriginRulesTest's anchor sample to the remaining heading (DOC-2/DOC-3)"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 3 Step 1: ran format, compile and the touched test classes before the push instead of verify.full (skill \u00a73), CI ran the full verify"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "tooling",
+          "text": "gh pr review --approve refused self-approval (developer and user share the wutsi identity)"
+        },
+        {
+          "agent": "tester",
+          "kind": "env",
+          "text": "TEST server answered HTTP 503 (Heroku Application Error), so scripts/qa-setup.py failed at its sign-in step and the bug's reproduction could not be replayed"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T11:26:05Z",
+          "seconds": 2141,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 958",
+          "findings": {},
+          "usage": {
+            "tokens_in": 151325,
+            "tokens_out": 31700,
+            "cache_write": 0,
+            "cache_read": 4101627,
+            "cost_usd": 0.054
+          }
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T12:02:07Z",
+          "seconds": 3926,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 989",
+          "findings": {},
+          "usage": {
+            "tokens_in": 180828,
+            "tokens_out": 44936,
+            "cache_write": 0,
+            "cache_read": 12703744,
+            "cost_usd": 0.0922
+          }
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-31T13:07:37Z",
+          "seconds": 1076,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 989",
+          "findings": {},
+          "usage": {
+            "tokens_in": 91415,
+            "tokens_out": 15189,
+            "cache_write": 0,
+            "cache_read": 2345856,
+            "cost_usd": 0.142
+          }
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T13:25:36Z",
+          "seconds": 167,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {},
+          "usage": {
+            "tokens_in": 34837,
+            "tokens_out": 5902,
+            "cache_write": 0,
+            "cache_read": 551552,
+            "cost_usd": 0.0104
+          }
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T13:28:26Z",
+          "seconds": 242,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: BUG",
+          "findings": {},
+          "usage": {
+            "tokens_in": 97007,
+            "tokens_out": 35682,
+            "cache_write": 0,
+            "cache_read": 3472640,
+            "cost_usd": 0.0464
+          }
+        }
+      ],
+      "usage": {
+        "tokens_in": 555412,
+        "tokens_out": 133409,
+        "cache_write": 0,
+        "cache_read": 23175419,
+        "cost_usd": 0.345
+      }
+    },
+    {
+      "id": 959,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "990",
+      "lead_seconds": 2145,
+      "agent_seconds": {
+        "analyst": 572,
+        "developer": 840,
+        "reviewer": 378,
+        "deployer": 191,
+        "tester": 114
+      },
+      "gates": [],
+      "wait_seconds": 45191,
+      "merge_queue_seconds": 3,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC3, AC8, 3 Decided",
+      "verified": {
+        "env": "test",
+        "pass": 0,
+        "fail": 0,
+        "not_verified": 2
+      },
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "Task 1\u20133 test snippets named fixtures and ids absent from the merged code (`offer()`, `receivedSummary`, 8011 vs 8010, the wrong href test)"
+        },
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "Task 2 AC3/AC4/AC6 snippets conflicted with the fixture agents once the default listing became another Agent's"
+        },
+        {
+          "agent": "developer",
+          "kind": "tooling",
+          "text": "stale compiled ReceivedOfferTemplateTest in target/test-classes failed the first full verify until deleted"
+        },
+        {
+          "agent": "developer",
+          "kind": "kit",
+          "text": "plan Task 3 placed the received-link block in the AC5 test while it sits in the AC4 test"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 2 showPage role resolution: resolved the Listing's Agent from offer.sellerAgentId when the listing read fails, keeping the existing failed-listing-read test and the plan's showListingSide KDoc"
+        },
+        {
+          "agent": "tester",
+          "kind": "env",
+          "text": "the TEST ndopify-server answered HTTP 503 (Heroku Application Error), so qa-setup.py's QA sign-in failed and qa-cleanup.py failed too"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T13:30:35Z",
+          "seconds": 572,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 959",
+          "findings": {},
+          "usage": {
+            "tokens_in": 224126,
+            "tokens_out": 92207,
+            "cache_write": 0,
+            "cache_read": 22619392,
+            "cost_usd": 0.1568
+          }
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T13:40:32Z",
+          "seconds": 840,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 990",
+          "findings": {},
+          "usage": {
+            "tokens_in": 356949,
+            "tokens_out": 93650,
+            "cache_write": 0,
+            "cache_read": 32461440,
+            "cost_usd": 0.2071
+          }
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-31T13:54:36Z",
+          "seconds": 378,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 990",
+          "findings": {},
+          "usage": {
+            "tokens_in": 170267,
+            "tokens_out": 29073,
+            "cache_write": 0,
+            "cache_read": 5885184,
+            "cost_usd": 0.2994
+          }
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T14:00:57Z",
+          "seconds": 191,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {},
+          "usage": {
+            "tokens_in": 42706,
+            "tokens_out": 6218,
+            "cache_write": 0,
+            "cache_read": 1172352,
+            "cost_usd": 0.0137
+          }
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T14:04:11Z",
+          "seconds": 114,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: AC3, AC8",
+          "findings": {},
+          "usage": {
+            "tokens_in": 63789,
+            "tokens_out": 15515,
+            "cache_write": 0,
+            "cache_read": 1299584,
+            "cost_usd": 0.0228
+          }
+        }
+      ],
+      "usage": {
+        "tokens_in": 857837,
+        "tokens_out": 236663,
+        "cache_write": 0,
+        "cache_read": 63437952,
+        "cost_usd": 0.6998
+      }
+    },
+    {
+      "id": 977,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "991",
+      "lead_seconds": 1210,
+      "agent_seconds": {
+        "analyst": 263,
+        "developer": 379,
+        "reviewer": 273,
+        "deployer": 187,
+        "tester": 287
+      },
+      "gates": [],
+      "wait_seconds": 47336,
+      "merge_queue_seconds": 3,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "4 Decided",
+      "verified": {
+        "env": "test",
+        "pass": 0,
+        "fail": 0,
+        "not_verified": 1
+      },
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "Task 1/2/3 test commands run page-script-tests after -Dtest only, failing on missing template fixtures until the full suite runs"
+        },
+        {
+          "agent": "tester",
+          "kind": "env",
+          "text": "TEST ndopify-server answered HTTP 503 (Heroku Application Error) to the QA sign-in, so the set-up, script and clean-up failed"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T14:05:29Z",
+          "seconds": 263,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 977",
+          "findings": {},
+          "usage": {
+            "tokens_in": 190404,
+            "tokens_out": 51024,
+            "cache_write": 0,
+            "cache_read": 7096832,
+            "cost_usd": 0.0805
+          }
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T14:10:13Z",
+          "seconds": 379,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 991",
+          "findings": {},
+          "usage": {
+            "tokens_in": 165514,
+            "tokens_out": 31415,
+            "cache_write": 0,
+            "cache_read": 8142208,
+            "cost_usd": 0.0681
+          }
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-31T14:16:35Z",
+          "seconds": 273,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 991",
+          "findings": {},
+          "usage": {
+            "tokens_in": 88645,
+            "tokens_out": 20804,
+            "cache_write": 0,
+            "cache_read": 2606208,
+            "cost_usd": 0.157
+          }
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T14:21:11Z",
+          "seconds": 187,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {},
+          "usage": {
+            "tokens_in": 44842,
+            "tokens_out": 4453,
+            "cache_write": 0,
+            "cache_read": 865280,
+            "cost_usd": 0.012
+          }
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-31T14:24:21Z",
+          "seconds": 287,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: BUG",
+          "findings": {},
+          "usage": {
+            "tokens_in": 92500,
+            "tokens_out": 27708,
+            "cache_write": 0,
+            "cache_read": 3236224,
+            "cost_usd": 0.0402
+          }
+        }
+      ],
+      "usage": {
+        "tokens_in": 581905,
+        "tokens_out": 135404,
+        "cache_write": 0,
+        "cache_read": 21946752,
+        "cost_usd": 0.3578
+      }
+    }
+  ],
+  "anomalies": [
+    "#943 reviewer session ses_d348f96a3ffejON15hG8aYOEz9: unknown note kind worked around via gh pr diff",
+    "#958 reviewer session ses_d33c97862ffenK7sEQCgq41keE: unknown note kind verdict posted as --comment"
+  ],
+  "unparsed_lines": [],
+  "comparison": {
+    "sprint": "2026-12-30-commissions-and-offers",
+    "previous": [
+      "2026-12-25-demo-renewal-and-sandbox-rename",
+      "2026-12-25-visit-card-and-demo-visits",
+      "2026-12-26-offer-proposal-resend",
+      "2026-12-28-mandate-offer-assignment-stats",
+      "2026-12-29-lease-agreement",
+      "2026-12-29-test-verification",
+      "2026-12-30-closing-commission-and-bot-cancel"
+    ],
+    "sprints": [
+      {
+        "sprint": "2026-12-25-demo-renewal-and-sandbox-rename",
+        "shipped": 2,
+        "active_seconds_per_shipped": 2962,
+        "lead_seconds_median": 2952,
+        "agent_seconds_per_shipped": 2908,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 892,
+        "merge_queue_seconds_per_shipped": 6,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.5,
+        "revises_per_shipped": 1.0,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 2.0,
+        "cost_usd_per_shipped": null
+      },
+      {
+        "sprint": "2026-12-25-visit-card-and-demo-visits",
+        "shipped": 2,
+        "active_seconds_per_shipped": 408,
+        "lead_seconds_median": 706,
+        "agent_seconds_per_shipped": 653,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 0,
+        "merge_queue_seconds_per_shipped": 44,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.0,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0,
+        "cost_usd_per_shipped": null
+      },
+      {
+        "sprint": "2026-12-26-offer-proposal-resend",
+        "shipped": 3,
+        "active_seconds_per_shipped": 3077,
+        "lead_seconds_median": 2062,
+        "agent_seconds_per_shipped": 3223,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 1739,
+        "merge_queue_seconds_per_shipped": 6,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.33,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0,
+        "cost_usd_per_shipped": null
+      },
+      {
+        "sprint": "2026-12-28-mandate-offer-assignment-stats",
+        "shipped": 3,
+        "active_seconds_per_shipped": 974,
+        "lead_seconds_median": 1804,
+        "agent_seconds_per_shipped": 1921,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 0,
+        "merge_queue_seconds_per_shipped": 4,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.0,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0,
+        "cost_usd_per_shipped": null
+      },
+      {
+        "sprint": "2026-12-29-lease-agreement",
+        "shipped": 4,
+        "active_seconds_per_shipped": 3506,
+        "lead_seconds_median": 3373,
+        "agent_seconds_per_shipped": 3695,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 3754,
+        "merge_queue_seconds_per_shipped": 2,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.25,
+        "revises_per_shipped": 0.75,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.25,
+        "cost_usd_per_shipped": null
+      },
+      {
+        "sprint": "2026-12-29-test-verification",
+        "shipped": 4,
+        "active_seconds_per_shipped": 13360,
+        "lead_seconds_median": 4996,
+        "agent_seconds_per_shipped": 4055,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 7207,
+        "merge_queue_seconds_per_shipped": 10,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.75,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0,
+        "cost_usd_per_shipped": null
+      },
+      {
+        "sprint": "2026-12-30-closing-commission-and-bot-cancel",
+        "shipped": 1,
+        "active_seconds_per_shipped": 2078,
+        "lead_seconds_median": 1946,
+        "agent_seconds_per_shipped": 1976,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 0,
+        "merge_queue_seconds_per_shipped": 2,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 1.0,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0,
+        "cost_usd_per_shipped": 0.37
+      }
+    ],
+    "current": {
+      "shipped": 6,
+      "active_seconds_per_shipped": 8139,
+      "lead_seconds_median": 7412,
+      "agent_seconds_per_shipped": 6893,
+      "gate_seconds_per_shipped": 1562,
+      "wait_seconds_per_shipped": 27258,
+      "merge_queue_seconds_per_shipped": 3,
+      "stopped_seconds_per_shipped": 0,
+      "review_rounds_per_shipped": 1.33,
+      "revises_per_shipped": 0.83,
+      "handoffs_per_shipped": 0.0,
+      "findings_per_shipped": 0.33,
+      "cost_usd_per_shipped": 0.59
+    },
+    "median": {
+      "shipped": 3,
+      "active_seconds_per_shipped": 2962,
+      "lead_seconds_median": 2062,
+      "agent_seconds_per_shipped": 2908,
+      "gate_seconds_per_shipped": 0,
+      "wait_seconds_per_shipped": 892,
+      "merge_queue_seconds_per_shipped": 6,
+      "stopped_seconds_per_shipped": 0,
+      "review_rounds_per_shipped": 1.0,
+      "revises_per_shipped": 0.75,
+      "handoffs_per_shipped": 0.0,
+      "findings_per_shipped": 0.0,
+      "cost_usd_per_shipped": 0.37
+    },
+    "change_pct": {
+      "shipped": 100,
+      "active_seconds_per_shipped": 175,
+      "lead_seconds_median": 259,
+      "agent_seconds_per_shipped": 137,
+      "gate_seconds_per_shipped": null,
+      "wait_seconds_per_shipped": 2956,
+      "merge_queue_seconds_per_shipped": -50,
+      "stopped_seconds_per_shipped": null,
+      "review_rounds_per_shipped": 33,
+      "revises_per_shipped": 11,
+      "handoffs_per_shipped": null,
+      "findings_per_shipped": null,
+      "cost_usd_per_shipped": 59
+    },
+    "improved": 2,
+    "comparable": 13
+  }
+}
