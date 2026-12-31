@@ -51,11 +51,6 @@
     font-size: var(--step-hint);
 }
 
-.offer-row__answer {
-    margin-top: var(--space-1);
-    font-size: var(--step-hint);
-}
-
 /* ---------- The match's offer fragment and its action (search mandate page) ---------- */
 
 /* #630: the offer shares the visit's `.match-fragment` layout (visit.css, copied from the approved PRD-001 prototype

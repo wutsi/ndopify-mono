@@ -49,8 +49,6 @@
   never linked. Failing, the offers' read leaves the cards without offer lines and the section says they are
   unavailable, never "Aucune offre". The deleted-draft flash ("offerOutcomeText" / "offerOutcomeStyle") shows beside
   the offers warning.
-  "receivedOfferSection" is a CLOSED listing mandate's slim Offres reçues list (ReceivedOfferSectionView, #516): its
-  rows newest first, or its "unavailable"; null on any other mandate.
   "mandateListing" is a signed listing mandate's *L'annonce* section (MandateListingView: the creation control until
   a listing exists, then the shared Listing card (`fragments/listing-card`), with *Modifier l'annonce* in the section
   head on a draft only), null for any other mandate;
@@ -785,15 +783,6 @@
                         <th:block th:replace="~{fragments/listing-card :: card(${ml.card}, true)}"></th:block>
                     </th:block>
                 </section>
-
-                <!--/*
-                    #516/#596: a CLOSED listing mandate's slim *Offres reçues* list; a published or under-offer listing
-                    has no thread, its received offers sit on its clients' cards. "receivedOfferSection" is null on any
-                    other mandate, unavailable when the offers can't be read (never "Aucune offre").
-                */-->
-                <th:block th:if="${receivedOfferSection != null}">
-                    <th:block th:replace="~{fragments/mandate-offers-received :: offers(${receivedOfferSection}, ${m.id})}"></th:block>
-                </th:block>
 
                 <section class="section co-brokerage" aria-labelledby="co-brokerage-title"
                          th:if="${m.coBrokerage != null}" data-co-brokerage>

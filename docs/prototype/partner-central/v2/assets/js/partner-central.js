@@ -5116,7 +5116,7 @@
         ],
         // #738: the CLOSED listing mandate 314 (listing 4025, closed on offer 8007): read-only history. Only the
         // accepted client (Béatrice Ngo, the deal's offer 8007) and the refused one are shown; the proposed and
-        // expired fixtures below are omitted and not counted. Its slim *Offres reçues* list stays unchanged.
+        // expired fixtures below are omitted and not counted. Their cards are the only received offers (#958).
         314: [
             { id: "9020", mandateId: "313", client: "Béatrice Ngo", sentAt: -51, answer: "ACCEPTED", answeredAt: -49,
                 offer: { id: "8007", status: "ACCEPTED" } },
@@ -5392,7 +5392,8 @@
         var activeListingMandate = state.status === "APPROVED" || state.status === "UNDER_OFFER";
         // #596: the approved offers- and visits-unavailable states. A failed read leaves the cards without that
         // information — no offer lines, or no visits — and the section says so; it never reads as an empty list.
-        var offersUnavailable = params.get("offers") === "unavailable";
+        var offersUnavailable = params.get("offers") === "unavailable" ||
+            params.get("state") === "closed-offer-unavailable";
         var visitsUnavailable = params.get("visits") === "unavailable";
         var matches = listingProposalsOf(mandateId);
         // #738: on an ended mandate only answered proposals are history: proposed and expired are omitted and not
@@ -5450,6 +5451,7 @@
         if (offersUnavailable) {
             var reload = "mandate.html?id=" + encodeURIComponent(mandateId);
             if (params.get("listing")) reload += "&listing=" + encodeURIComponent(params.get("listing"));
+            if (params.get("state") === "closed-offer-unavailable") reload += "&state=closed-offer-unavailable";
             $("[data-proposals-offers-reload]", offersAlert).href = reload;
         }
         $("[data-proposals-visits-unavailable]", box).hidden = !visitsUnavailable;
@@ -6643,65 +6645,6 @@
             return list[0] || null;
         }
 
-        // #596: a published or under-offer listing keeps no *Offres reçues* thread — each client's newest received
-        // offer sits on its card instead. Only a CLOSED listing mandate keeps the slim *Offres reçues* list: the
-        // mandate's offers, newest first, without the thread's intro, panels or actions.
-        function renderOffers() {
-            var section = $("[data-offers]");
-            if (!section) return;
-            var state = stateOf(id);
-            var listingSide = MANDATES[id].party === "bailleur";
-            // #557: a search mandate has no Offres thread: its offers ride on the match cards (Suivi des correspondances).
-            if (!listingSide) {
-                section.hidden = true;
-                return;
-            }
-            var listingId = state.closedListingId || (cardListingOf(id) || {}).id;
-            var show = state.status === "CLOSED" && !!listingId;
-            section.hidden = !show;
-            if (!show) return;
-            $("[data-offers-title]", section).textContent = "Offres reçues";
-            var list = $("[data-offer-list]", section);
-            var empty = $("[data-offers-empty]", section);
-            var error = $("[data-offers-error]", section);
-            empty.textContent = "Aucune offre reçue : ce mandat a été clôturé sans offre.";
-            error.textContent = "Les offres de cette annonce ne peuvent pas être lues pour le moment.";
-            if (closedSample && closedSample.offerUnavailable) {
-                list.hidden = true;
-                empty.hidden = true;
-                error.hidden = false;
-                return;
-            }
-            error.hidden = true;
-            var offers = offersOfListing(listingId);
-            var template = $("[data-offers-template]", section);
-            list.textContent = "";
-            offers.forEach(function (offer) {
-                var item = template.content.firstElementChild.cloneNode(true);
-                // The deal's own offer reads its close on the mandate's close date; every other received offer keeps
-                // the date of its last step.
-                var dealOffer = String(offer.id) === String(state.dealOfferId);
-                var link = $("[data-offer-link]", item);
-                // #765: the received-offer page returns to this closed listing's *Offres reçues* list.
-                link.href = withBack("offer/received.html?id=" + encodeURIComponent(offer.id) +
-                    "&state=" + (dealOffer ? (isSale(id) ? "closed-sale" : "closed")
-                        : (RECEIVED_OFFER_STATES[offer.status] || "with-owner")),
-                    mandateBack("#offers-title"));
-                link.textContent = "Offre n° " + offerNumber(offer.id) + " · " + offerAmount(offer, true);
-                var tag = dealOffer ? ["Clôturée", "success"] : receivedOfferTag(offer.status);
-                var pill = $("[data-offer-tag]", item);
-                pill.textContent = tag[0];
-                pill.className = "status-tag status-tag--" + tag[1];
-                $("[data-offer-date]", item).textContent = dealOffer
-                    ? "clôturée le " + formatShortDate(state.closedAt)
-                    : offerDateText(offer, true);
-                $("[data-offer-context]", item).textContent = offer.buyerName || "un client";
-                list.appendChild(item);
-            });
-            list.hidden = offers.length === 0;
-            empty.hidden = offers.length > 0;
-        }
-
         // #520: a failed offer read of a closed mandate says so in its own Offre section instead of an empty or
         // broken list; #924 drops the closed alert's own offer line and leaves the main Offer out.
         function renderClosedOffer(state) {
@@ -6868,7 +6811,6 @@
             renderTerms(state);
             renderCoBrokerage(state);
             renderVisitFee(state);
-            renderOffers();
 
             $("[data-close]").hidden = closed;
         }
@@ -8002,7 +7944,7 @@
             var listingClosed = !!listingState &&
                 (listingState.status === "CLOSED" || listingState.status === "CANCELLED");
             defaultBack = "../mandate.html?id=" + encodeURIComponent(record.listingMandateId) +
-                (listingClosed ? "" : "&listing=published#offers-title");
+                (listingClosed ? "" : "&listing=published#proposals-title");
         } else {
             defaultBack = "../index.html#mandates-title";
         }
@@ -12601,12 +12543,12 @@
         }
         function defaultReceivedBack(offer, mandateOverride) {
             var listingMandateId = mandateOverride || (offer && offer.listingMandateId);
-            if (!listingMandateId) return "../mandate.html?id=203&listing=published#offers-title";
+            if (!listingMandateId) return "../mandate.html?id=203&listing=published#proposals-title";
             var listingState = MANDATES[listingMandateId] ? stateOf(listingMandateId) : null;
             var closed = !!listingState &&
                 (listingState.status === "CLOSED" || listingState.status === "CANCELLED");
             return "../mandate.html?id=" + encodeURIComponent(listingMandateId) +
-                (closed ? "#offers-title" : "&listing=published#offers-title");
+                (closed ? "#proposals-title" : "&listing=published#proposals-title");
         }
         var HASH = "7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd";
         var STATES = {

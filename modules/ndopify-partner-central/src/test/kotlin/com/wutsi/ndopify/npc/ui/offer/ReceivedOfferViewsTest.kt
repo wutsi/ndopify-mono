@@ -1,8 +1,5 @@
 package com.wutsi.ndopify.npc.ui.offer
 
-import com.wutsi.ndopify.mandate.dto.Mandate
-import com.wutsi.ndopify.mandate.dto.MandateStatus
-import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
@@ -32,12 +29,6 @@ class ReceivedOfferViewsTest {
         const val OWNER_HASH = "3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51"
     }
 
-    private val mandate: Mandate = com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE.copy(
-        id = 203,
-        mandateType = MandateType.LISTING,
-        listingType = com.wutsi.ndopify.listing.dto.ListingType.RENTAL,
-        status = MandateStatus.APPROVED,
-    )
     private val listing = RENTAL.copy(id = 3012, mandateId = 203)
 
     private val withAgent = SIGNED_OFFER.copy(
@@ -331,90 +322,9 @@ class ReceivedOfferViewsTest {
     }
 
     @Test
-    fun `the thread row dates the fall-through with its reason`() {
-        val row = ReceivedOfferViews.section(
-            listOf(
-                summary(OfferStatus.OWNER_APPROVED).copy(
-                    closedAt = OfferFixtures.CLOSED,
-                    closeReason = OfferCloseReason.FALL_THROUGH,
-                    fallThroughReason = OfferFallThroughReason.FINANCING_DECLINED,
-                ),
-            ),
-            mandate,
-            FORMATTER,
-        ).rows.single()
-
-        assertEquals(MandateRules.Tag("Annulée", "error"), row.tag)
-        assertEquals(
-            "sans suite le ${FORMATTER.date(OfferFixtures.CLOSED)} · Financement de l'acheteur refusé",
-            row.dateLine,
-        )
-        assertNull(row.answer)
-    }
-
-    @Test
-    fun `the thread lists the received offers newest first with B's tone`() {
-        val section = ReceivedOfferViews.section(
-            listOf(
-                summary(OfferStatus.OWNER_APPROVED, modifiedAt = OfferFixtures.CREATED),
-                summary(
-                    OfferStatus.CLOSED_BY_ACCEPTANCE,
-                    id = 8009,
-                    modifiedAt = OfferFixtures.DECIDED,
-                    closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
-                ),
-            ),
-            mandate,
-            FORMATTER,
-        )
-
-        assertFalse(section.unavailable)
-        assertEquals(listOf(8009L, 8010L), section.rows.map { it.id })
-        val closed = section.rows.first()
-        assertEquals("/mandates/203/offers-received/8009?back=/mandates/203%23offers-title", closed.href)
-        assertEquals(MandateRules.Tag("Refusée", "neutral"), closed.tag)
-        assertEquals("Ariane Tchouta", closed.customerName)
-        assertEquals(MandateLabels.price(RENTAL_SUMMARY.price, FORMATTER), closed.price)
-        assertTrue(closed.dateLine.contains("fermée par l'acceptation"))
-
-        val approved = section.rows.last()
-        assertEquals(MandateRules.Tag("Acceptée", "success"), approved.tag)
-        assertEquals(
-            "Le propriétaire a accepté : les deux mandats sont sous offre, l'annonce reste visible et visitable.",
-            approved.answer,
-        )
-    }
-
-    @Test
     fun `the closure wording is shared with the offer labels`() {
-        val section = ReceivedOfferViews.section(
-            listOf(
-                summary(
-                    OfferStatus.CLOSED_BY_ACCEPTANCE,
-                    id = 8009,
-                    closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
-                ),
-                summary(
-                    OfferStatus.CLOSED_BY_ACCEPTANCE,
-                    id = 8011,
-                    closeReason = OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER,
-                ),
-            ),
-            mandate,
-            FORMATTER,
-        )
-        val rows = section.rows.associateBy { it.id }
-
         assertEquals("fermée par l'acceptation d'une autre offre", OfferLabels.closeReasonText(OfferCloseReason.OTHER_OFFER_ACCEPTED))
         assertEquals("votre client a accepté une autre offre", OfferLabels.closeReasonText(OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER))
-        assertEquals(
-            "fermée par l'acceptation d'une autre offre · fermée le " + FORMATTER.date(OfferFixtures.DECIDED),
-            rows.getValue(8009).dateLine,
-        )
-        assertEquals(
-            "votre client a accepté une autre offre · fermée le " + FORMATTER.date(OfferFixtures.DECIDED),
-            rows.getValue(8011).dateLine,
-        )
     }
 
     @Test
@@ -447,31 +357,16 @@ class ReceivedOfferViewsTest {
     }
 
     @Test
-    fun `AC3 - a closed listing's received-offer row returns to its offers list`() {
-        val closed = ReceivedOfferViews.section(
-            listOf(
-                summary(
-                    OfferStatus.CLOSED_BY_ACCEPTANCE,
-                    id = 8009,
-                    closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
-                ),
-            ),
-            mandate,
-            FORMATTER,
-        ).rows.single()
-
-        assertEquals("/mandates/203/offers-received/8009?back=/mandates/203%23offers-title", closed.href)
-    }
-
-    @Test
-    fun `a match keeps its newest offer`() {
+    fun `AC2 - a match keeps its newest offer and ignores an Offer with no Match`() {
         val older = summary(OfferStatus.OWNER_REFUSED).copy(id = 8001, createdAt = OfferFixtures.DECIDED, modifiedAt = OfferFixtures.DECIDED)
         val newer = summary(OfferStatus.WITH_OWNER).copy(id = 8020)
+        val matchless = summary(OfferStatus.WITH_AGENT).copy(id = 8030, matchId = 0)
 
-        val cards = ReceivedOfferViews.byMatch(listOf(newer, older), 203, FORMATTER)
+        val cards = ReceivedOfferViews.byMatch(listOf(newer, older, matchless), 203, FORMATTER)
 
         assertEquals(1, cards.size)
         assertEquals(8020L, cards.values.single().offerId)
+        assertFalse(cards.containsKey(0L))
     }
 
     @Test
@@ -490,55 +385,10 @@ class ReceivedOfferViewsTest {
     }
 
     @Test
-    fun `the closed list has no next action`() {
-        val section = ReceivedOfferViews.section(listOf(summary(OfferStatus.WITH_AGENT)), mandate, FORMATTER)
-
-        assertEquals(1, section.rows.size)
-        assertFalse(section.unavailable)
-        assertTrue(section.rows.single().dateLine.contains("accord de l'acheteur"))
-    }
-
-    @Test
     fun `a buyer-signed offer has no received state`() {
         val view = view(OfferFixtures.SIGNED_OFFER)
 
         assertEquals("other", view.state)
         assertFalse(view.transmittable)
-    }
-
-    @Test
-    fun `an owner-refused row keeps its date and carries no reason segment`() {
-        val row = ReceivedOfferViews.section(listOf(summary(OfferStatus.OWNER_REFUSED)), mandate, FORMATTER)
-            .rows.single()
-
-        assertEquals("refus le ${FORMATTER.date(OfferFixtures.DECIDED)}", row.dateLine)
-        assertFalse(row.dateLine.contains("Autre"))
-    }
-
-    @Test
-    fun `the with-owner row reads the deadline, the expired one the missed deadline`() {
-        val withOwner = ReceivedOfferViews.section(
-            listOf(summary(OfferStatus.WITH_OWNER).copy(ownerDeadline = OfferFixtures.DEADLINE)),
-            mandate,
-            FORMATTER,
-        ).rows.single()
-        assertEquals("réponse attendue avant le ${FORMATTER.date(OfferFixtures.DEADLINE)}", withOwner.dateLine)
-
-        val expired = ReceivedOfferViews.section(
-            listOf(summary(OfferStatus.EXPIRED).copy(ownerDeadline = OfferFixtures.DEADLINE)),
-            mandate,
-            FORMATTER,
-        ).rows.single()
-        assertEquals("délai dépassé le ${FORMATTER.date(OfferFixtures.DEADLINE)}", expired.dateLine)
-    }
-
-    @Test
-    fun `offers null is unavailable, empty is not`() {
-        assertTrue(ReceivedOfferViews.section(null, mandate, FORMATTER).unavailable)
-        assertTrue(ReceivedOfferViews.section(null, mandate, FORMATTER).rows.isEmpty())
-
-        val empty = ReceivedOfferViews.section(emptyList(), mandate, FORMATTER)
-        assertFalse(empty.unavailable)
-        assertTrue(empty.rows.isEmpty())
     }
 }

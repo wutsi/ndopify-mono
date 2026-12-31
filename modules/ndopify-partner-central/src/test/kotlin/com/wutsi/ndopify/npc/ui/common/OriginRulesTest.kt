@@ -16,7 +16,7 @@ class OriginRulesTest {
             "/mandates/204",
             "/mandates/204#matches-title",
             "/mandates/203#proposals-title",
-            "/mandates/314#offers-title",
+            "/mandates/314#proposals-title",
             "/mandates/203?listing=published#proposals-title",
         ).forEach { value ->
             val origin = OriginRules.of(value)

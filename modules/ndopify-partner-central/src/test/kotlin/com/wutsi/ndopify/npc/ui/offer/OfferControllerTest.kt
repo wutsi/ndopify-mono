@@ -433,11 +433,11 @@ class OfferControllerTest {
     }
 
     @Test
-    fun `delete posts and returns to the mandate`() {
+    fun `AC6 - deleting a draft offer returns to the search mandate's Suivi des correspondances`() {
         val result = mvc.perform(post("/offers/8002/delete")).andReturn()
 
         verify(offerClient).delete(8002L)
-        assertEquals("redirect:/mandates/204#offers-title", result.modelAndView?.viewName)
+        assertEquals("redirect:/mandates/204#matches-title", result.modelAndView?.viewName)
         assertEquals(8002L, result.flashMap[MandateController.OFFER_DELETED])
     }
 
@@ -763,7 +763,7 @@ class OfferControllerTest {
 
         doThrow(conflict("SOMETHING_ELSE")).whenever(offerClient).delete(8002L)
         var result = mvc.perform(post("/offers/8002/delete")).andReturn()
-        assertEquals("redirect:/mandates/204#offers-title", result.modelAndView?.viewName)
+        assertEquals("redirect:/mandates/204#matches-title", result.modelAndView?.viewName)
         assertEquals(MandateController.FAILED, result.flashMap[MandateController.OUTCOME])
 
         doThrow(ResourceAccessException("down")).whenever(offerClient).delete(8002L)
@@ -902,7 +902,7 @@ class OfferControllerTest {
         listOf("/#home-offers-title", "https://evil.example/mandates/203").forEach { back ->
             val result = mvc.perform(post("/offers/8002/delete").param("back", back)).andReturn()
 
-            assertEquals("redirect:/mandates/204#offers-title", result.modelAndView?.viewName, back)
+            assertEquals("redirect:/mandates/204#matches-title", result.modelAndView?.viewName, back)
         }
     }
 
@@ -1600,7 +1600,7 @@ class OfferControllerTest {
         assertEquals("/offers/8002?outcome=changed$homeBack", result.response.redirectedUrl)
 
         result = mvc.perform(post("/offers/8002/delete").param("back", home)).andReturn()
-        assertEquals("/mandates/204#offers-title", result.response.redirectedUrl)
+        assertEquals("/mandates/204#matches-title", result.response.redirectedUrl)
     }
 
     @Test

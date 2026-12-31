@@ -1,12 +1,10 @@
 package com.wutsi.ndopify.npc.ui.offer
 
 import com.wutsi.ndopify.listing.dto.Listing
-import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
-import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
@@ -18,17 +16,16 @@ import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 
 /**
- * Builds agent B's offer page and a listing mandate's *Offres reçues* thread from ndopify-server's offer(s).
+ * Builds agent B's offer page and a listing mandate's received-offer card lines from ndopify-server's offer(s).
  *
  * The page shows the offer's parties (#629), then the buyer's frozen terms in full amounts and the listing as read
  * now. The owner's answer adds its date, its reason and its *Précisions*; the dates list keeps the handoff, the
  * owner's decision, the refusal and the close. B follows the owner's answer and transmits a fallback offer (one
  * still with the listing's agent because the automatic hand-off failed); he never accepts for him and never edits
  * (an admin only reads). An ended listing mandate's page (`readOnly`, #779) is consult-only: it keeps its past/neutral
- * tags and never offers the transmission, while the active page is unchanged. The thread keeps the received offers
- * newest first, names the buyer, and leaves the next action to each match card's offer ([byMatch]). [section] null is
- * *unavailable*, never an empty thread. Both a card's and a thread row's link carry the listing mandate origin as
- * `back` (#765): *proposals-title* from [byMatch], *Offres reçues*' *offers-title* from [section].
+ * tags and never offers the transmission, while the active page is unchanged. Each match card carries its Match's
+ * newest Offer ([byMatch]); its link carries the listing mandate origin as `back` (#765), `#proposals-title`
+ * (#596, #958).
  */
 object ReceivedOfferViews {
     fun of(
@@ -125,82 +122,11 @@ object ReceivedOfferViews {
                 )
             }
 
-    /**
-     * The thread: the offers received on the listing mandate, newest first, each row a plain summary. [offers] null
-     * is unavailable. The thread carries no next action and no acting input: the offer waiting for B sits on its match
-     * card ([byMatch]).
-     */
-    fun section(
-        offers: List<OfferSummary>?,
-        listingMandate: Mandate,
-        formatter: TenantFormatter,
-    ): ReceivedOfferSectionView {
-        if (offers == null) return ReceivedOfferSectionView(rows = emptyList(), unavailable = true)
-        val rows = offers
-            .sortedWith(compareByDescending<OfferSummary> { it.modifiedAt.time }.thenByDescending { it.id })
-            .map { offer -> row(offer, listingMandate.id, formatter) }
-        return ReceivedOfferSectionView(rows = rows, unavailable = false)
-    }
-
-    private fun row(offer: OfferSummary, listingMandateId: Long, formatter: TenantFormatter): ReceivedOfferRowView {
-        val fellThrough = OfferRules.fellThrough(offer.status, offer.closedAt, offer.closeReason)
-        val closed = OfferRules.ended(offer.status, offer.closedAt) && !fellThrough
-        return ReceivedOfferRowView(
-            id = offer.id,
-            number = offer.number,
-            href = url(listingMandateId, offer.id, "offers-title"),
-            price = MandateLabels.price(offer.price, formatter),
-            customerName = offer.customerName.trim().ifEmpty { null },
-            tag = tag(offer.status, closed, fellThrough),
-            dateLine = dateLine(offer, formatter),
-            answer = when {
-                fellThrough -> null
-                offer.status == OfferStatus.OWNER_APPROVED -> if (offer.closedAt != null) {
-                    "Le propriétaire a accepté : l'offre a été clôturée à son prix."
-                } else {
-                    "Le propriétaire a accepté : les deux mandats sont sous offre, l'annonce reste visible et visitable."
-                }
-                offer.status == OfferStatus.CLOSED_BY_ACCEPTANCE -> "Offre fermée par l'acceptation d'une autre offre."
-                else -> null
-            },
-        )
-    }
-
     private fun url(listingMandateId: Long, offerId: Long, anchor: String): String =
         OriginRules.withBack(
             "/mandates/$listingMandateId/offers-received/$offerId",
             OriginRules.mandate(listingMandateId, anchor),
         )
-
-    private fun dateLine(offer: OfferSummary, formatter: TenantFormatter): String {
-        val signed = offer.buyerSignedAt?.let { "accord de l'acheteur le " + formatter.date(it) }
-        val changed = formatter.date(offer.modifiedAt)
-        return when (offer.status) {
-            OfferStatus.WITH_AGENT -> signed ?: "signée le $changed"
-            OfferStatus.WITH_OWNER -> offer.ownerDeadline?.let { "réponse attendue avant le " + formatter.date(it) }
-                ?: "transmise au propriétaire le $changed · réponse attendue"
-            // #518: the owner let his deadline pass (a buyer-stage expiry is never B's to read)
-            OfferStatus.EXPIRED -> offer.ownerDeadline?.let { "délai dépassé le " + formatter.date(it) }
-                ?: "reçue le $changed"
-            OfferStatus.OWNER_APPROVED -> {
-                val ended = offer.closedAt?.let { formatter.date(it) }
-                when {
-                    OfferRules.fellThrough(offer.status, offer.closedAt, offer.closeReason) ->
-                        "sans suite le " + (ended ?: changed) + " · " +
-                            OfferRules.fallThroughLabel(offer.fallThroughReason)
-                    ended != null -> "clôturée le $ended"
-                    else -> "accord du propriétaire le " +
-                        (offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed)
-                }
-            }
-            // The summary carries no reason: the row keeps the date, the reason stays on B's offer page.
-            OfferStatus.OWNER_REFUSED -> "refus le " +
-                (offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed)
-            OfferStatus.CLOSED_BY_ACCEPTANCE -> OfferLabels.closeReasonText(offer.closeReason) + " · fermée le " +
-                (offer.closedAt?.let { formatter.date(it) } ?: changed)
-            else -> "reçue le $changed"
-        }
-    }
 
     /**
      * B's badge ([OfferRules.receivedTag]): an offer with the listing's agent is B's next move (*À transmettre*,

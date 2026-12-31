@@ -125,7 +125,7 @@ class ReceivedOfferControllerTest {
         assertEquals("OFF-2026-000042", view.number)
         assertEquals("Ariane Tchouta", view.customerName)
         assertTrue(view.transmittable)
-        assertEquals("/mandates/203#offers-title", model(result)["back"])
+        assertEquals("/mandates/203#proposals-title", model(result)["back"])
         assertNull(model(result)["denied"])
     }
 
@@ -366,7 +366,7 @@ class ReceivedOfferControllerTest {
     // #765: the received-offer page returns to its origin and keeps it while transmitting
 
     @Test
-    fun `AC3 - the received-offer page opened from its listing mandate returns to that mandate`() {
+    fun `AC5 - a card origin and the default back link target the listing mandate's Suivi des correspondances`() {
         val mandate = mvc.perform(
             get("/mandates/203/offers-received/8002").param("back", "/mandates/203#proposals-title"),
         ).andReturn()
@@ -376,7 +376,7 @@ class ReceivedOfferControllerTest {
         assertEquals("&back=/mandates/203%23proposals-title", model(mandate)["backQuery"])
 
         val absent = mvc.perform(get("/mandates/203/offers-received/8002")).andReturn()
-        assertEquals("/mandates/203#offers-title", model(absent)["back"])
+        assertEquals("/mandates/203#proposals-title", model(absent)["back"])
         assertEquals("← Offres reçues", model(absent)["backLabel"])
     }
 
@@ -393,7 +393,7 @@ class ReceivedOfferControllerTest {
     }
 
     @Test
-    fun `AC7 - an invalid received-offer origin falls back to the listing mandate`() {
+    fun `AC5 - an invalid received-offer origin falls back to the listing mandate's Suivi des correspondances`() {
         listOf(
             "https://evil.example/x",
             "javascript:alert(1)",
@@ -403,7 +403,7 @@ class ReceivedOfferControllerTest {
         ).forEach { back ->
             val result = mvc.perform(get("/mandates/203/offers-received/8002").param("back", back)).andReturn()
 
-            assertEquals("/mandates/203#offers-title", model(result)["back"], back)
+            assertEquals("/mandates/203#proposals-title", model(result)["back"], back)
             assertEquals("← Offres reçues", model(result)["backLabel"], back)
         }
     }

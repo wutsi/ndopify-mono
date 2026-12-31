@@ -31,8 +31,8 @@ import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClientException
 
 /**
- * Agent B's page of an offer received on a listing's mandate (`offer/received.html`), reached from the mandate's
- * *Offres reçues* thread and from the handoff notification.
+ * Agent B's page of an offer received on a listing's mandate (`offer/received.html`), reached from the listing
+ * mandate's *Suivi des correspondances* cards and from the handoff notification.
  *
  * `GET /mandates/{id}/offers-received/{offerId}` reads the LISTING mandate and the offer: another mandate's offer
  * is the denied view, an unknown one its own, an unreadable one *unavailable*. A listing mandate's received offers
@@ -55,9 +55,9 @@ import org.springframework.web.client.RestClientException
  * failure — none with a flash title; a 403 / 404 goes back to the page.
  *
  * The page's top back link follows the validated `back` origin (the Espace agent home's Offres section or the listing
- * mandate's Offres reçues thread; anything else falls back to `/mandates/{id}#offers-title`, `← Offres reçues`), and
- * the transmit and resend actions keep that origin in their redirect. Unknown / denied / unavailable views have no
- * top back link.
+ * mandate's *Suivi des correspondances*; anything else falls back to `/mandates/{id}#proposals-title`,
+ * `← Offres reçues`), and the transmit and resend actions keep that origin in their redirect. Unknown / denied /
+ * unavailable views have no top back link.
  */
 @Controller
 class ReceivedOfferController(
@@ -73,7 +73,7 @@ class ReceivedOfferController(
         private val LOGGER = LoggerFactory.getLogger(ReceivedOfferController::class.java)
 
         const val VIEW = "offer/received"
-        const val BACK = "/mandates/%d#offers-title"
+        const val BACK = "/mandates/%d#proposals-title"
 
         private const val TRANSMITTED = "transmitted"
         private const val CHANGED = "changed"

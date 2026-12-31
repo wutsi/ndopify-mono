@@ -68,7 +68,6 @@ import com.wutsi.ndopify.npc.ui.match.MatchGroup
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.match.MatchSectionView
 import com.wutsi.ndopify.npc.ui.offer.MatchOfferCardView
-import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferSectionView
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AKWA
@@ -2473,7 +2472,7 @@ class MandateControllerTest {
     }
 
     @Test
-    fun `a closed listing mandate shows its read-only history beside the slim offers list`() {
+    fun `AC1 - a closed listing mandate renders no received offers list and reads its offers on the cards`() {
         doReturn(
             APPROVED.copy(
                 mandateType = MandateType.LISTING,
@@ -2498,12 +2497,13 @@ class MandateControllerTest {
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        val section = model(result)["receivedOfferSection"] as ReceivedOfferSectionView
-        assertEquals(1, section.rows.size)
+        assertNull(model(result)["receivedOfferSection"])
         val proposals = model(result)["listingProposals"] as ProposalsView
         assertTrue(proposals.readOnly)
         assertEquals(answered.map { it.id }.sorted(), proposals.rows.map { it.matchId }.sorted())
         assertEquals(listOf("Intéressés", "Sous offre", "Terminés"), proposals.groups.map { it.label })
+        assertNotNull(proposals.rows.first { it.matchId == 9002L }.offer)
+        verify(offerClient).searchByListingMandate(201L)
         assertNull(model(result)["mandateListing"])
     }
 

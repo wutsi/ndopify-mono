@@ -139,9 +139,9 @@ import java.time.ZoneOffset
  * renders the offer fragment only when a new offer can be made — an approved search's accepted match or an eligible
  * own Buyer's listing Proposal card (#918), with the empty box and the new-offer link; another agent's listing
  * proposal card, an under-offer search and a stayed card with no offer render none (#741). A LISTING mandate's
- * received offers sit on its clients' cards instead ([ReceivedOfferViews.byMatch], #596) — a failed read leaves every
- * card without its offer line and the section says so — and only a CLOSED one keeps the slim *Offres reçues* list
- * ([ReceivedOfferViews.section], #516). An UNDER_OFFER mandate, and a CLOSED one closed on an Offer, show that Offer's
+ * received offers sit on its clients' cards instead ([ReceivedOfferViews.byMatch], #596, #958) — a failed read leaves every
+ * card without its offer line and the section says so; no status keeps a separate *Offres reçues* list. An
+ * UNDER_OFFER mandate, and a CLOSED one closed on an Offer, show that Offer's
  * shared offer line above the contact card ([MandateViews.of]'s main Offer, #924); a search parked under offer keeps
  * its *Suivi des correspondances* — its accepted offer's card under *Sous offre* — but offers no new offer anywhere.
  *
@@ -578,18 +578,6 @@ class MandateController(
         val view = view(mandate, locations, coBrokerage, listing?.publishedAt != null, acceptedOffer)
         model.addAttribute("mandate", view)
         model.addAttribute("stopOpen", stop == "1" && view.renewalStoppable)
-        model.addAttribute(
-            "receivedOfferSection",
-            if (mandate.mandateType == MandateType.LISTING && mandate.status == MandateStatus.CLOSED) {
-                ReceivedOfferViews.section(
-                    received,
-                    mandate,
-                    formatter(),
-                )
-            } else {
-                null
-            },
-        )
         // Built once: the match cards' offer lines, and (through [MatchViews.section]) whose turn each card is.
         val matchOffers = MatchOfferViews.byMatch(
             offers.orEmpty(),
