@@ -4,15 +4,11 @@
 
 **PRD:** PRD-009
 **Story:** [#942](https://github.com/wutsi/ndopify-mono/issues/942) (`UI: yes`)
-**Base:** ea2608c419347ee598f3093a740a3d7022a0579b
-**Builds on:** #941 ([its plan](../941/plan.md))
-**Builds on:** #940 ([its plan](../940/plan.md))
-**Builds on:** #934 ([its plan](../934/plan.md))
-**Builds on:** #935 ([its plan](../935/plan.md))
-**Builds on:** #936 ([its plan](../936/plan.md))
+**Base:** d48b8139358c327f31b1fc06b3740e8474c408ac
+**Builds on:** none
 **Prototype (approved):** reused from PRD-009 — [`.bir/prd/009-closing-commission-email/prototype/partner-central/mandate.html`](../../prd/009-closing-commission-email/prototype/partner-central/mandate.html) (the closed Mandate page: the recorded *Commission* row and its sale/rental hint, the closed listing's recorded *Co-courtage* share, the no-rate and legacy-closure states); delta: none
 
-**Stands on:** merged #520 (the one close path, `dealOfferId`), #427/#440/#525 (a Mandate's co-brokerage share, frozen once its listing is published, LISTING-only), #924 (a closed Mandate's main Offer line) and #489/#516 (a closed listing's received offers); #941's plan (`T_EARNED_COMMISSION`, `EarnedCommissionEntity`, `EarnedCommissionRepository.findByMandateId`), #940's plan (`MandateViews.commission`'s rounded estimate, the *Commission* row, the standing prototype's `roundCommissionAmount`) and #934/#935/#936's plans (the sandbox busy-Agent fixtures 3013–3026, listings 5113–5121, offers 9003–9009 and `searchByListingMandate`). Paths below are relative to the repository root.
+**Stands on:** merged #520 (the one close path, `dealOfferId`), #427/#440/#525 (a Mandate's co-brokerage share, frozen once its listing is published, LISTING-only), #924 (a closed Mandate's main Offer line), #489/#516 (a closed listing's received offers), and the now-merged plans of its five former blockers: #941 (`T_EARNED_COMMISSION`, `EarnedCommissionEntity`, `EarnedCommissionRepository.findByMandateId`, `EarnedCommissionRecorder`), #940 (`CommissionAmounts`, `CoBrokerageEstimates` rounded, `MandateContractRules.commission`, `SandboxCommissions`, the standing prototype's `roundCommissionAmount`), #934/#935/#936 (the sandbox busy-Agent lease fixtures 3013–3026, listings 5113–5121, offers 9003–9009, `SandboxLeaseAgreements`, `searchByListingMandate`, `PhoneNumbers` in `MandateViews`), and #972 (`MandateService`'s `maxNewSearchesPerDay`). Paths below are relative to the repository root.
 
 **Goal:** A CLOSED Mandate's *Commission* row reads the Earned commission recorded at its Closing (#941) instead of recomputing an estimate: the contract's rate, the rounded Commission amount and the hint (*Calculée sur le prix de vente final.* on a sale; *Calculée sur N mois du loyer convenu.* on a rental, N the Deal's recorded lease term); a CLOSED listing Mandate's *Co-courtage* row reads the Co-brokerage share recorded at closing, else the configured share rate alone; a chat-onboarded Mandate with no rate has no row and one closed before the record existed keeps its contract's rate alone, never recomputed; only the Mandate's Agent (or an admin) reads the record; the sandbox's busy Agent demonstrates the closed sale, rental, co-brokered, same-agent and no-rate Mandates with their recorded figures; no other Mandate-page change is made.
 
@@ -39,7 +35,8 @@
 | `modules/ndopify-sandbox/src/main/kotlin/com/wutsi/ndopify/sandbox/world/SandboxMandates.kt` | The busy Agent's five closed Mandates, the other Agent's three counterpart Mandates, their contracts (where stated), assignments, recorded figures and co-brokerage entries |
 | `modules/ndopify-sandbox/src/main/kotlin/com/wutsi/ndopify/sandbox/world/SandboxListings.kt` | Four closed listings (5122–5125) and four accepted Matches (6027–6030), appended |
 | `modules/ndopify-sandbox/src/main/kotlin/com/wutsi/ndopify/sandbox/world/SandboxVisitsAndOffers.kt` | Four closed accepted Offers (9010–9013), appended |
-| `modules/ndopify-sandbox/src/main/kotlin/com/wutsi/ndopify/sandbox/endpoint/VisitOfferAccess.kt` | `readOffer` also admits the listing's Agent for a received Offer (as `OfferService.find`) |
+| `modules/ndopify-sandbox/src/main/kotlin/com/wutsi/ndopify/sandbox/endpoint/VisitOfferAccess.kt` | `readOffer` also admits the listing's Agent for a received Offer (as `OfferService.find`); its class KDoc updated |
+| `modules/ndopify-sandbox/src/main/kotlin/com/wutsi/ndopify/sandbox/endpoint/OfferEndpoints.kt` | KDoc only: its home `received` sentence no longer matches the world (behaviour unchanged) |
 | Tests | `MandateAccessServiceTest`, `MandateMapperTest`, `MandateServiceTest`, `GetMandateEndpointTest` (+ `GetMandateEndpoint.sql`), `GetMandateCoBrokerageEndpointTest` (+ `GetMandateCoBrokerageEndpoint.sql`), `MandateViewsTest`, `MandateTemplateTest`, `SandboxMandatesTest`, `SandboxListingsTest`, `SandboxVisitsAndOffersTest`, `MandateEndpointsTest`, `MandatePageReadsTest`, `OfferEndpointsTest` |
 
 Paths under `.../` in the tests column shorten `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/`.
@@ -54,7 +51,7 @@ Paths under `.../` in the tests column shorten `modules/ndopify-server/src/test/
 - **DOC-2, DOC-3, DOC-4.** KDoc says what the row and the record are and the non-obvious rules (why a closed Mandate never recomputes, who reads the record); French UI copy, English code, comments and docs; no `AGENTS.md`, `GLOSSARY.md`, `PRODUCT.md`, `DESIGN.md`, `docs/references/design/` or `MEMORY.md` edit.
 - **WEB-1, WEB-2, WEB-3, WEB-5, A11Y-2, A11Y-3, DS-2, DS-3, DS-4, DS-5.** The page stays server-rendered and works without JavaScript; the recorded row reuses the existing *Commission* row (`[data-terms-commission]`, `[data-terms-commission-hint]`, `.hint.terms__hint`) and *Co-courtage* row (`[data-co-brokerage-value]`) with their existing compact money and no-break spaces; French copy verbatim from the approved prototype (*Commission*, *Co-courtage*, *Calculée sur le prix de vente final.*, *Calculée sur N mois du loyer convenu.*, *Le contrat n'a pas été envoyé.*); amounts and rates through `TenantFormatter` / `MandateRates`; no new component, variant, token, CSS or JS.
 - **Exact wording kept:** `8,33 % — 245K FCFA` (`Montant` in `TenantFormatter.compactMoney`, `\u00A0—\u00A0`); *Calculée sur le prix de vente final.*; *Calculée sur 12 mois du loyer convenu.*; `5 % du prix de vente`; `8,33 % du loyer total sur la durée du bail signé`; *Le contrat n'a pas été envoyé.*; *Votre co-courtage* / `50 % — 150K FCFA (sur 3,6M FCFA)`; no *frais de service*.
-- **Do not change:** the live Commission and Co-brokerage estimates of an open or cancelled Mandate (#940); the closure e-mails and the closing record (#941); the *Ma performance* commissions total (#943); closing, offer, contract or rate rules; the Mandate template, CSS and page scripts; the co-brokerage page, received-offer pages, contract send page, home and mandate cards; `ndopify-mail`, `ndopify-web`, `ndopify-esignature`, `ndopify-web-core`, `ndopify-cli`; any existing busy-Agent persona state or `OTHER_MANDATES` / `PUBLIC_SITE_MANDATES` / `OTHER_LISTINGS` / `PUBLIC_SITE_LISTINGS` lists.
+- **Do not change:** the live Commission and Co-brokerage estimates of an open or cancelled Mandate (#940); the closure e-mails and the closing record (#941); the *Ma performance* commissions total (#943); closing, offer, contract or rate rules; the Mandate template, CSS and page scripts; the co-brokerage page, received-offer pages, contract send page, home and mandate cards; `ndopify-mail`, `ndopify-web`, `ndopify-esignature`, `ndopify-web-core`, `ndopify-cli`; any existing busy-Agent persona state, the lease fixtures (mandates 3013–3026, listings 5113–5121, offers 9003–9009) or `OTHER_MANDATES` / `PUBLIC_SITE_MANDATES` / `OTHER_LISTINGS` / `PUBLIC_SITE_LISTINGS` lists.
 
 ## Review Focus
 
@@ -62,9 +59,9 @@ Paths under `.../` in the tests column shorten `modules/ndopify-server/src/test/
 - **One figure, read everywhere.** `MandateService.coBrokerage` never calls `CoBrokerageEstimates.of` for a CLOSED listing Mandate: it answers the record's `coBrokerageRate`, `coBrokerageShare` and `base` when a share was recorded, else `CoBrokerage(mandate.coBrokerageRate)` (rate alone, no amount nor base) — a same-Agent close (record with `coBrokerageShare` null) and a legacy close (no record) included. The *Co-courtage* row's `Modifier` is absent on a CLOSED Mandate (existing `editable` rule); the row stays a secondary read (failing, the section is left out).
 - **The read gate.** `GET /v1/mandates/{id}` returns `earnedCommission` to the Mandate's Agent and an admin only: `MandateAccessService.canSeeCommission` is false for its Customer, the agent it is only offered to and another agent; `MandateService.earnedCommission` returns null for any status but CLOSED (so an APPROVED/MANDATE with a stale row never exposes it). Never gate by the DTO's presence alone; test both the endpoint (agent reads, customer null) and the predicate (admin/agent/customer/pending/other).
 - **The domain boundary.** The DTO change is additive and optional (`EarnedCommission` defaults on every field, `Mandate.earnedCommission` default null); `MandateMapper.toMandate` keeps its signature through a defaulted parameter; `MandateService`'s new constructor dependency is `EarnedCommissionRepository` (#941, `mandate.server.dao`), no new dependency direction.
-- **Sandbox truthfulness and immutability.** The five closed Mandates of the busy Agent (3027, 3028, 3029, 3031, 3033) are appended without touching 3001–3026 or the other Agent's fixtures; each has its Deal's closed Offer (`OWNER_APPROVED`, `closedAt`, `OfferCloseReason.DEAL_CLOSED`), its SOLD/RENTED listing and (for listings) its accepted Match, so no closed page shows *Offre indisponible* or an empty history that cannot happen; the listing's Agent reads its received Offer (`VisitOfferAccess.readOffer`, mirroring `OfferService.find`'s listing-agent gate on `RECEIVED`); the side of a co-brokered or no-rate Deal that belongs to the other Agent (3030, 3032, 3034) stays unreadable to the busy Agent (403) and has no contract in the world; listings 5122–5125 go **last** in `SandboxListings.listings` (the photos rotate by position) and their photos keep unique ids; no existing sample or count changes except the lists that now include the new ids (`Mes mandats` ended, home offers, matches, received offers).
-- **The standing prototype fold.** Copy only #942's delta from `git show origin/bir:.bir/prd/009-closing-commission-email/prototype/partner-central/assets/js/partner-central.js` into `docs/prototype/partner-central/v2/assets/js/partner-central.js`: the samples 322/324/325, `RECORDED_COMMISSIONS`, `recordedCommissionOf`, the CLOSED branches of `renderTerms` and `renderCoBrokerage`, offers 8080–8082 and the `closed-sale` sample handling. Do **not** copy #940's `roundCommissionAmount` and its call sites (in place already), #943's `performance.html` / `performance.css` / performance fixtures, the PRD's `mandate.html` / CSS or `README.html`; never revert #934–#936's or #940's README rows.
-- **Shared files with #934–#936 and #940.** Keep their sandbox fixtures (3013–3026, listings 5113–5121, offers 9003–9009, `SandboxLeaseAgreements`) and their tests' expectations; `MandateViews.kt`'s `commission` already uses #940's `MandateContractRules.commission` — only the CLOSED wiring and the new helpers are added; `MandateViewsTest` / `MandateTemplateTest` keep #940's rounded examples green.
+- **Sandbox truthfulness and immutability.** The five closed Mandates of the busy Agent (3027, 3028, 3029, 3031, 3033) are appended without touching 3001–3026 or the other Agent's fixtures; each has its Deal's closed Offer (`OWNER_APPROVED`, `closedAt`, `OfferCloseReason.DEAL_CLOSED`), its SOLD/RENTED listing and (for listings) its accepted Match, so no closed page shows *Offre indisponible* or an empty history that cannot happen; the listing's Agent reads its received Offer (`VisitOfferAccess.readOffer`, mirroring `OfferService.find`'s listing-agent gate on `RECEIVED`); the side of a co-brokered or no-rate Deal that belongs to the other Agent (3030, 3032, 3034) stays unreadable to the busy Agent (403) and has no contract in the world; listings 5122–5125 go **last** in `SandboxListings.listings` (the photos rotate by position) and their photos keep unique ids; no existing sample or count changes except the lists that now include the new ids (`Mes mandats` ended, the home's sent offers, matches, and each listing's received-offer thread; the home's `received` stays unbuilt, its KDoc updated in Task 3).
+- **The standing prototype fold.** Copy only #942's delta from `git show origin/bir:.bir/prd/009-closing-commission-email/prototype/partner-central/assets/js/partner-central.js` into `docs/prototype/partner-central/v2/assets/js/partner-central.js`: the samples 322/324/325, `RECORDED_COMMISSIONS` (it calls #940's `roundCommissionAmount`, already folded), `recordedCommissionOf`, the CLOSED branches of `renderTerms` and `renderCoBrokerage`, offers 8080–8082, and in the existing `closed-sale` sample block the `MANDATES[id].party === "bailleur"` guard around `state.closedListingId` plus `saveState(id, state)` (the rest of the block, `CLOSED_SAMPLES` included, is already in the standing prototype). Do **not** copy #940's `roundCommissionAmount` and its call sites (in place already), #943's `performance.html` / `performance.css` / performance fixtures, the PRD's `mandate.html` / CSS or `README.html`; never revert #934–#936's or #940's README rows.
+- **Shared files with #934–#936 and #940 (all merged).** Keep their sandbox fixtures (mandates 3013–3026, listings 5113–5121, offers 9003–9009, `SandboxLeaseAgreements`) and their tests' expectations, appending the new fixtures after them so the photo rotation (by position in `SandboxListings.listings`) and the existing lists stay intact; `MandateViews.kt`'s `commission` already uses #940's `MandateContractRules.commission` and its `contact` uses #934–#936's `PhoneNumbers` — only the CLOSED wiring and the new helpers are added; `MandateViewsTest` / `MandateTemplateTest` keep #940's rounded examples green; `MandateService` keeps #972's `@param:Value` parameters and `MandateServiceTest.service(...)` passes them.
 
 ---
 
@@ -80,8 +77,8 @@ Paths under `.../` in the tests column shorten `modules/ndopify-server/src/test/
 - Test: `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/service/MandateAccessServiceTest.kt`, `.../mandate/server/mapper/MandateMapperTest.kt`, `.../mandate/server/service/MandateServiceTest.kt`, `.../mandate/server/endpoint/GetMandateEndpointTest.kt`, `.../mandate/server/endpoint/GetMandateCoBrokerageEndpointTest.kt`, fixtures `modules/ndopify-server/src/test/resources/db/test/mandate/GetMandateEndpoint.sql`, `.../GetMandateCoBrokerageEndpoint.sql`
 
 **Interfaces:**
-- Consumes: #941's plan — `EarnedCommissionEntity` (fields `mandateId`, `agentId`, `listingType`, `closedAt`, `commissionRate: BigDecimal`, `base: Long`, `leaseTerm: Int?`, `currencyCode: String`, `commissionAmount: Long`, `coBrokerageRate: Int?`, `coBrokerageShare: Long?`, `earnedAmount: Long`) and `EarnedCommissionRepository.findByMandateId(mandateId: Long): EarnedCommissionEntity?`; #940's plan (`CommissionAmounts` is not called here — the record is already rounded); existing `MandateEntity`, `MandateMapper.toMandate`, `MandateAccessService`, `MandateEndpoints.get`, `MandateService.coBrokerage`.
-- Produces: `EarnedCommission(rate: Double, commission: Money, base: Money, leaseTerm: Int?, coBrokerageRate: Int?, coBrokerageShare: Money?, earned: Money)` in `com.wutsi.ndopify.mandate.dto`; `Mandate.earnedCommission: EarnedCommission? = null`; `MandateAccessService.canSeeCommission(mandate: MandateEntity): Boolean`; `MandateMapper.toMandate(..., earnedCommission: EarnedCommissionEntity? = null)` and `MandateMapper.toEarnedCommission(entity: EarnedCommissionEntity): EarnedCommission`; `MandateService.earnedCommission(mandate: MandateEntity): EarnedCommissionEntity?`; `MandateService(private ..., earnedCommissionDao: EarnedCommissionRepository)`; `MandateService.coBrokerage(mandate)` answering the recorded share on a CLOSED listing.
+- Consumes: #941 merged — `EarnedCommissionEntity` (fields `mandateId`, `agentId`, `listingType`, `closedAt`, `commissionRate: BigDecimal`, `base: Long`, `leaseTerm: Int?`, `currencyCode: String`, `commissionAmount: Long`, `coBrokerageRate: Int?`, `coBrokerageShare: Long?`, `earnedAmount: Long`), `EarnedCommissionRepository.findByMandateId(mandateId: Long): EarnedCommissionEntity?` (`mandate.server.dao`) and `T_EARNED_COMMISSION` (migration `V65_0`); #940 merged (`CommissionAmounts` is not called here — the record is already rounded); existing `MandateEntity`, `MandateMapper.toMandate`, `MandateAccessService`, `MandateEndpoints.get`, `MandateService.coBrokerage`, and `MandateService`'s constructor with #972's `@param:Value` parameters (`coBrokerageRate`, `maxNewSearchesPerDay`).
+- Produces: `EarnedCommission(rate: Double, commission: Money, base: Money, leaseTerm: Int?, coBrokerageRate: Int?, coBrokerageShare: Money?, earned: Money)` in `com.wutsi.ndopify.mandate.dto`; `Mandate.earnedCommission: EarnedCommission? = null`; `MandateAccessService.canSeeCommission(mandate: MandateEntity): Boolean`; `MandateMapper.toMandate(..., earnedCommission: EarnedCommissionEntity? = null)` and `MandateMapper.toEarnedCommission(entity: EarnedCommissionEntity): EarnedCommission`; `MandateService.earnedCommission(mandate: MandateEntity): EarnedCommissionEntity?`; `MandateService(private ..., earnedCommissionDao: EarnedCommissionRepository, ...)` (added after `maxNewSearchesPerDay`); `MandateService.coBrokerage(mandate)` answering the recorded share on a CLOSED listing.
 - Weighed against: a new endpoint `GET /v1/mandates/{id}/commission` (rejected: a new route, client and sandbox route for a field the mandate read already serves); putting the record only in `CoBrokerage` (rejected: the *Commission* row is on every Mandate, not only listings, and `CoBrokerage` is LISTING-only, 400 on a search); returning `earnedCommission` to every caller of `GET /v1/mandates/{id}` (rejected: the Customer reads its own Mandate; PRD-009 §7 keeps an Agent's earnings its own); recomputing on read (rejected: PRD-009 D1/D10, the record is the one figure).
 
 **Steps:**
@@ -157,7 +154,7 @@ Add to `MandateMapperTest` (imports `com.wutsi.ndopify.mandate.server.domain.Ear
     }
 ```
 
-Add to `MandateServiceTest`: the mock `private val earnedCommissionDao = mock<EarnedCommissionRepository>()` and `earnedCommissionDao = earnedCommissionDao` in `service(...)`; then (imports `CoBrokerage`, `EarnedCommissionEntity`, `EarnedCommissionRepository`, `java.math.BigDecimal`):
+Add to `MandateServiceTest`: the mock `private val earnedCommissionDao = mock<EarnedCommissionRepository>()` and pass `earnedCommissionDao = earnedCommissionDao` in the existing `service(coBrokerageRate = 50, maxNewSearchesPerDay = 3)` helper (which already passes those two named arguments); then (imports `CoBrokerage`, `EarnedCommissionEntity`, `EarnedCommissionRepository`, `java.math.BigDecimal`):
 
 ```kotlin
     @Test
@@ -437,7 +434,7 @@ In `MandateMapper`, add the parameter `earnedCommission: EarnedCommissionEntity?
     }
 ```
 
-In `MandateService`: add the constructor parameter `private val earnedCommissionDao: EarnedCommissionRepository,` after `tenantService`, and replace `coBrokerage(mandate)` with (adding `earnedCommission` before it; import `EarnedCommissionRepository`):
+In `MandateService`: add the constructor parameter `private val earnedCommissionDao: EarnedCommissionRepository,` as the last parameter, after `maxNewSearchesPerDay` (the two `@param:Value` parameters `coBrokerageRate` and `maxNewSearchesPerDay` stay where they are), and replace `coBrokerage(mandate)` with (adding `earnedCommission` before it; import `EarnedCommissionRepository`):
 
 ```kotlin
     /**
@@ -509,7 +506,7 @@ In `MandateEndpoints.get`, pass the record inside the `mapper.toMandate(...)` ca
 - Test: `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateViewsTest.kt`, `.../MandateTemplateTest.kt`
 
 **Interfaces:**
-- Consumes: `Mandate.earnedCommission` (`EarnedCommission`, Task 1); #940's `MandateContractRules.commission(rate, base)` and the existing `MandateViews.commission(mandate, rate, formatter)` / `commissionHint(mandate)`; `MandateRates.format(rate, separator)`; `TenantFormatter.compactMoney(amount, currency)`; the existing template rows (`[data-terms-commission]`, `[data-terms-commission-hint]`).
+- Consumes: `Mandate.earnedCommission` (`EarnedCommission`, Task 1); #940 merged (`MandateContractRules.commission(rate, base)`) and the existing `MandateViews.commission(mandate, rate, formatter)` / `commissionHint(mandate)`; `MandateRates.format(rate, separator)`; `TenantFormatter.compactMoney(amount, currency)`; the existing template rows (`[data-terms-commission]`, `[data-terms-commission-hint]`).
 - Produces: `MandateViews.of`'s `commission` / `commissionHint` for a CLOSED Mandate: the record's `MandateRates.format(rate) + " %\u00A0—\u00A0" + compactMoney(commission)` and the hint, or the contract's rate alone (`rateOnly`) without a hint, or null without a rate. No signature change.
 - Weighed against: reading the record in the template or a script (rejected: the page is server-rendered; the template already renders `m.commission` / `m.commissionHint`); building the *Co-courtage* row from `Mandate.earnedCommission` in Partner Central (rejected: the configured share rate for a no-share close still comes from `GET /v1/mandates/{id}/co-brokerage`, whose server side now answers the record).
 
@@ -703,7 +700,16 @@ In `MandateViews.of`, after `commissionRate` (the existing `val commissionRate =
         }
 ```
 
-and in the `MandateView(...)` constructor replace the existing `commission = commissionRate?.let { ... }, commissionHint = commissionRate?.let { ... },` with `commission = commission, commissionHint = commissionHint,`. Add the three helpers after `commission(...)` (import `EarnedCommission`):
+and in the `MandateView(...)` constructor replace the existing
+
+```kotlin
+            commission = commissionRate
+                ?.let { rate -> commission(mandate, rate, formatter) },
+            commissionHint = commissionRate
+                ?.let { commissionHint(mandate) },
+```
+
+with `commission = commission, commissionHint = commissionHint,`. Add the three helpers after `commission(...)` (import `EarnedCommission`):
 
 ```kotlin
     /**
@@ -756,15 +762,15 @@ Update `MandateView.kt`'s KDoc above `commission` and `commissionHint` (keep the
 
 Fold only #942's delta into the standing prototype. From `git show origin/bir:.bir/prd/009-closing-commission-email/prototype/partner-central/assets/js/partner-central.js`, bring into `docs/prototype/partner-central/v2/assets/js/partner-central.js`:
 
-- the closed Mandate samples `322`, `324` and `325` in `MANDATES`;
-- `RECORDED_COMMISSIONS` (`301`, `304`, `313`, `314`, `322`, `325`) after `CONTRACT_TERMS`;
+- the closed Mandate samples `322`, `324` and `325` in `MANDATES` (after `321`);
+- `RECORDED_COMMISSIONS` (`301`, `304`, `313`, `314`, `322`, `325`) after `CONTRACT_TERMS` (its `recordedCommissionOf` calls #940's `roundCommissionAmount`, already folded);
 - `recordedCommissionOf(id)` after `commissionHint(id)`;
-- in `renderTerms`, the CLOSED branch of the commission row (`recordedCommissionOf`, the rate-and-amount text, the sale/rental hint, the rate-alone other branch);
-- in `renderCoBrokerage`, the CLOSED branch (`recordedCommissionOf`'s `coBrokerageShare` and `base`, `coBrokerageShareOf`'s rate alone otherwise);
+- in `renderTerms`'s contract branch, replacing the unconditional `$("[data-terms-commission]").textContent = commissionLabel(id, contract.commissionRate);` and its note with the PRD's `commissionText`/`commissionNote` CLOSED branch (`recordedCommissionOf`, the rate-and-amount text, the sale/rental hint, the rate-alone other branch);
+- in `renderCoBrokerage`, replacing `var info = coBrokerageOf(id);` with the PRD's CLOSED branch (`recordedCommissionOf`'s `coBrokerageShare` and `base`, `coBrokerageShareOf`'s rate alone otherwise);
 - the closed Offers `8080`, `8081`, `8082` in `OFFERS`;
-- the `?state=closed-sale` sample handling (`if (MANDATES[id].party === "bailleur") { state.closedListingId = ... }` and `saveState(id, state)`).
+- in the existing `closed-sale` sample block (`render()`), the PRD's two changes only: wrap `state.closedListingId = state.closedListingId || "601";` in `if (MANDATES[id].party === "bailleur") { ... }` and add `saveState(id, state);` at the end of the `if (closedSample)` block. (`CLOSED_SAMPLES` and the rest of the block are already in the standing prototype.)
 
-Do **not** copy #940's `roundCommissionAmount` and its four call sites (already folded), #943's `performance.html` / `performance.css` / performance fixtures, the PRD's `mandate.html`, CSS or `README.html`. In `docs/prototype/partner-central/v2/README.md`, add one row to *Changes from the current prototype* for #942 (the closed Mandate page's recorded *Commission* and *Co-courtage* rows, the no-rate and legacy states) and, before *Out of scope, never promised here*, a `## To review #942` note naming the review URLs: `mandate.html?id=322` (co-brokered sale listing), `mandate.html?id=325` (co-brokered rental listing), `mandate.html?state=closed-sale` and `mandate.html?id=301&state=closed-sale` (sale buyer's and listing mandates, no share), `mandate.html?state=closed` and `mandate.html?id=314&state=closed` (rental buyer's and listing mandates), `mandate.html?id=324` (chat-onboarded listing, no rate), `mandate.html?state=closed-legacy` (rate alone), and the same URLs at 390 px; never revert #934–#936's or #940's rows.
+Do **not** copy #940's `roundCommissionAmount` and its four call sites (already folded), #943's `performance.html` / `performance.css` / performance fixtures, #934–#936's lease samples/pages (`MANDATES` 2xx/3xx lease ids, `LEASE_*`, `lease.js`, `lease.css`), the PRD's `mandate.html`, CSS or `README.html`. In `docs/prototype/partner-central/v2/README.md`, add one row to *Changes from the current prototype* for #942 (the closed Mandate page's recorded *Commission* and *Co-courtage* rows, the no-rate and legacy states) and, before *Out of scope, never promised here*, a `## To review #942` note naming the review URLs: `mandate.html?id=322` (co-brokered sale listing), `mandate.html?id=325` (co-brokered rental listing), `mandate.html?state=closed-sale` and `mandate.html?id=301&state=closed-sale` (sale buyer's and listing mandates, no share), `mandate.html?state=closed` and `mandate.html?id=314&state=closed` (rental buyer's and listing mandates), `mandate.html?id=324` (chat-onboarded listing, no rate), `mandate.html?state=closed-legacy` (rate alone), and the same URLs at 390 px; never revert #934–#936's or #940's rows.
 
 - [ ] **Step 4: Run** `mvn -Pfast -pl modules/ndopify-partner-central -am test -Dtest='MandateViewsTest,MandateTemplateTest' -Dsurefire.failIfNoSpecifiedTests=false`. Expected: PASS; then run the module's full `mvn -Pfast -pl modules/ndopify-partner-central -am test` to keep the page-script tests green (no page script changed).
 
@@ -775,23 +781,24 @@ Do **not** copy #940's `roundCommissionAmount` and its four call sites (already 
 **Files:**
 - Modify: `modules/ndopify-sandbox/src/main/kotlin/com/wutsi/ndopify/sandbox/world/SandboxMandates.kt`, `SandboxListings.kt`, `SandboxVisitsAndOffers.kt`
 - Modify: `modules/ndopify-sandbox/src/main/kotlin/com/wutsi/ndopify/sandbox/endpoint/VisitOfferAccess.kt`
+- Modify (KDoc only): `modules/ndopify-sandbox/src/main/kotlin/com/wutsi/ndopify/sandbox/endpoint/OfferEndpoints.kt`
 - Test: `modules/ndopify-sandbox/src/test/kotlin/com/wutsi/ndopify/sandbox/world/SandboxMandatesTest.kt`, `SandboxListingsTest.kt`, `SandboxVisitsAndOffersTest.kt`, `.../sandbox/endpoint/MandateEndpointsTest.kt`, `MandatePageReadsTest.kt`, `OfferEndpointsTest.kt`
 
 **Interfaces:**
-- Consumes: `EarnedCommission` (Task 1) on the world's `Mandate` DTOs; #934/#935/#936's fixtures (mandates 3013–3026, listings 5113–5121, offers 9003–9009, `SandboxLeaseAgreements`) and #934's `searchByListingMandate`; `SandboxListings.published(...)`, `match(...)`; `SandboxVisitsAndOffers.offers`; `OfferCloseReason.DEAL_CLOSED`.
+- Consumes: `EarnedCommission` (Task 1) on the world's `Mandate` DTOs; the merged #934/#935/#936 fixtures (mandates 3013–3026, listings 5113–5121, offers 9003–9009, `SandboxLeaseAgreements`) and #934's `searchByListingMandate`; `SandboxListings.published(...)`, `match(...)`; `SandboxVisitsAndOffers.offers`; `OfferCloseReason.DEAL_CLOSED`.
 - Produces (appended to the busy Agent's book, existing entries untouched):
   - Mandates `CLOSED_SALE = 3027`, `CLOSED_SAME_AGENT_LISTING = 3028`, `CLOSED_CO_BROKERED_LISTING = 3029`, `CLOSED_NO_RATE_LISTING = 3031`, `CLOSED_RENTAL = 3033` (busy Agent), and the other Agent's `CLOSED_CO_BROKERED_SEARCH = 3030`, `CLOSED_NO_RATE_SEARCH = 3032`, `CLOSED_RENTAL_LISTING = 3034` (data only, no contract in the world, never readable by the busy Agent);
   - Contracts `ctr-3027`, `ctr-3028` (5 %, 6 months), `ctr-3029` (8.33 %, 12 months) and `ctr-3033` (8.33 %, 12 months), all signed before the start with `renewalEnded = true`; assignments `4027`, `4028`, `4029`, `4033` (ACCEPTED);
   - listings `CLOSED_SALE_LISTING = 5122` (SOLD), `CLOSED_CO_BROKERED_LISTING = 5123` (RENTED), `CLOSED_NO_RATE_LISTING = 5124` (RENTED), `CLOSED_RENTAL_LISTING = 5125` (RENTED, other Agent's); matches `CLOSED_SALE_MATCH = 6027`, `CLOSED_CO_BROKERED_MATCH = 6028`, `CLOSED_NO_RATE_MATCH = 6029`, `CLOSED_RENTAL_MATCH = 6030`, all ACCEPTED;
-  - Offers `CLOSED_SALE_OFFER = 9010`, `CLOSED_CO_BROKERED_OFFER = 9011`, `CLOSED_NO_RATE_OFFER = 9012`, `CLOSED_RENTAL_OFFER = 9013`, all `OWNER_APPROVED`, `closedAt` set, `OfferCloseReason.DEAL_CLOSED`;
+  - Offers `CLOSED_SALE_OFFER = 9010`, `CLOSED_CO_BROKERED_OFFER = 9011`, `CLOSED_NO_RATE_OFFER = 9012`, `CLOSED_RENTAL_OFFER = 9013`, all `OWNER_APPROVED`, `closedAt` set, `OfferCloseReason.DEAL_CLOSED`, `matchId` 6027–6030;
   - `SandboxMandates.coBrokerage(mandateId)`: `3028` → `CoBrokerage(50)`, `3029` → `CoBrokerage(50, Money(150_000, "XAF"), Money(3_600_000, "XAF"))`, `3031` → `CoBrokerage(50)`;
-  - `VisitOfferAccess.readOffer(id)`: the search Mandate's Agent at every status, or the listing Mandate's Agent for an Offer in `OfferStatuses.RECEIVED`'s set (WITH_AGENT, WITH_OWNER, OWNER_APPROVED, OWNER_REFUSED, CLOSED_BY_ACCEPTANCE).
+  - `VisitOfferAccess.readOffer(id)`: the search Mandate's Agent at every status, or the listing Mandate's Agent for an Offer in `OfferStatuses.RECEIVED`'s set (WITH_AGENT, WITH_OWNER, OWNER_APPROVED, OWNER_REFUSED, CLOSED_BY_ACCEPTANCE); its class KDoc's offer bullet updated to match (`ownOffer`/actions stay the search agent's).
 - Weighed against: a closed Mandate with no deal Offer or no listing (rejected: a state the server never produces, and the page would show *Offre indisponible* or an impossible empty history); a co-brokered closed Mandate whose search side is the busy Agent's own (rejected: a co-brokered Deal has two Agents, and a same-Agent close would then be mislabelled); leaving `VisitOfferAccess.readOffer` search-agent-only (rejected: the listing's Agent then cannot read its closed Deal's Offer, though the server's `OfferService.find` admits it for a received Offer).
 
 **Steps:**
 - [ ] **Step 1: Write the failing sandbox tests first.**
 
-Extend `MandateEndpointsTest`:
+Extend `MandateEndpointsTest` (add the imports `CoBrokerage`, `EarnedCommission`, `GetOfferResponse`, `OfferCloseReason`, `OfferStatus`, `SearchOfferResponse` and `kotlin.test.assertNotNull`):
 
 ```kotlin
     @Test
@@ -846,9 +853,9 @@ Extend `MandateEndpointsTest`:
     }
 ```
 
-Update `MandateEndpointsTest`'s `AC1 - Mes mandats holds the busy agent's mandates`: the `ended(1003)` list now includes the five closed ids in `createdAt` descending order (`3011`, `3027`, `3028`, `3029`, `3031`, `3033` — keep the exact order the world's dates produce).
+Update `MandateEndpointsTest`'s `AC1 - Mes mandats holds the busy agent's mandates`: the `ended(1003)` list becomes `listOf(3011L to MandateStatus.CANCELLED, 3027L to MandateStatus.CLOSED, 3028L to MandateStatus.CLOSED, 3029L to MandateStatus.CLOSED, 3031L to MandateStatus.CLOSED, 3033L to MandateStatus.CLOSED)` (the world's `createdAt` descending order; the active list and its `contractId` map keep the lease mandates #934–#936 added).
 
-Extend `SandboxMandatesTest`:
+Extend `SandboxMandatesTest` (add the import `com.wutsi.ndopify.mandate.dto.CoBrokerage`):
 
 ```kotlin
     @Test
@@ -896,9 +903,55 @@ Extend `SandboxMandatesTest`:
     }
 ```
 
-and in `AC7 - the new mandates are states the server produces at any start`, add `MandateStatus.CLOSED to ContractStatus.SIGNED` to `contractStatuses` (and in the per-mandate loop: only when `mandate.contractId != null` assert the contract's status and `renewalEnded == (mandate.status in setOf(CANCELLED, CLOSED))`, else assert no contract — the chat-onboarded closed `3031` has none).
+and in `AC7 - the new mandates are states the server produces at any start`, add `MandateStatus.CLOSED to ContractStatus.SIGNED` to `contractStatuses`, and replace the per-mandate loop's contract assertions with:
 
-Extend `SandboxListingsTest`'s `AC4 - one match per stage, each on a published listing`: append the four `ACCEPTED` entries to the expected statuses, check `match.agentId == mandates.mandates.single { it.id == match.mandateId }.agentId`, check `match.coBrokerage == (listing.agentId != searchAgentId)`, add `CLOSED_SALE_MATCH` to the own-matches list and assert own matches are on the busy Agent's listings. Add:
+```kotlin
+            mandates.mandates.filter { it.agentId == Personas.BUSY_AGENT_ID }.forEach { mandate ->
+                val customer = mandates.customers.single { it.id == mandate.customerId }
+                assertFalse(mandate.createdAt.before(customer.createdAt), "$start ${mandate.id}")
+                val contract = mandates.contracts.singleOrNull { it.id == mandate.contractId }
+                if (mandate.contractId == null) {
+                    assertNull(contract, "$start ${mandate.id}")
+                } else {
+                    assertEquals(contractStatuses[mandate.status], contract?.status, "$start ${mandate.id}")
+                    contract?.let {
+                        assertEquals(
+                            mandate.status in setOf(MandateStatus.CANCELLED, MandateStatus.CLOSED),
+                            it.renewalEnded,
+                            "$start ${it.id}",
+                        )
+                    }
+                }
+            }
+```
+
+(the chat-onboarded closed `3031` has no contract; the four other new contracts are `SIGNED` with `renewalEnded = true`).
+
+Extend `SandboxListingsTest`'s `AC4 - one match per stage, each on a published listing`: append the four `ACCEPTED` entries to the expected statuses, and in its `forEach` replace the three assertions that assume every match is the busy Agent's on a `PUBLISHED` listing with:
+
+```kotlin
+        val closedMatches = setOf(
+            SandboxListings.CLOSED_SALE_MATCH,
+            SandboxListings.CLOSED_CO_BROKERED_MATCH,
+            SandboxListings.CLOSED_NO_RATE_MATCH,
+            SandboxListings.CLOSED_RENTAL_MATCH,
+        )
+        matches.forEach { match ->
+            val listing = listings.listing(match.listingId)!!
+            val search = mandates.mandates.single { it.id == match.mandateId }
+            if (match.id in closedMatches) {
+                assertTrue(listing.status in setOf(ListingStatus.SOLD, ListingStatus.RENTED), "${match.id}")
+            } else {
+                assertEquals(ListingStatus.PUBLISHED, listing.status, "${match.id}")
+            }
+            assertEquals(MandateType.SEARCH, search.mandateType, "${match.id}")
+            assertEquals(listing.price, match.listingPrice, "${match.id}")
+            assertEquals(search.agentId, match.agentId, "${match.id}")
+            assertEquals(listing.agentId != search.agentId, match.coBrokerage, "${match.id}")
+        }
+```
+
+and set `own`'s expected ids to `PROPOSED_MATCH`, `OWN_VISIT_MATCH`, `OWN_REQUESTED_VISIT_MATCH`, `CLOSED_SALE_MATCH`, asserting each own match's listing belongs to the busy Agent (`listings.listing(it.listingId)!!.agentId == Personas.BUSY_AGENT_ID`). Add:
 
 ```kotlin
     @Test
@@ -921,7 +974,7 @@ Extend `SandboxListingsTest`'s `AC4 - one match per stage, each on a published l
     }
 ```
 
-Add to `SandboxVisitsAndOffersTest`:
+Add to `SandboxVisitsAndOffersTest` (add the imports `com.wutsi.ndopify.offer.dto.OfferCloseReason` and `kotlin.test.assertNotNull`):
 
 ```kotlin
     @Test
@@ -931,14 +984,15 @@ Add to `SandboxVisitsAndOffersTest`:
         val visitsAndOffers = SandboxVisitsAndOffers(world, mandates, SandboxListings(world, mandates))
 
         listOf(
-            SandboxVisitsAndOffers.CLOSED_SALE_OFFER to SandboxListings.CLOSED_SALE_LISTING,
-            SandboxVisitsAndOffers.CLOSED_CO_BROKERED_OFFER to SandboxListings.CLOSED_CO_BROKERED_LISTING,
-            SandboxVisitsAndOffers.CLOSED_NO_RATE_OFFER to SandboxListings.CLOSED_NO_RATE_LISTING,
-            SandboxVisitsAndOffers.CLOSED_RENTAL_OFFER to SandboxListings.CLOSED_RENTAL_LISTING,
-        ).forEach { (id, listingId) ->
+            Triple(SandboxVisitsAndOffers.CLOSED_SALE_OFFER, SandboxListings.CLOSED_SALE_LISTING, SandboxListings.CLOSED_SALE_MATCH),
+            Triple(SandboxVisitsAndOffers.CLOSED_CO_BROKERED_OFFER, SandboxListings.CLOSED_CO_BROKERED_LISTING, SandboxListings.CLOSED_CO_BROKERED_MATCH),
+            Triple(SandboxVisitsAndOffers.CLOSED_NO_RATE_OFFER, SandboxListings.CLOSED_NO_RATE_LISTING, SandboxListings.CLOSED_NO_RATE_MATCH),
+            Triple(SandboxVisitsAndOffers.CLOSED_RENTAL_OFFER, SandboxListings.CLOSED_RENTAL_LISTING, SandboxListings.CLOSED_RENTAL_MATCH),
+        ).forEach { (id, listingId, matchId) ->
             val offer = visitsAndOffers.offer(id)!!
             assertEquals(OfferStatus.OWNER_APPROVED, offer.status, "$id")
             assertEquals(listingId, offer.listingId, "$id")
+            assertEquals(matchId, offer.matchId, "$id")
             assertEquals(OfferCloseReason.DEAL_CLOSED, offer.closeReason, "$id")
             assertNotNull(offer.closedAt, "$id")
             assertTrue(offer.closedAt!!.toInstant().isBefore(world.startedAt), "$id")
@@ -947,7 +1001,7 @@ Add to `SandboxVisitsAndOffersTest`:
     }
 ```
 
-Extend `OfferEndpointsTest`: update `AC1 - the Espace agent's offers` for the closed sent offers (`9013`, `9010` join the home's sent list, newest first, and the customer-name assertion becomes per offer); add `AC5 - a closed listing's Agent reads its received closed Offer` (as `busy-agent`, `GET /v1/offers/9011` → 200 and `GET /v1/offers?listing-mandate-id=3029&limit=100` → `[9011]`; as `new-agent` → 403 `MANDATE_ACCESS_DENIED`; a DRAFT stays hidden from a listing's Agent).
+Extend `OfferEndpointsTest`: update `AC1 - the Espace agent's offers` to the post-#942 home: `home.sent` ids `[9013L, 9010L, 9002L, 9001L]`, statuses `[OWNER_APPROVED, OWNER_APPROVED, AWAITING_BUYER, DRAFT]`, the customer name per offer (`9010` and `9013` are `Sophie Locataire (démo)`, `9001` and `9002` `Marc Locataire (démo)`), and `home.received` still empty; add `AC5 - a closed listing's Agent reads its received closed Offer` (as `busy-agent`, `GET /v1/offers/9011` → 200 and `GET /v1/offers?listing-mandate-id=3029&limit=100` → `[9011]`; as `new-agent` → 403 `MANDATE_ACCESS_DENIED`; the world has no DRAFT on the busy Agent's listing, so `readOffer`'s `RECEIVED` status gate is exercised on the accepted Offers, and the DRAFT 9001 stays its search agent's alone in `AC7`).
 
 Extend `MandatePageReadsTest` with a test `AC5 - every read of a closed mandate's page answers` listing the reads `MandateController.render` makes for `/mandates/3027` and `/mandates/3033` (search: `/v1/mandates/{id}`, `/documents`, `/v1/contracts/ctr-{id}`, `/v1/customers/{id}`, `/v1/assignments?mandate-id={id}&status=ACCEPTED`, `/v1/offers/{dealOfferId}`, `/v1/locations?id=…`) and for `/mandates/3028`, `/mandates/3029` and `/mandates/3031` (listing: the same plus `/v1/mandates/{id}/co-brokerage`, `/v1/offers?listing-mandate-id={id}&limit=100`, `/v1/listings?mandate-id={id}&agent-id=1003&limit=1`, `/v1/listings/{listingId}`, `/v1/listings/stats?listing-id={listingId}`, `/v1/matches?listing-id={listingId}&status=ACCEPTED&status=REJECTED&limit=100`, the proposal card's `/v1/mandates?id=…&agent-id=1003`, `/v1/customers?id=…`, `/v1/visits?agent-id=1003&status=…&listing-id={listingId}&limit=100`, `/v1/visits/co-brokerage?listing-id={listingId}` and `/v1/locations?id=…`), and the home reads of the new ended mandates (`/v1/mandates?agent-id=1003&status=CLOSED&status=CANCELLED&closed-from=…`).
 
@@ -955,20 +1009,20 @@ Extend `MandatePageReadsTest` with a test `AC5 - every read of a closed mandate'
 
 - [ ] **Step 3: Add the world fixtures and the read rule.**
 
-In `SandboxMandates.kt` (companion constants, contracts, mandates, assignments, co-brokerage entries; append after `RENEWED_CONTRACT` / the `mandates` list / `RENEWED_ASSIGNMENT` so existing entries keep their order):
+In `SandboxMandates.kt` (companion constants, contracts, mandates, assignments, co-brokerage entries; append at the **end** of each list — the `contracts` list ends with `cancelledLeaseContract()`, the `mandates` list with the lease fixtures 3013–3026, the `assignments` list with `LEASE_CANCELLED_ASSIGNMENT` — so the merged #934–#936 fixtures keep their order):
 
 | Mandate | Kind · Listing | Agent | Customer | Contract | Price / terms | Created / Approved / Closed (days ago) | Final price | Deal offer | Recorded figures |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `3027` `CLOSED_SALE` | SEARCH · SALE | busy | `VISITING_CUSTOMER` (2005) | `ctr-3027` 5 %, 6 months, signed 10 d ago | 250 000 000 FCFA `NONE` | 12 / 10 / 2 | 240 000 000 | 9010 | rate 5, commission 12 000 000, base 240 000 000, leaseTerm null, earned 12 000 000 |
 | `3028` `CLOSED_SAME_AGENT_LISTING` | LISTING · SALE | busy | `OWNER_CUSTOMER` (2002) | `ctr-3028` 5 %, 6 months, signed 10 d ago | 250 000 000 FCFA `NONE` | 12 / 10 / 2 | 240 000 000 | 9010 | the same as 3027 (no share) |
 | `3029` `CLOSED_CO_BROKERED_LISTING` | LISTING · RENTAL | busy | `LANDLORD_CUSTOMER` (2004) | `ctr-3029` 8,33 %, 12 months, signed 20 d ago | 300 000 FCFA/month, lease term 12 | 25 / 20 / 3 | 300 000 | 9011 | rate 8,33, commission 300 000, base 3 600 000, lease term 12, co-brokerage rate 50, share 150 000, earned 150 000 |
-| `3030` `CLOSED_CO_BROKERED_SEARCH` | SEARCH · RENTAL | other | `TENANT_CUSTOMER` (2003) | none in the world | 300 000 FCFA/month, lease term 12 | 22 / 20 / 3 | 300 000 | 9011 | rate 8,33, commission 300 000, base 3 600 000, lease term 12, co-brokerage rate 50, share 150 000, earned 450 000 |
+| `3030` `CLOSED_CO_BROKERED_SEARCH` | SEARCH · RENTAL | other | `TENANT_CUSTOMER` (2003) | none in the world | 300 000 FCFA/month, lease term 12 | 9 / 8 / 3 | 300 000 | 9011 | rate 8,33, commission 300 000, base 3 600 000, lease term 12, co-brokerage rate 50, share 150 000, earned 450 000 |
 | `3031` `CLOSED_NO_RATE_LISTING` | LISTING · RENTAL | busy | `LANDLORD_CUSTOMER` (2004) | none (chat-onboarded) | 180 000 FCFA/month, lease term 12 | 26 / 24 / 4 | 180 000 | 9012 | none (no Commission rate stated) |
-| `3032` `CLOSED_NO_RATE_SEARCH` | SEARCH · RENTAL | other | `TENANT_CUSTOMER` (2003) | none in the world | 180 000 FCFA/month, lease term 12 | 20 / 18 / 4 | 180 000 | 9012 | rate 8,33, commission 180 000, base 2 160 000, lease term 12, co-brokerage rate 50, share null, earned 180 000 |
+| `3032` `CLOSED_NO_RATE_SEARCH` | SEARCH · RENTAL | other | `TENANT_CUSTOMER` (2003) | none in the world | 180 000 FCFA/month, lease term 12 | 8 / 7 / 4 | 180 000 | 9012 | rate 8,33, commission 180 000, base 2 160 000, lease term 12, co-brokerage rate 50, share null, earned 180 000 |
 | `3033` `CLOSED_RENTAL` | SEARCH · RENTAL | busy | `VISITING_CUSTOMER` (2005) | `ctr-3033` 8,33 %, 12 months, signed 30 d ago | 200 000 FCFA/month, lease term 12 | 30 / 25 / 5 | 245 000 | 9013 | rate 8,33, commission 245 000, base 2 940 000, lease term 12, co-brokerage rate 50, share 147 000, earned 392 000 |
 | `3034` `CLOSED_RENTAL_LISTING` | LISTING · RENTAL | other | `REQUESTING_CUSTOMER` (2006) | none in the world | 245 000 FCFA/month, lease term 12 | 32 / 28 / 5 | 245 000 | 9013 | rate 10, commission 294 000, base 2 940 000, lease term 12, co-brokerage rate 50, share 147 000, earned 147 000 |
 
-Each carries `EarnedCommission` built from its recorded figures (Money in `XAF`; `leaseTerm` null on the sale), and `status = CLOSED`, `dealOfferId`, `closedAt`, `finalPrice`, `coBrokerageRate = 50` where stated. The four contracts (`ctr-3027`, `ctr-3028`, `ctr-3029`, `ctr-3033`) built with `contract(...)` and copied `renewalEnded = true`; assignments `4027`, `4028`, `4029`, `4033` with `accepted(...)`; the co-brokerage entries:
+Each carries `EarnedCommission` built from its recorded figures (Money in `XAF`; `leaseTerm` null on the sale), and `status = CLOSED`, `dealOfferId`, `closedAt` (and `modifiedAt`), `finalPrice`, `coBrokerageRate = 50` where stated. The four contracts (`ctr-3027` SEARCH · SALE as `ContractType.SALE_SEARCH`, `ctr-3028` LISTING · SALE as `SALE_LISTING`, `ctr-3029` LISTING · RENTAL as `LISTING`, `ctr-3033` SEARCH · RENTAL as `SEARCH`, `sequence` the mandate id like the existing `contract(...)` calls) are built with `contract(...)` and copied `renewalEnded = true`; assignments `4027`, `4028`, `4029`, `4033` with `accepted(...)`; the co-brokerage entries:
 
 ```kotlin
     private val coBrokerages: Map<Long, CoBrokerage> = mapOf(
@@ -984,7 +1038,7 @@ Each carries `EarnedCommission` built from its recorded figures (Money in `XAF`;
     )
 ```
 
-In `SandboxListings.kt`, append after `UNBOOKABLE_VISIT_LISTING` (the photos rotate by position in `listings`; append, never insert):
+In `SandboxListings.kt`, append the four `published(...)` entries at the **end** of `listings` — after `UNBOOKABLE_VISIT_LISTING`, which stays last among the pre-existing entries (the photos rotate by position in `listings`; append, never insert) — and the four `match(...)` entries at the end of `matches`. Add the companion constants:
 
 ```kotlin
         const val CLOSED_SALE_LISTING = 5122L
@@ -998,11 +1052,11 @@ In `SandboxListings.kt`, append after `UNBOOKABLE_VISIT_LISTING` (the photos rot
         const val CLOSED_RENTAL_MATCH = 6030L
 ```
 
-and the four `published(...)` entries (with `closedDaysAgo` 2–5, SALE for 5122 and RENTED for the rentals; prices 250 000 000, 300 000,180 000, 245 000; the mandates `3028`, `3029`, `3031`, `3034`; agents busy, busy, busy, `OTHER_AGENT_ID`; neighbourhoods Bonapriso / Bonanjo / Akwa / Bonanjo), then the four `match(...)` entries (ACCEPTED, scores, dates before the close, `search = mandates.mandates.single { it.id == … }` for `3027`, `3030`, `3032`, `3033`).
+and the four `published(...)` entries (SALE for 5122, RENTED for the rentals; `closedDaysAgo` matching the mandate's close: 2 for 3028/5122, 3 for 3029/5123, 4 for 3031/5124, 5 for 3034/5125; a `publishedDaysAgo` older than `closedDaysAgo`; prices 250 000 000, 300 000, 180 000, 245 000; the mandates `3028`, `3029`, `3031`, `3034`; agents busy, busy, busy, `OTHER_AGENT_ID`; neighbourhoods Bonapriso / Bonanjo / Akwa / Bonanjo), then the four `match(...)` entries (ACCEPTED, scores, `proposedAt`/`answeredAt` before the close, `search = mandates.mandates.single { it.id == … }` for `3027`, `3030`, `3032`, `3033`, in the matches' order 6027–6030). The new listings stay out of `OTHER_LISTINGS` and `PUBLIC_SITE_LISTINGS`.
 
-In `SandboxVisitsAndOffers.kt`, append the four closed Offers to `offers` (a `closedOffer(...)` helper: `status = OWNER_APPROVED`, `price`, `leaseTerm`/`advanceRent`/`securityDeposit` on the rentals, `customerName`/`sellerName` from the Deal's customers, `sellerAgentId`/`buyerAgentId` as in the table, `closedAt = world.daysAgo(closedDays)`, `closeReason = OfferCloseReason.DEAL_CLOSED`, `modifiedAt = closedAt`, dates before the start; numbers `OFF-<year>-00000N`). Their `mandateId`s are `3027`, `3030`, `3032`, `3033`.
+In `SandboxVisitsAndOffers.kt`, append the four closed Offers to `offers` (a `closedOffer(...)` helper: `status = OWNER_APPROVED`, `price`, `leaseTerm`/`advanceRent`/`securityDeposit` on the rentals, `matchId` the listing's accepted Match (`6027`–`6030`), `customerName`/`sellerName` from the Deal's customers, `sellerAgentId`/`buyerAgentId` as in the table, `createdAt`/`sentAt`/`forwardedAt`/`transmittedAt` before `closedAt = world.daysAgo(closedDays)`, `closeReason = OfferCloseReason.DEAL_CLOSED`, `modifiedAt = closedAt`, `version = 3`; numbers `OFF-<year>-00000N` with sequences 10–13). Their `mandateId`s are `3027`, `3030`, `3032`, `3033`, and their `listingId`s `5122`–`5125`.
 
-In `VisitOfferAccess.kt`, replace `readOffer` (keeping `ownOffer` for the actions; `customers` is the injected `SandboxMandates` and `mandates` is `MandateAccess`):
+In `VisitOfferAccess.kt`, replace `readOffer` (keeping `ownOffer` for the actions; `customers` is the injected `SandboxMandates`, `listings` is `ListingAccess` and `mandates` is `MandateAccess`; update the class KDoc's `- an offer, and every action on it` bullet so it says the read admits the listing's Agent once received while the actions stay the search Agent's):
 
 ```kotlin
     private val RECEIVED = setOf(
@@ -1029,9 +1083,30 @@ In `VisitOfferAccess.kt`, replace `readOffer` (keeping `ownOffer` for the action
     }
 ```
 
-(Import `OfferStatus`, remove the unused import if any.)
+(`OfferStatus` is already imported.)
 
-- [ ] **Step 4: Update the tests' lists** the new fixtures now appear in (`MandateEndpointsTest` ended mandates, `OfferEndpointsTest` home offers and received offers, `SandboxMandatesTest`/`SandboxListingsTest` lists and the `AC7` contract map as above, `MandatePageReadsTest` reads) and run `mvn -Pfast -pl modules/ndopify-sandbox -am test -Dtest='SandboxMandatesTest,SandboxListingsTest,SandboxVisitsAndOffersTest,MandateEndpointsTest,MandatePageReadsTest,OfferEndpointsTest,ServerRouteParityTest' -Dsurefire.failIfNoSpecifiedTests=false`. Expected: PASS.
+In `OfferEndpoints.kt`, update only the class KDoc's home sentence (`received` none, since no other agent's buyer made an offer on its listings): the world now holds the closed received Offers 9011 and 9012 on the busy Agent's listings, while the home still lists only `sent` (out of scope for #942); no behaviour change.
+
+- [ ] **Step 4: Update the tests' lists** the new fixtures now appear in (`MandateEndpointsTest` ended mandates, `OfferEndpointsTest` home offers and received offers, `SandboxMandatesTest`/`SandboxListingsTest`/`SandboxVisitsAndOffersTest` lists and the `AC7` contract map as above, `MandatePageReadsTest` reads):
+
+In `SandboxVisitsAndOffersTest`'s `AC6 - each requested visit has an accepted match of its own on a published listing`, replace the `takeLast(2)` assertion (the two visit listings no longer end the list now that 5122–5125 are appended after them) with:
+
+```kotlin
+        // The new closed listings come after them, so every earlier listing keeps its position and its rotated photos
+        assertEquals(
+            listOf(
+                SandboxListings.REQUESTED_VISIT_LISTING,
+                SandboxListings.UNBOOKABLE_VISIT_LISTING,
+                SandboxListings.CLOSED_SALE_LISTING,
+                SandboxListings.CLOSED_CO_BROKERED_LISTING,
+                SandboxListings.CLOSED_NO_RATE_LISTING,
+                SandboxListings.CLOSED_RENTAL_LISTING,
+            ),
+            listings.listings.takeLast(6).map { it.id },
+        )
+```
+
+Then run `mvn -Pfast -pl modules/ndopify-sandbox -am test -Dtest='SandboxMandatesTest,SandboxListingsTest,SandboxVisitsAndOffersTest,MandateEndpointsTest,MandatePageReadsTest,OfferEndpointsTest,ServerRouteParityTest' -Dsurefire.failIfNoSpecifiedTests=false`. Expected: PASS.
 
 ---
 
@@ -1044,6 +1119,8 @@ In `VisitOfferAccess.kt`, replace `readOffer` (keeping `ownOffer` for the action
 ---
 
 ## QA
+
+**Environment:** sandbox
 
 ```yaml
 - ac: AC1
