@@ -44,16 +44,16 @@
    "held": [],
    "gate": {
     "agent": "developer",
-    "session": "ses_d364e66d8ffehawckCSiK7CPA8",
+    "session": "ses_d363febd6ffejFwZXlqss23ENj",
     "type": "question",
-    "notes": "prototype: .bir/prd/009-closing-commission-email/prototype/server/mail/closure-agent-sale.html, .bir/prd/009-closing-commission-email/prototype/server/mail/closure-agent-rental.html\nReview F1 (Round 1 — Changes requested, PR #986): the closure e-mail's copy — `Part de co-courtage reçue/due` (MandateClosureMailet.kt:94,96) and `Commission nette` (closure.mjml:39), taken verbatim from the approved PRD-009 prototype and quoted in AC3/AC4 — names the concepts that `GLOSSARY.md` calls `Part de commission` (Co-brokerage share, line 177) and `Commission acquise` (Earned commission, line 261); PRD-009 §10 proposed only Commission and Earned commission, so those two glossary labels were never changed. `GLOSSARY.md` cannot be edited by an agent, and changing the copy changes the approved prototype and AC3/AC4 — so the choice is the owner's, and no copy was changed and nothing pushed.\nQ: Should the closure e-mail copy change to the canonical *Part de commission* / *Commission acquise* (which also revises the approved prototype and AC3/AC4), or should the owner update GLOSSARY.md to *Part de co-courtage* / *Commission nette*? → recommended: keep the approved copy and have the owner align GLOSSARY.md via `bir-align` (PRD-009 §6 and the owner's prototype reviews D12/D13/D14/D15 chose this exact copy and AC3/AC4 quote it; §10 simply omitted the Co-brokerage share rename).\nDecisions recorded: 0.",
+    "notes": "prototype: .bir/prd/009-closing-commission-email/prototype/server/mail/closure-agent-sale.html, .bir/prd/009-closing-commission-email/prototype/server/mail/closure-agent-rental.html\nF1 (Round 2, PR #986) — the closure e-mail's copy reads « Part de co-courtage reçue / due » (MandateClosureMailet.kt:94,96) and « Commission nette » (closure.mjml:39), contradicting GLOSSARY.md's canonical « Part de commission » (GLOSSARY.md:177) and « Commission acquise » (GLOSSARY.md:261): either approve changing GLOSSARY.md to « Part de co-courtage » / « Commission nette » via bir-align, or change the copy to the canonical terms → recommended: keep the approved PRD-009 prototype copy and align GLOSSARY.md via bir-align (the prototype is the user's approved copy and AC3/AC4 quote it verbatim)\nNOTES: No code changed on this run; PR #986 head 4905f9fe1 checks are green (3 build checks pass); 0 decisions recorded.",
     "timer": true,
-    "n": 1
+    "n": 2
    },
    "asked": null,
    "revised": false,
    "carry": null,
-   "rounds": 1,
+   "rounds": 2,
    "pr": "986",
    "branch": "feat/941-mail-server-mandate-closure-email",
    "worktree": "/Users/herve/Projects/ndopify-mono-worktrees/feat/941-mail-server-mandate-closure-email",
@@ -61,7 +61,7 @@
    "outcome": "gate",
    "verified": "",
    "qa_left": "",
-   "reason": "Review F1 (Round 1 — Changes requested, PR #986): the closure e-mail's copy — `Part de co-courtage reçue/due` (MandateClosureMailet.kt:94,96) and `Commission nette` (closure.mjml:39), taken verbatim from the approved PRD-009 prototype and quoted in AC3/AC4 — names the concepts that `GLOSSARY.md` ca…",
+   "reason": "F1 (Round 2, PR #986) — the closure e-mail's copy reads « Part de co-courtage reçue / due » (MandateClosureMailet.kt:94,96) and « Commission nette » (closure.mjml:39), contradicting GLOSSARY.md's canonical « Part de commission » (GLOSSARY.md:177) and « Commission acquise » (GLOSSARY.md:261): either…",
    "given_up": "",
    "at": ""
   },
@@ -304,9 +304,9 @@
  "merges": [],
  "verifies": [],
  "failed": [],
- "gates": 1,
- "alarm": 1798680365.82592,
- "alarms": 2,
+ "gates": 2,
+ "alarm": 1798681231.974138,
+ "alarms": 3,
  "since": 1798678510.0528052,
  "unread": {},
  "usage": {
@@ -339,11 +339,37 @@
   "ses_d364e66d8ffehawckCSiK7CPA8": {
    "seen": {
     "deepseek-flash": {
-     "in": 73397,
-     "out": 10540,
+     "in": 77396,
+     "out": 14858,
      "cache_write": 0,
-     "cache_read": 633216,
-     "cost": 0.019233198,
+     "cache_read": 1040384,
+     "cost": 0.023645352,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d364c3e46ffekW9y2W4E3esvFw": {
+   "seen": {
+    "deepseek-v4-pro": {
+     "in": 94915,
+     "out": 70249,
+     "cache_write": 0,
+     "cache_read": 2988288,
+     "cost": 0.267479256,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d363febd6ffejFwZXlqss23ENj": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 56424,
+     "out": 5281,
+     "cache_write": 0,
+     "cache_read": 440064,
+     "cost": 0.012952392,
      "source": "harness"
     }
    },
