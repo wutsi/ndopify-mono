@@ -9,7 +9,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
  * [inProgressMandates] + [cancelledMandates] + [closedMandates] == [mandatesTakenOn]; conversion is
  * [closedMandates] / [mandatesTakenOn]; cancellation is [cancelledMandates] / [mandatesTakenOn];
  * [completedVisits] <= [assignedVisits] (every visit assigned to the agent counts in the denominator). A type whose
- * counts are all zero is inactive.
+ * counts are all zero is inactive. [earnedCommissions] is the recorded commissions total.
  */
 data class AgentStats(
     /** The transaction type this row reports: RENTAL (Location) or SALE (Vente). */
@@ -36,4 +36,11 @@ data class AgentStats(
      * `finalPrice` counts as closed and contributes 0 to the sum.
      */
     val closedDealsValue: Long? = null,
+    /**
+     * Raw sum of `earnedAmount` over this type's recorded Earned commissions (#941) whose closing date is in the
+     * period, or `0` when the sum is zero or the type is inactive; `null` only when an older server omits the field
+     * or the caller may not read the agent's earnings (not the agent itself nor an admin). A closed mandate that
+     * recorded none (its contract stated no rate, or it closed before the record existed) contributes nothing.
+     */
+    val earnedCommissions: Long? = null,
 )

@@ -16,6 +16,7 @@ object PerformanceViewFixtures {
         assignedVisits = 15,
         completedVisits = 11,
         closedDealsValue = 18_000_000L,
+        earnedCommissions = 640_000L,
     )
     val SALE_12M = AgentStats(
         listingType = ListingType.SALE,
@@ -28,6 +29,7 @@ object PerformanceViewFixtures {
         assignedVisits = 6,
         completedVisits = 4,
         closedDealsValue = 125_000_000L,
+        earnedCommissions = 36_500_000L,
     )
     val RENTAL_ALL_TIME = AgentStats(
         listingType = ListingType.RENTAL,
@@ -40,6 +42,7 @@ object PerformanceViewFixtures {
         assignedVisits = 24,
         completedVisits = 18,
         closedDealsValue = 27_000_000L,
+        earnedCommissions = 1_000_000L,
     )
     val SALE_ALL_TIME = AgentStats(
         listingType = ListingType.SALE,
@@ -52,13 +55,15 @@ object PerformanceViewFixtures {
         assignedVisits = 10,
         completedVisits = 6,
         closedDealsValue = 125_000_000L,
+        earnedCommissions = 40_000_000L,
     )
-    val ZERO_RENTAL = AgentStats(listingType = ListingType.RENTAL, closedDealsValue = 0L)
-    val ZERO_SALE = AgentStats(listingType = ListingType.SALE, closedDealsValue = 0L)
+    val ZERO_RENTAL = AgentStats(listingType = ListingType.RENTAL, closedDealsValue = 0L, earnedCommissions = 0L)
+    val ZERO_SALE = AgentStats(listingType = ListingType.SALE, closedDealsValue = 0L, earnedCommissions = 0L)
     val VISITS_ONLY = AgentStats(
         listingType = ListingType.RENTAL,
         assignedVisits = 4,
         completedVisits = 2,
         closedDealsValue = 0L,
+        earnedCommissions = 0L,
     )
 }

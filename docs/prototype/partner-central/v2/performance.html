@@ -21,9 +21,9 @@
 
     Periods: the trailing 12 months is shown first and selected by default (PRD-003 §5.6, §9 decision 13), all
     time is the second period link (?period=all). States: last-12-months (default, real no-JavaScript render),
-    all-time (?period=all), inactive-type, zero-closed, no-activity, unavailable. The other states are pre-rendered in the
-    same page, hidden until ?state= or ?period=all picks them. Period links are real anchors; production renders
-    the period named by the query on the server.
+    all-time (?period=all), inactive-type, zero-closed, no-activity, older-server, unavailable. The other states
+    are pre-rendered in the same page, hidden until ?state= or ?period=all picks them. Period links are real
+    anchors; production renders the period named by the query on the server.
     Data: synthetic (PRIV-19). Counts and rates are consistent: accepted ÷ answered offers, closed ÷ mandates
     took on, cancelled ÷ mandates took on, completed ÷ assigned visits; the three mandate buckets sum to the
     mandates took on and their shares to 100 %; no profile metric contradicts this page.
@@ -127,6 +127,10 @@
                                 <dd class="review__value performance-total">18M&nbsp;FCFA</dd>
                             </div>
                             <div class="review__item">
+                                <dt class="review__term">Commissions</dt>
+                                <dd class="review__value performance-total">640K&nbsp;FCFA</dd>
+                            </div>
+                            <div class="review__item">
                                 <dt class="review__term">Visites réalisées</dt>
                                 <dd class="review__value">11</dd>
                             </div>
@@ -183,6 +187,10 @@
                             <div class="review__item">
                                 <dt class="review__term">Total des ventes</dt>
                                 <dd class="review__value performance-total">125M&nbsp;FCFA</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Commissions</dt>
+                                <dd class="review__value performance-total">36,5M&nbsp;FCFA</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Visites réalisées</dt>
@@ -255,6 +263,10 @@
                                 <dd class="review__value performance-total">27M&nbsp;FCFA</dd>
                             </div>
                             <div class="review__item">
+                                <dt class="review__term">Commissions</dt>
+                                <dd class="review__value performance-total">640K&nbsp;FCFA</dd>
+                            </div>
+                            <div class="review__item">
                                 <dt class="review__term">Visites réalisées</dt>
                                 <dd class="review__value">18</dd>
                             </div>
@@ -311,6 +323,10 @@
                             <div class="review__item">
                                 <dt class="review__term">Total des ventes</dt>
                                 <dd class="review__value performance-total">125M&nbsp;FCFA</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Commissions</dt>
+                                <dd class="review__value performance-total">36,5M&nbsp;FCFA</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Visites réalisées</dt>
@@ -381,6 +397,10 @@
                             <div class="review__item">
                                 <dt class="review__term">Total des locations</dt>
                                 <dd class="review__value performance-total">18M&nbsp;FCFA</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Commissions</dt>
+                                <dd class="review__value performance-total">640K&nbsp;FCFA</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Visites réalisées</dt>
@@ -459,6 +479,10 @@
                                 <dd class="review__value performance-total">0&nbsp;FCFA</dd>
                             </div>
                             <div class="review__item">
+                                <dt class="review__term">Commissions</dt>
+                                <dd class="review__value performance-total">0&nbsp;FCFA</dd>
+                            </div>
+                            <div class="review__item">
                                 <dt class="review__term">Visites réalisées</dt>
                                 <dd class="review__value">3</dd>
                             </div>
@@ -497,6 +521,134 @@
                     <section class="card performance-card" aria-labelledby="empty-sale-title">
                         <h2 id="empty-sale-title">Vente</h2>
                         <p class="section-empty">Aucune activité</p>
+                    </section>
+                </div>
+            </div>
+
+            <!-- An older server that omits earnedCommissions: no Commissions row, no false zero. -->
+            <div class="stack" data-screen-state="older-server" hidden>
+                <nav class="period-nav" aria-label="Période">
+                    <ul class="period-nav__list">
+                        <li><a href="performance.html" aria-current="page">12 derniers mois</a></li>
+                        <li><a href="performance.html?period=all">Tout le temps</a></li>
+                    </ul>
+                </nav>
+
+                <div class="performance-types">
+                    <section class="card performance-card" aria-labelledby="older-location-title">
+                        <h2 id="older-location-title">Location</h2>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Taux d'acceptation<span class="performance-definition">Acceptées sur offres répondues</span></dt>
+                                <dd class="review__value">
+                                    <strong class="performance-value">78&nbsp;%</strong>
+                                    <span class="performance-count">7 sur 9</span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Taux de conversion<span class="performance-definition">Clôturés sur mandats pris en charge</span></dt>
+                                <dd class="review__value">
+                                    <strong class="performance-value">57&nbsp;%</strong>
+                                    <span class="performance-count">4 sur 7</span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Taux d'annulation<span class="performance-definition">Annulés sur mandats pris en charge</span></dt>
+                                <dd class="review__value">
+                                    <strong class="performance-value">14&nbsp;%</strong>
+                                    <span class="performance-count">1 sur 7</span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Taux de visite réalisée<span class="performance-definition">Visites réalisées sur visites attribuées</span></dt>
+                                <dd class="review__value">
+                                    <strong class="performance-value">73&nbsp;%</strong>
+                                    <span class="performance-count">11 sur 15</span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Mandats pris en charge</dt>
+                                <dd class="review__value">7</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">En cours</dt>
+                                <dd class="review__value">2</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Annulés</dt>
+                                <dd class="review__value">1</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturés</dt>
+                                <dd class="review__value">4</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Total des locations</dt>
+                                <dd class="review__value performance-total">18M&nbsp;FCFA</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Visites réalisées</dt>
+                                <dd class="review__value">11</dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="card performance-card" aria-labelledby="older-sale-title">
+                        <h2 id="older-sale-title">Vente</h2>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Taux d'acceptation<span class="performance-definition">Acceptées sur offres répondues</span></dt>
+                                <dd class="review__value">
+                                    <strong class="performance-value">83&nbsp;%</strong>
+                                    <span class="performance-count">5 sur 6</span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Taux de conversion<span class="performance-definition">Clôturés sur mandats pris en charge</span></dt>
+                                <dd class="review__value">
+                                    <strong class="performance-value">40&nbsp;%</strong>
+                                    <span class="performance-count">2 sur 5</span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Taux d'annulation<span class="performance-definition">Annulés sur mandats pris en charge</span></dt>
+                                <dd class="review__value">
+                                    <strong class="performance-value">20&nbsp;%</strong>
+                                    <span class="performance-count">1 sur 5</span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Taux de visite réalisée<span class="performance-definition">Visites réalisées sur visites attribuées</span></dt>
+                                <dd class="review__value">
+                                    <strong class="performance-value">67&nbsp;%</strong>
+                                    <span class="performance-count">4 sur 6</span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Mandats pris en charge</dt>
+                                <dd class="review__value">5</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">En cours</dt>
+                                <dd class="review__value">2</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Annulés</dt>
+                                <dd class="review__value">1</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturés</dt>
+                                <dd class="review__value">2</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Total des ventes</dt>
+                                <dd class="review__value performance-total">125M&nbsp;FCFA</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Visites réalisées</dt>
+                                <dd class="review__value">4</dd>
+                            </div>
+                        </dl>
                     </section>
                 </div>
             </div>

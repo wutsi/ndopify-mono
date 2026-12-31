@@ -128,6 +128,13 @@
     margin-top: 0;
 }
 
+/* Two cards share the column: a narrower term column leaves the totals their room from 640px. */
+@media (min-width: 640px) {
+    .performance-card .review--reference .review__item {
+        grid-template-columns: minmax(6.5rem, 10rem) minmax(0, 1fr);
+    }
+}
+
 /* A state section's CTA takes the panel's full width below 640px (DESIGN.md › State actions). */
 @media (max-width: 639.98px) {
     .alert .btn {

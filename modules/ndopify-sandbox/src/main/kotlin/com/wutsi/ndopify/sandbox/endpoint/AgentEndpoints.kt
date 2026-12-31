@@ -8,6 +8,7 @@ import com.wutsi.ndopify.agent.dto.GetAgentResponse
 import com.wutsi.ndopify.agent.dto.GetAgentStatsResponse
 import com.wutsi.ndopify.agent.dto.UpdateAgentRequest
 import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.sandbox.world.SandboxAgentStats
 import com.wutsi.ndopify.sandbox.world.SandboxListings
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController
 class AgentEndpoints(
     private val current: CurrentPersona,
     private val listings: SandboxListings,
+    private val agentStats: SandboxAgentStats,
 ) {
     companion object {
         /** The id every creation answers: no agent of the world has it, since nothing is kept. */
@@ -54,13 +56,15 @@ class AgentEndpoints(
             GetAgentResponse(agent = own(id))
         }
 
+    /** The stats are the signed-in persona's own, built from the world. */
     @GetMapping("/{id}/stats")
     fun stats(
         @PathVariable id: Long,
         @RequestParam(required = false) period: AgentStatsPeriod?,
     ): GetAgentStatsResponse {
-        own(id)
-        return GetAgentStatsResponse(period = period ?: AgentStatsPeriod.LAST_12_MONTHS)
+        val agent = own(id)
+        val requested = period ?: AgentStatsPeriod.LAST_12_MONTHS
+        return GetAgentStatsResponse(period = requested, performances = agentStats.of(agent.id, requested))
     }
 
     @PostMapping("/{id}")

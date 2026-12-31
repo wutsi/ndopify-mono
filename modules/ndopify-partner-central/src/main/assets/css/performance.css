@@ -114,6 +114,13 @@
     margin-top: 0;
 }
 
+/* Two cards share the column: a narrower term column leaves the totals their room from 640px. */
+@media (min-width: 640px) {
+    .performance-card .review--reference .review__item {
+        grid-template-columns: minmax(6.5rem, 10rem) minmax(0, 1fr);
+    }
+}
+
 /* Total sales / rentals: key amount in the primary text colour and bold weight. */
 .performance-total {
     color: var(--color-fg);

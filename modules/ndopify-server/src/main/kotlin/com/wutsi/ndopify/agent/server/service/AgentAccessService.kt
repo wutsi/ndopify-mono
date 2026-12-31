@@ -42,5 +42,19 @@ class AgentAccessService(private val callerService: CallerService) {
         }
     }
 
+    /**
+     * Whether the caller may read an agent's earnings — its recorded Earned commissions total (PRD-009 §7): the
+     * agent itself (the caller's party is the agent's) or an admin ([CallerService.isAdmin]). Never another agent,
+     * a customer nor a peer profile view. 401 AUTH_UNAUTHORIZED without a token.
+     */
+    fun canSeeEarnings(agent: AgentEntity): Boolean {
+        val principal = callerService.getPrincipal()
+        if (callerService.isAdmin(principal)) {
+            return true
+        }
+        val partyId = callerService.findPartyIdOrNull(principal)
+        return agent.party.id != null && partyId == agent.party.id
+    }
+
     private fun accessDenied() = ForbiddenException(error = Error(code = ErrorCode.HTTP_ACCESS_DENIED))
 }

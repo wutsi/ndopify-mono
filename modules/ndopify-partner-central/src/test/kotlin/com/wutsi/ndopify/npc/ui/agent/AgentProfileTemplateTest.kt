@@ -472,8 +472,14 @@ class AgentProfileTemplateTest {
             GetAgentStatsResponse(
                 AgentStatsPeriod.LAST_12_MONTHS,
                 listOf(
-                    AgentProfileFixtures.RENTAL_12M.copy(closedDealsValue = 18_000_000L),
-                    AgentProfileFixtures.SALE_12M.copy(closedDealsValue = 125_000_000L),
+                    AgentProfileFixtures.RENTAL_12M.copy(
+                        closedDealsValue = 18_000_000L,
+                        earnedCommissions = 640_000L,
+                    ),
+                    AgentProfileFixtures.SALE_12M.copy(
+                        closedDealsValue = 125_000_000L,
+                        earnedCommissions = 36_500_000L,
+                    ),
                 ),
             ),
         ).whenever(agentClient).stats(any(), any())
@@ -494,6 +500,7 @@ class AgentProfileTemplateTest {
         assertEquals(labels, terms(cards[1]))
         assertTrue(section.select(".performance-total").isEmpty())
         assertFalse(section.text().contains("Total des"))
+        assertFalse(section.text().contains("Commissions"))
     }
 
     @Test
@@ -522,7 +529,7 @@ class AgentProfileTemplateTest {
         assertTrue(page.select(".performance-definition").isEmpty())
         assertTrue(page.select(".performance-count").isEmpty())
         val sectionText = page.selectFirst("#performance")!!.text()
-        for (forbidden in listOf("Taux d'annulation", "Mandats pris en charge", "En cours", "Annulés", "Clôturés")) {
+        for (forbidden in listOf("Taux d'annulation", "Mandats pris en charge", "En cours", "Annulés", "Clôturés", "Commissions")) {
             assertFalse(sectionText.contains(forbidden), forbidden)
         }
         assertFalse(Regex("(?i)\\b(rang|rank|score|classement)\\b").containsMatchIn(sectionText))

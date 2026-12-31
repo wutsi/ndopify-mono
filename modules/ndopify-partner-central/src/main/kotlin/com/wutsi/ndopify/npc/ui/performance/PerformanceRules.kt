@@ -9,7 +9,7 @@ import java.math.RoundingMode
 
 /**
  * Rules of *Ma performance*: the `?period=` translation, the period URLs, percentage rounding, activity and the
- * closed-deals total.
+ * closed-deals and commissions totals.
  *
  * `?period=all` selects all time; `12m`, absent or any unknown value selects the trailing 12 months (the default).
  * A rate is a whole percentage rounded half-up, formatted through the tenant formatter plus a no-break space and `%`;
@@ -60,9 +60,10 @@ object PerformanceRules {
         performance.answeredAssignments > 0 || performance.mandatesTakenOn > 0 || performance.assignedVisits > 0
 
     /**
-     * The tenant-formatted short money of a closed-deals total: `null` when the server omitted the field (an older
-     * server), so the view omits the total row instead of showing a false zero; `0` formats as the tenant's zero.
+     * The tenant-formatted short money of an optional money total (the closed-deals total, the commissions total):
+     * `null` when the server omitted the field (an older server) or the caller may not read the earnings, so the view
+     * omits the row instead of showing a false zero; `0` formats as the tenant's zero.
      */
-    fun total(value: Long?, formatter: TenantFormatter): String? =
+    fun money(value: Long?, formatter: TenantFormatter): String? =
         value?.let { formatter.compactMoney(it) }
 }

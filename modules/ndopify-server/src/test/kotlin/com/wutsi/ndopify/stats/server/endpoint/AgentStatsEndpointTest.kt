@@ -13,6 +13,8 @@ import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @Sql(value = ["/db/test/clean.sql", "/db/test/agent/AgentStatsEndpointTest.sql"])
 class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
@@ -70,6 +72,7 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
             "assignedVisits",
             "completedVisits",
             "closedDealsValue",
+            "earnedCommissions",
         )
         for (row in root.get("performances")) {
             assertEquals(expectedFields, row.fieldNames().asSequence().toSet())
@@ -79,6 +82,8 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(6, root.get("performances").first().get("answeredAssignments").asInt())
         assertEquals(4, root.get("performances").first().get("acceptedAssignments").asInt())
         assertEquals(300_000L, root.get("performances").first().get("closedDealsValue").asLong())
+        assertEquals(245_000L, root.get("performances").first().get("earnedCommissions").asLong())
+        assertEquals(12_000_000L, root.get("performances").last().get("earnedCommissions").asLong())
 
         val statsAll = rest.getForEntity("/v1/agents/20/stats?period=ALL_TIME", String::class.java)
         val aliasAll = rest.getForEntity("/v1/agents/20/performance?period=ALL_TIME", String::class.java)
@@ -90,6 +95,8 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(statsTree, aliasTree)
         assertEquals(300_000L, statsTree.get("performances").first().get("closedDealsValue").asLong())
         assertEquals(55_000_000L, statsTree.get("performances").last().get("closedDealsValue").asLong())
+        assertEquals(425_000L, statsTree.get("performances").first().get("earnedCommissions").asLong())
+        assertEquals(23_500_000L, statsTree.get("performances").last().get("earnedCommissions").asLong())
     }
 
     @Test
@@ -147,10 +154,10 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val all = stats(period = "ALL_TIME")
 
         assertEquals(AgentStatsPeriod.ALL_TIME, all.period)
-        assertEquals(expected(ListingType.RENTAL, 6, 4, 4, 2, 1, 1, 7, 1, 300_000L), recent.performances[0])
-        assertEquals(expected(ListingType.RENTAL, 7, 5, 5, 2, 1, 2, 8, 2, 300_000L), all.performances[0])
-        assertEquals(expected(ListingType.SALE, 5, 3, 3, 1, 1, 1, 2, 1, 32_000_000L), recent.performances[1])
-        assertEquals(expected(ListingType.SALE, 6, 4, 4, 1, 1, 2, 2, 1, 55_000_000L), all.performances[1])
+        assertEquals(expected(ListingType.RENTAL, 6, 4, 4, 2, 1, 1, 7, 1, 300_000L, 245_000L), recent.performances[0])
+        assertEquals(expected(ListingType.RENTAL, 7, 5, 5, 2, 1, 2, 8, 2, 300_000L, 425_000L), all.performances[0])
+        assertEquals(expected(ListingType.SALE, 5, 3, 3, 1, 1, 1, 2, 1, 32_000_000L, 12_000_000L), recent.performances[1])
+        assertEquals(expected(ListingType.SALE, 6, 4, 4, 1, 1, 2, 2, 1, 55_000_000L, 23_500_000L), all.performances[1])
     }
 
     @Test
@@ -158,18 +165,20 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val response = stats(30L)
 
         assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), response.performances.map { it.listingType })
-        assertEquals(1, response.performances[0].answeredAssignments)
-        assertEquals(1, response.performances[0].acceptedAssignments)
-        assertEquals(1, response.performances[0].closedMandates)
+        assertEquals(2, response.performances[0].answeredAssignments)
+        assertEquals(2, response.performances[0].acceptedAssignments)
+        assertEquals(2, response.performances[0].closedMandates)
         assertEquals(1, response.performances[0].assignedVisits)
         assertEquals(1, response.performances[0].completedVisits)
-        assertEquals(300_000L, response.performances[0].closedDealsValue)
+        assertEquals(500_000L, response.performances[0].closedDealsValue)
+        assertNull(response.performances[0].earnedCommissions)
         assertEquals(
             AgentStats(
                 listingType = ListingType.SALE,
                 answeredAssignments = 0,
                 acceptedAssignments = 0,
                 closedDealsValue = 0L,
+                earnedCommissions = null,
             ),
             response.performances[1],
         )
@@ -231,6 +240,38 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         assertEquals(6, response.performances[0].answeredAssignments)
         assertEquals(3, response.performances[1].acceptedAssignments)
+        assertNull(response.performances[0].earnedCommissions)
+        assertNull(response.performances[1].earnedCommissions)
+    }
+
+    @Test
+    fun `AC2 - the commissions total follows the closing date cohort and sums the agent's records by type`() {
+        val recent = stats()
+        val all = stats(period = "ALL_TIME")
+
+        assertEquals(245_000L, recent.performances[0].earnedCommissions)
+        assertEquals(12_000_000L, recent.performances[1].earnedCommissions)
+        assertEquals(425_000L, all.performances[0].earnedCommissions)
+        assertEquals(23_500_000L, all.performances[1].earnedCommissions)
+    }
+
+    @Test
+    fun `AC6 - another caller reads the counts without the earnings and an admin reads them`() {
+        userId = 12L
+        val peer = stats()
+
+        assertEquals(6, peer.performances[0].answeredAssignments)
+        assertNull(peer.performances[0].earnedCommissions)
+        assertNull(peer.performances[1].earnedCommissions)
+
+        val own = stats(30L)
+        assertEquals(7_500L, own.performances[0].earnedCommissions)
+        assertEquals(0L, own.performances[1].earnedCommissions)
+
+        userId = 11L
+        val admin = asAdmin { stats() }
+        assertEquals(245_000L, admin.performances[0].earnedCommissions)
+        assertEquals(12_000_000L, admin.performances[1].earnedCommissions)
     }
 
     @Test
@@ -289,6 +330,7 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assigned: Int,
         completed: Int,
         closedDealsValue: Long,
+        earnedCommissions: Long,
     ) = AgentStats(
         listingType = listingType,
         answeredAssignments = answered,
@@ -300,6 +342,7 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assignedVisits = assigned,
         completedVisits = completed,
         closedDealsValue = closedDealsValue,
+        earnedCommissions = earnedCommissions,
     )
 
     private fun stats(agentId: Long = 20L, period: String? = null): GetAgentStatsResponse {

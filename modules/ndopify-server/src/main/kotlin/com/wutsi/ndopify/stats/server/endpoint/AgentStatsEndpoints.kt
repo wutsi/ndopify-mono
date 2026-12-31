@@ -2,6 +2,7 @@ package com.wutsi.ndopify.stats.server.endpoint
 
 import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.agent.dto.GetAgentStatsResponse
+import com.wutsi.ndopify.agent.server.service.AgentAccessService
 import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
@@ -24,12 +25,16 @@ import org.springframework.web.bind.annotation.RestController
  * resolved by [AgentService] under Hibernate's tenant filter. Errors, in order: 401 [ErrorCode.AUTH_UNAUTHORIZED]
  * without a token, 400 [ErrorCode.HTTP_INVALID_PARAMETER] for an invalid or `UNKNOWN` `period`, 404
  * [ErrorCode.AGENT_NOT_FOUND] for an unknown or another tenant's agent.
+ *
+ * The stats answer the agent's recorded Earned commissions total to the agent itself (or an admin) only — `null` on
+ * every row for another caller (the peer-view read).
  */
 @RestController
 @RequestMapping("/v1/agents")
 class AgentStatsEndpoints(
     private val agentService: AgentService,
     private val service: AgentStatsService,
+    private val access: AgentAccessService,
 ) {
     @GetMapping("/{id}/stats")
     fun stats(
@@ -55,10 +60,13 @@ class AgentStatsEndpoints(
                 ),
             )
         }
-        agentService.findById(id)
+        val agent = agentService.findById(id)
+        val performances = service.get(id, requested).let { rows ->
+            if (access.canSeeEarnings(agent)) rows else rows.map { it.copy(earnedCommissions = null) }
+        }
         return GetAgentStatsResponse(
             period = requested,
-            performances = service.get(id, requested),
+            performances = performances,
         )
     }
 }

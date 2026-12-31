@@ -19,8 +19,8 @@ data class PerformanceRateView(
 )
 
 /**
- * One formatted count row of a transaction type. [total] marks the closed-deals total value row, placed after
- * `Clôturés`; it is false for the count rows.
+ * One formatted count row of a transaction type. [total] marks the key money rows — the closed-deals total after
+ * `Clôturés` and the commissions total after it; it is false for the count rows.
  */
 data class PerformanceCountView(
     val label: String,
