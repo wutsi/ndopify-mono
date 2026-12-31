@@ -1,0 +1,14 @@
+=== PR #986 (story #941) added, to the shared Flyway space ===
+modules/ndopify-server/src/main/resources/db/migration/common/V65_0__earned-commission.sql   (version extracted: "65_0" -> 65)
+
+=== already on main, from #952 (PR #961) ===
+modules/ndopify-server/src/main/resources/db/migration/test/V65_0__qa-personas.sql            (version extracted: "65_0" -> 65)
+
+=== version extraction (regex ^V([0-9._]+)__) ===
+re.search(r'^V([0-9._]+)__', 'V65_0__earned-commission.sql').group(1) = 65_0
+re.search(r'^V([0-9._]+)__', 'V65_0__qa-personas.sql').group(1)    = 65_0
+
+=== Flyway locations (the version spaces) ===
+application.yml      (LOCAL):  classpath:db/migration/common,classpath:db/migration/local,classpath:db/migration/seed
+application-test.yml (TEST):   classpath:db/migration/common,classpath:db/migration/test,classpath:db/migration/seed
+application-prod.yml (PROD):   classpath:db/migration/common,classpath:db/migration/local
