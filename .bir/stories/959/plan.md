@@ -3,14 +3,11 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Story:** [#959](https://github.com/wutsi/ndopify-mono/issues/959) (Partner Central, `UI: yes`)
-**Base:** 436b8b2aa0ee7eadabfe64935fb59f5180ab436a
-**Builds on:** #958 ([its plan](../958/plan.md))
-**Builds on:** #940 ([its plan](../940/plan.md))
-**Builds on:** #942 ([its plan](../942/plan.md))
-**Builds on:** #943 ([its plan](../943/plan.md))
+**Base:** 97cdd9a56d295aea899f1b322201d7f192d88f75
+**Builds on:** none
 **Prototype (approved):** [`.bir/stories/959/prototype/README.html`](prototype/README.html) — `prototype/offer/show.html`, `prototype/offer/received.html`, `prototype/index.html`, `prototype/assets/js/partner-central.js`, `prototype/README.md`; delta: one Offer page for every reader (Buyer's Agent, Listing's Agent, same Agent on both sides with its *Côté annonce* block, Admin read-only), the received-Offer URL reduced to a redirect to it, and every Offer link opening it with its return origin
 
-**Stands on:** merged #516/#629/#779/#920/#924 (the Offer page, the received-Offer page and its gates, the resend and the mandate's main Offer), merged #936 (its `mandate.html` lease comment and README row); #958's plan (the closed Listing mandate lost its *Offres reçues* list and the received page's default back is `#proposals-title`; `ReceivedOfferRowView`/`ReceivedOfferSectionView`/`ReceivedOfferViews.section`/`row`/`dateLine` and `.offer-row__answer` are gone); #940/#942's plans (`MandateViews.commission`, the standing prototype's `partner-central.js` closed samples/RECORDED_COMMISSIONS, its README rows) and #943's plan (its `README.md` row). Paths below are relative to the repository root.
+**Stands on:** merged #516/#629/#779/#920/#924 (the Offer page, the received-Offer page and its gates, the resend and the mandate's main Offer), merged #936 (its `mandate.html` lease comment and README row), and the now-merged plans of its four former blockers: #958 (the closed Listing mandate lost its *Offres reçues* list; `fragments/mandate-offers-received.html`, `ReceivedOfferRowView`/`ReceivedOfferSectionView`, `ReceivedOfferViews.section`/`row`/`dateLine` and `.offer-row__answer` are gone; the received page's default back and `offer/show.html`'s listing-side default target `#proposals-title`, and `OfferController.delete` returns to `#matches-title`), #940 (`MandateContractRules.commission`/`roundCommission` and the standing prototype's `roundCommissionAmount`), #942 (`Mandate.earnedCommission`, `MandateViews`'s recorded Commission row and hint, the standing prototype's closed samples 322/324/325, `RECORDED_COMMISSIONS`, `recordedCommissionOf`, offers 8080–8082 and its README row) and #943 (its `README.md` row). Paths below are relative to the repository root.
 
 **Goal:** `/offers/{id}` is the one Offer page for every reader — the Buyer's Agent (today's page and actions, never restricted by the listing mandate), the Listing's Agent (today's received-Offer wording and actions on the same page, keeping the listing-mandate gates), the same Agent on both sides (the Buyer's Agent's wording and actions plus the listing side's state/action in one *Côté annonce* block, *Transmettre au propriétaire* on this page) and an Admin (the Buyer's Agent's wording, no action) — with the reader's role resolved from ndopify-server's data; `GET /mandates/{id}/offers-received/{offerId}` redirects to it keeping a valid `back`; every Partner Central Offer link opens it with its return origin. The server's notification links stay unchanged (a later story).
 
@@ -106,21 +103,12 @@ In `OfferOutcomesTest`, add:
     }
 ```
 
-In `OfferViewsTest`, replace the `receivedOfferUrl` tests (the ones asserting *Ouvrir l'offre reçue* / `/mandates/203/offers-received/...`) with:
+In `OfferViewsTest`, replace the `receivedOfferUrl` tests: drop `assertNull(view.receivedOfferUrl)` from `a buyer-signed offer on A's side is forwardable` and `a buyer-signed offer on the own inventory is still forwardable` (assert `assertNull(view.listingSide)` there instead), add `listingSideActive: Boolean = false` to the `handoff` helper and pass it to `OfferViews.of` as `listingSideActive = listingSideActive`, and replace `a with-agent offer on the own inventory links the listing mandate's received page` and `a with-agent offer on another agent's listing has no received link` with:
 
 ```kotlin
     @Test
     fun `AC5 - a same-Agent offer carries the listing side's transmit action on the page`() {
-        val view = OfferViews.of(
-            offer(OfferStatus.WITH_AGENT),
-            listing,
-            emptyMap(),
-            "Sandrine Eboa",
-            FORMATTER,
-            actor = true,
-            listingAgent = true,
-            listingSideActive = true,
-        )
+        val view = handoff(withAgentOffer, listingAgent = true, listingSideActive = true)
 
         val side = view.listingSide!!
         assertEquals("Côté annonce", side.heading)
@@ -128,68 +116,54 @@ In `OfferViewsTest`, replace the `receivedOfferUrl` tests (the ones asserting *O
         assertEquals("Transmettre au propriétaire", side.actionLabel)
         assertTrue(side.body.contains("Sandrine Eboa"))
         assertTrue(side.body.contains("transmettez-la à votre propriétaire"))
+        assertNull(view.forwardBlocked)
+        assertFalse(view.forwardable)
     }
 
     @Test
     fun `AC5 - a same-Agent sale says vendeur and an awaiting offer offers the resend`() {
         val sale = OfferViews.of(
-            offer(OfferStatus.WITH_OWNER, sale = true),
-            listing,
-            emptyMap(),
-            "Sandrine Eboa",
+            SALE_OFFER.copy(status = OfferStatus.WITH_AGENT, signatures = listOf(OfferFixtures.SIGNATURE)),
+            SALE,
+            LOCATIONS,
+            "Patrice Owona",
             FORMATTER,
             actor = true,
+            now = NOW,
             listingAgent = true,
             listingSideActive = true,
         )
 
-        assertEquals("resend", sale.listingSide?.action)
-        assertEquals("Renvoyer l'e-mail", sale.listingSide?.actionLabel)
-        assertEquals("La réponse de votre vendeur est attendue.", sale.listingSide?.body)
+        assertEquals("transmit", sale.listingSide?.action)
+        assertEquals("Transmettre au vendeur", sale.listingSide?.actionLabel)
+
+        val awaiting = handoff(withOwnerOffer, listingAgent = true, listingSideActive = true)
+        assertEquals("resend", awaiting.listingSide?.action)
+        assertEquals("Renvoyer l'e-mail", awaiting.listingSide?.actionLabel)
+        assertEquals("La réponse de votre propriétaire est attendue.", awaiting.listingSide?.body)
     }
 
     @Test
     fun `AC5 - the listing side's block is absent unless the reader holds both sides and the listing mandate allows it`() {
-        val accepted = offer(OfferStatus.OWNER_APPROVED)
-        val both = OfferViews.of(
-            accepted, listing, emptyMap(), "Sandrine Eboa", FORMATTER,
-            actor = true, listingAgent = true, listingSideActive = true,
-        )
+        val both = handoff(ownerApprovedOffer, listingAgent = true, listingSideActive = true)
         assertEquals("/listings/3012", both.listingSide?.linkUrl)
         assertEquals("Voir l'annonce sous offre", both.listingSide?.linkLabel)
         assertNull(both.listingSide?.action)
-        val inactive = OfferViews.of(
-            offer(OfferStatus.WITH_AGENT), listing, emptyMap(), "Sandrine Eboa", FORMATTER,
-            actor = true, listingAgent = true, listingSideActive = false,
-        )
+        val inactive = handoff(withAgentOffer, listingAgent = true, listingSideActive = false)
         assertNull(inactive.listingSide)
-        val buyerOnly = OfferViews.of(
-            offer(OfferStatus.WITH_AGENT), listing, emptyMap(), "Sandrine Eboa", FORMATTER,
-            actor = true, listingAgent = false, listingSideActive = true,
-        )
+        val buyerOnly = handoff(withAgentOffer, listingAgent = false, listingSideActive = true)
         assertNull(buyerOnly.listingSide)
     }
 ```
 
-(adapt the fixture helper names `offer(status, sale = false)`, `listing`, `FORMATTER` to the file's existing helpers; `OfferStatus`, `tenant` and `listing` fixtures already exist there — the developer keeps the file's own names).
-
-In `ReceivedOfferViewsTest`, where `byMatch` pins the card's href (the #958 test `AC2 - a match keeps its newest offer and ignores an Offer with no Match`), update the expected href to:
-
-```kotlin
-        assertEquals(
-            "/offers/8011?back=/mandates/203%23proposals-title",
-            cards.values.single().href,
-        )
-```
-
-and add:
+In `ReceivedOfferViewsTest`, `byMatch` pins the card's href in two tests — `the card carries the offer's number, price, date and B's badge` and `AC3 - a received-offer card returns to its listing mandate` — both on `summary(...)`'s default Offer 8010 with listing mandate 203: update both expected hrefs to `/offers/8010?back=/mandates/203%23proposals-title`, and add:
 
 ```kotlin
     @Test
     fun `AC8 - a listing card links the one Offer page with the listing mandate origin`() {
         val cards = ReceivedOfferViews.byMatch(listOf(summary(OfferStatus.WITH_AGENT)), 203, FORMATTER)
 
-        assertEquals("/offers/8011?back=/mandates/203%23proposals-title", cards.values.single().href)
+        assertEquals("/offers/8010?back=/mandates/203%23proposals-title", cards.values.single().href)
     }
 ```
 
@@ -199,7 +173,7 @@ and add:
 mvn -Pfast -pl modules/ndopify-partner-central -am test -Dtest='OfferOutcomesTest,OfferViewsTest,ReceivedOfferViewsTest' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-Expected: the new outcome tests fail to compile (`TRANSMITTED`, `TRANSMIT_CHANGED`, `TRANSMIT_ERROR` unknown), `OfferViewsTest` fails on `listingSide`/`receivedOfferUrl` and `ReceivedOfferViewsTest` on the old `/mandates/203/offers-received/...` href.
+Expected: the new outcome tests fail to compile (`TRANSMITTED`, `TRANSMIT_CHANGED`, `TRANSMIT_ERROR` unknown), `OfferViewsTest` fails on `listingSide`/`listingSideActive` and `ReceivedOfferViewsTest` on the old `/mandates/203/offers-received/...` href.
 
 - [ ] **Step 3: Implement the views and outcomes.**
 
@@ -348,18 +322,18 @@ Run Step 2's command. Expected: `BUILD SUCCESS`.
 
 - [ ] **Step 1: Write the failing tests.**
 
-In `OfferControllerTest`, the shared fixtures currently make `OfferFixtures.RENTAL.agentId = 20` and `MatchFixtures.MANDATE.agentId = 20` — the signed-in Agent is both sides. Make the default listing another Agent's so the existing Buyer's Agent tests stay A-only: in `setUp` add after `doReturn(OfferFixtures.RENTAL).whenever(listingClient).get(3012)`:
+In `OfferControllerTest`, the shared fixtures make `OfferFixtures.RENTAL.agentId = 20` and `MatchFixtures.MANDATE.agentId = 20` — the signed-in Agent is both sides. Make the default listing another Agent's so the existing Buyer's Agent tests stay A-only: in `setUp` add after `doReturn(OfferFixtures.RENTAL).whenever(listingClient).get(3012)`:
 
 ```kotlin
-        doReturn(OfferFixtures.RENTAL.copy(agentId = OfferFixtures.OTHER_AGENT.id)).whenever(listingClient).get(3012)
+        doReturn(OfferFixtures.RENTAL.copy(agentId = OfferFixtures.OTHER_AGENT.id))
+            .whenever(listingClient).get(3012)
 ```
 
-and update every existing test that relied on an own listing (the `receivedOfferUrl` tests and the own-inventory refusal-style ones) to mock an own listing itself, e.g. in the replaced `AC5` tests below. The tests of `delete`'s default redirect and `#958`'s `#matches-title` stay as #958 left them. In the failed-read test (`ResourceAccessException` on `offerClient.get(8002)`), expect `unavailable` instead of `unknown`.
-
-Add to `OfferControllerTest`:
+Then update what that default changes: `form is opened from the accepted match` and `edit prefills and the property is read-only` assert the listing read in the model — expect `OfferFixtures.RENTAL.copy(agentId = OfferFixtures.OTHER_AGENT.id)` there (or stub `OfferFixtures.RENTAL` in them); the tests that stub `listingClient.get(3012)` with their own listing need no change. `show - a server failure is the unknown view` becomes `show - a server failure is the unavailable view` and expects `unavailable` instead of `unknown`. The tests of `delete`'s default redirect and `#958`'s `#matches-title` stay as #958 left them. Add the `kotlin.test.assertNotNull` and `com.wutsi.ndopify.offer.dto.OfferStatus` imports, then add to `OfferControllerTest`:
 
 ```kotlin
     private val ownListing = OfferFixtures.RENTAL.copy(agentId = AGENT.id)
+    private val otherMandate = MatchFixtures.MANDATE.copy(agentId = 30)
     private val listingMandate = MatchFixtures.MANDATE.copy(
         id = 301,
         agentId = 30,
@@ -380,6 +354,8 @@ Add to `OfferControllerTest`:
 
         doReturn(ownListing).whenever(listingClient).get(3012)
         doReturn(listingMandate).whenever(mandateClient).get(301)
+        doReturn(OfferFixtures.RENTAL_OFFER.copy(status = OfferStatus.WITH_AGENT, mandateId = 204))
+            .whenever(offerClient).get(8002)
         val both = mvc.perform(get("/offers/8002")).andReturn()
         assertNotNull(model(both)["offer"])
         assertNull(model(both)["received"])
@@ -388,9 +364,11 @@ Add to `OfferControllerTest`:
 
     @Test
     fun `AC3 - the Listing's Agent reads the received Offer on the Offer page with its own default back`() {
-        doReturn(OfferFixtures.RENTAL.copy(agentId = AGENT.id)).whenever(listingClient).get(3012)
+        doReturn(otherMandate).whenever(mandateClient).get(204)
+        doReturn(ownListing).whenever(listingClient).get(3012)
         doReturn(listingMandate).whenever(mandateClient).get(301)
-        doReturn(OfferFixtures.RENTAL_OFFER.copy(status = OfferStatus.WITH_AGENT, mandateId = 204)).whenever(offerClient).get(8002)
+        doReturn(OfferFixtures.RENTAL_OFFER.copy(status = OfferStatus.WITH_AGENT, mandateId = 204))
+            .whenever(offerClient).get(8002)
 
         val result = mvc.perform(get("/offers/8002")).andReturn()
 
@@ -403,7 +381,10 @@ Add to `OfferControllerTest`:
 
     @Test
     fun `AC4 - the Listing's Agent keeps the listing mandate gates`() {
-        doReturn(OfferFixtures.RENTAL.copy(agentId = AGENT.id)).whenever(listingClient).get(3012)
+        doReturn(otherMandate).whenever(mandateClient).get(204)
+        doReturn(ownListing).whenever(listingClient).get(3012)
+        doReturn(OfferFixtures.RENTAL_OFFER.copy(status = OfferStatus.WITH_AGENT, mandateId = 204))
+            .whenever(offerClient).get(8002)
         doReturn(listingMandate.copy(status = MandateStatus.CANCELLED, approvedAt = null))
             .whenever(mandateClient).get(301)
         val denied = mvc.perform(get("/offers/8002")).andReturn()
@@ -440,7 +421,7 @@ Add to `OfferControllerTest`:
 
     @Test
     fun `AC6 - an Admin reads the Buyer's Agent's page and takes no action`() {
-        doReturn(OfferFixtures.OTHER_AGENT).whenever(currentAgent).get()
+        doReturn(AGENT.copy(id = 99)).whenever(currentAgent).get()
 
         val result = mvc.perform(get("/offers/8002")).andReturn()
 
@@ -454,24 +435,15 @@ Add to `OfferControllerTest`:
 
     @Test
     fun `AC7 - a transmit refused or failed comes back with its listing-side flash`() {
-        doReturn(OfferFixtures.RENTAL.copy(agentId = AGENT.id)).whenever(listingClient).get(3012)
+        doReturn(ownListing).whenever(listingClient).get(3012)
         doReturn(listingMandate).whenever(mandateClient).get(301)
-        val conflict = HttpClientErrorException(
-            HttpStatus.CONFLICT,
-            "conflict",
-            null,
-            null,
-            null,
-        )
-        doThrow(conflict).whenever(offerClient).transmit(8002L, 1L)
+        doThrow(conflict(ErrorCode.OFFER_NOT_WITH_AGENT)).whenever(offerClient).transmit(8002L, 1L)
 
         val result = mvc.perform(post("/offers/8002/transmit").param("version", "1")).andReturn()
 
         assertEquals("redirect:/offers/8002?outcome=transmit-changed", result.modelAndView?.viewName)
     }
 ```
-
-(use the file's existing error-body helper for the 409 if its `HttpClientErrorException` needs a body convertible to `ErrorResponse` — the existing `conflict`/`errorResponse` helpers in the file are the model.)
 
 - [ ] **Step 2: See them fail.**
 
@@ -711,7 +683,7 @@ Run Step 2's command. Expected: `BUILD SUCCESS` (the template is still the old o
 
 - [ ] **Step 1: Write the failing tests.**
 
-In `OfferTemplateTest`'s `setUp`, as in Task 2, default the listing to another Agent's (`OfferFixtures.RENTAL.copy(agentId = OfferFixtures.OTHER_AGENT.id)`); update the tests that pinned the own-inventory *Ouvrir l'offre reçue* link to the new *Côté annonce* behaviour below. Add:
+In `OfferTemplateTest`'s `setUp`, as in Task 2, default the listing to another Agent's (`OfferFixtures.RENTAL.copy(agentId = OfferFixtures.OTHER_AGENT.id)`). Update what that default changes on the tests that pinned the own-inventory *Ouvrir l'offre reçue* link: delete `the own-inventory with-agent panel opens the received offer` (the AC5 test below covers a same-Agent with-agent Offer), and in `AC5 - the offer page's confirmations, links and forms keep the origin` make the last block an own listing (`doReturn(OfferFixtures.RENTAL.copy(agentId = AGENT.id))` for 3012 and the listing mandate 301 APPROVED) and assert the *Côté annonce* block's transmit form there — `received.selectFirst("[data-offer-listing-side] form[action*=transmit]")?.attr("action")` is `/offers/8002/transmit?$query`. Add:
 
 ```kotlin
     @Test
@@ -763,7 +735,7 @@ In `OfferTemplateTest`'s `setUp`, as in Task 2, default the listing to another A
 
     @Test
     fun `AC6 - an Admin reads the Buyer's Agent's wording with no action`() {
-        doReturn(OfferFixtures.OTHER_AGENT).whenever(currentAgent).get()
+        doReturn(mandate.copy(agentId = 99)).whenever(mandateClient).get(204)
 
         val page = render(get("/offers/8002"))
 
@@ -784,16 +756,15 @@ In `OfferTemplateTest`'s `setUp`, as in Task 2, default the listing to another A
     }
 ```
 
-Rename `ReceivedOfferTemplateTest.kt` to `OfferListingSideTemplateTest.kt` (class and KDoc: "Renders `templates/offer/show.html` for the Listing's Agent through [OfferController] with a real Thymeleaf engine"), change its `MockMvc` setup to `OfferController` (same mocked clients, plus `matchClient`, `documentClient`, `customerClient`, `clock = Clock.fixed(OfferFixtures.NOW.toInstant(), ZoneOffset.UTC)`, `buyerTtlDays = 7`) with `OfferFixtures.RENTAL.copy(agentId = AGENT.id)` for the listing and the listing mandate (`MatchFixtures.MANDATE.copy(id = 301, agentId = 30, mandateType = MandateType.LISTING, status = ...)`) mocked; change every page URL from `/mandates/<id>/offers-received/<offerId>` to `/offers/<offerId>`; delete the cases for the retired URL's own views (another mandate's Offer via the URL, the old page's own template assertions) and keep the listing-side state cases; update the expected actions to `action="/offers/<id>/transmit"` and `action="/offers/<id>/resend-email"`, and add:
+Rename `ReceivedOfferTemplateTest.kt` to `OfferListingSideTemplateTest.kt` (class and KDoc: "Renders `templates/offer/show.html` for the Listing's Agent through [OfferController] with a real Thymeleaf engine"), change its `MockMvc` setup to `OfferController` (same mocked clients, plus `matchClient`, `documentClient`, `customerClient`, `clock = Clock.fixed(OfferFixtures.NOW.toInstant(), ZoneOffset.UTC)`, `buyerTtlDays = 7`) with `OfferFixtures.RENTAL.copy(agentId = AGENT.id)` for the listing and the listing mandate (`MatchFixtures.MANDATE.copy(id = 301, agentId = 30, mandateType = MandateType.LISTING, status = ...)`, `mandateClient.get(301)` returning it, and no search mandate for the Offer's 204) mocked; change every page URL from `/mandates/<id>/offers-received/<offerId>` to `/offers/<offerId>` (its `withAgent` fixture is Offer 8002) and the transmit and resend form actions to `/offers/8002/transmit` and `/offers/8002/resend-email`; delete the cases for the retired URL's own views (another mandate's Offer via the URL; `an admin or observer reads both states without any action` — a non-listing reader now reads the Buyer's Agent's page, covered by AC6 in `OfferControllerTest` and `OfferTemplateTest`; and the old page's own `[data-received-denied]` / `[data-received-unknown]` / `[data-received-unavailable]` assertions — the shared views are `[data-offer-denied]` / `[data-offer-unknown]` / `[data-offer-unavailable]`, covered by AC4 in `OfferTemplateTest`) and keep the listing-side state cases. Add:
 
 ```kotlin
     @Test
     fun `AC3 - the Listing's Agent's page offers only the listing side's actions`() {
-        // an Offer with the listing's agent (WITH_AGENT) on an active listing mandate
-        val page = render(get("/offers/8010"))
+        val page = render(get("/offers/8002"))
 
         assertEquals("Offre à transmettre", page.selectFirst("[data-received-state] h2")?.text())
-        assertNotNull(page.selectFirst("form[action='/offers/8010/transmit']"))
+        assertNotNull(page.selectFirst("form[action='/offers/8002/transmit']"))
         assertNull(page.selectFirst("[data-offer-danger]"))
         assertNull(page.selectFirst("form[action*=withdraw]"))
         assertNull(page.selectFirst("form[action*=forward]"))
@@ -803,14 +774,12 @@ Rename `ReceivedOfferTemplateTest.kt` to `OfferListingSideTemplateTest.kt` (clas
 
     @Test
     fun `AC9 - the Offer page works without JavaScript`() {
-        val page = render(get("/offers/8010"))
+        val page = render(get("/offers/8002"))
 
         assertTrue(page.select("script[src]").none { it.attr("src").contains("offer") })
-        assertNotNull(page.selectFirst("form[action='/offers/8010/transmit'] button[type=submit]"))
+        assertNotNull(page.selectFirst("form[action='/offers/8002/transmit'] button[type=submit]"))
     }
 ```
-
-(keep the file's own fixture helpers, which build `receivedSummary` and render through its `mvc`; adjust them to the listing-side Offer and listing mandate mocks above).
 
 - [ ] **Step 2: See them fail.**
 
@@ -919,7 +888,7 @@ Run Step 2's command. Expected: `BUILD SUCCESS`.
 
 - [ ] **Step 1: Write the failing tests.**
 
-Update every expectation that pins the retired URL: in `MandateViewsTest` and `MandateControllerTest` (the main Offer line's href becomes `/offers/{id}?back=/mandates/{id}%23proposals-title` or `...%23matches-title`, or `...%23` for the closed mandate), in `MandateTemplateTest` (the rendered main Offer line, cards' offer lines and *Ouvrir et transmettre*), `ListingViewsTest` / `ListingControllerTest` / `ListingTemplateTest` (the Proposal card's offer line and *Ouvrir et transmettre* open `/offers/{id}?back=/mandates/{listingMandateId}%23proposal-{matchId}-title`), `HomeOfferViewsTest` / `HomeTemplateTest` (the home's *Offres* Reçues cards open `/offers/{id}?back=/%23home-offers-title`). Name the new assertions `AC8 - ...` where a test is replaced (e.g. `AC8 - the home's received Offer card opens the one Offer page with the home origin`).
+Update every expectation that pins the retired URL, as merged #958 and #942 left the tests: in `MandateViewsTest` and `MandateControllerTest` (the main Offer line's href becomes `/offers/{id}?back=/mandates/{id}%23proposals-title` or `...%23matches-title` on a search mandate, and `/offers/{id}?back=/mandates/{id}` for the closed mandate — no anchor), in `MandateTemplateTest` (the rendered main Offer line — `/offers/8007?back=/mandates/201` on the closed listing 201 — the cards' offer lines and *Ouvrir et transmettre*), in `ListingViewsTest` (the Proposal card's offer line and *Ouvrir et transmettre* open `/offers/{id}` with the card's origin, `/offers/{id}?back=/mandates/{listingMandateId}%23proposal-{matchId}-title`; its `offer()` card helper's href becomes `/offers/$id` and its `ProposalOfferActionView` `/offers/8010`), and in `HomeOfferViewsTest` / `HomeTemplateTest` (the home's *Offres* Reçues cards open `/offers/{id}?back=/%23home-offers-title`). `ListingControllerTest` and `ListingTemplateTest` pin none of those hrefs. Name the new assertions `AC8 - ...` where a test is replaced (e.g. `AC8 - the home's received Offer card opens the one Offer page with the home origin`).
 
 - [ ] **Step 2: See them fail.**
 
@@ -1086,7 +1055,7 @@ cp .bir/stories/959/prototype/index.html docs/prototype/partner-central/v2/index
 ```
 
 - [ ] **Step 2:** Fold only #959's hunks into the two shared files, keeping the blockers' changes:
-- `docs/prototype/partner-central/v2/assets/js/partner-central.js`: take #959's delta from `.bir/stories/959/prototype/assets/js/partner-central.js` — the reader resolution (`offerReader`, `?as=buyer|listing|both|admin`), the listing-side state panels (`listingKey`, `listingStateContent`), the *Côté annonce* block (`renderListingSide`, `transmitButton`, `resendListingForm`), the role back defaults and `setBackLink`, the link generators emitting `offer/show.html?id=…&back=…`, and `offer/received.html` as a redirect — **and keep** #940's `roundCommissionAmount` and its call sites, #942's closed samples 322/324/325, `RECORDED_COMMISSIONS`, `recordedCommissionOf`, offers 8080–8082 and the CLOSED `renderTerms`/`renderCoBrokerage` branches, and #943's performance files.
+- `docs/prototype/partner-central/v2/assets/js/partner-central.js`: take #959's delta from `.bir/stories/959/prototype/assets/js/partner-central.js` — the reader resolution (`offerReader`, `?as=buyer|listing|both|admin`), the listing-side state panels (`listingKey`, `listingStateContent`), the *Côté annonce* block (`renderListingSide`, `transmitButton`, `resendListingForm`), the role back defaults and `setBackLink`, the link generators emitting `offer/show.html?id=…&back=…`, and `offer/received.html` as a redirect — **and keep** #958's removal of the closed listing mandate's list (no `renderOffers`, no `data-offers` node), #940's `roundCommissionAmount` and its call sites, #942's closed samples 322/324/325, `RECORDED_COMMISSIONS`, `recordedCommissionOf`, offers 8080–8082 and the CLOSED `renderTerms`/`renderCoBrokerage` branches, and #943's performance files.
 - `docs/prototype/partner-central/v2/README.md`: add only the `#959` row in *Changes from the current prototype* and the `## To review #959` section (with its URL tables) before *Out of scope, never promised here*; keep the #958, #940, #942 and #943 rows and sections and merged #936's lease rows.
 
 - [ ] **Step 3: Check the fold.**
@@ -1118,13 +1087,13 @@ Expected: ktlint applies cleanly, `test-compile` succeeds, and `verify` ends `Al
 - [ ] **Step 2:** Confirm the change stays inside the story:
 
 ```bash
-git grep -n "offers-received" -- modules/ndopify-partner-central/src | grep -v "ReceivedOfferController.kt"
+git grep -n "offers-received" -- modules/ndopify-partner-central/src/main | grep -v "ReceivedOfferController.kt"
 git grep -n "request\.getParameter\|\.param(\"as\")\|\"as\"" -- modules/ndopify-partner-central/src/main
 git grep -n "receivedOfferUrl\|offers-received" -- modules/ndopify-partner-central/src/main/resources/templates
 git status --short
 ```
 
-Expected: the first, second and third commands print nothing (no page links the retired URL; no role parameter in production; the old template is deleted); `git status` shows no `.bir/` record, no `GLOSSARY.md`, `PRODUCT.md`, `DESIGN.md`, `ARCHITECTURE.md` or `AGENTS.md` edit (the developer adds `MEMORY.md` only if this story taught a lesson with no other home).
+Expected: the first, second and third commands print nothing (no production page links the retired URL — `ReceivedOfferController`'s own route and `ReceivedOfferControllerTest`'s AC7 cases are its only references; no role parameter in production; the old template is deleted); `git status` shows no `.bir/` record, no `GLOSSARY.md`, `PRODUCT.md`, `DESIGN.md`, `ARCHITECTURE.md` or `AGENTS.md` edit (the developer adds `MEMORY.md` only if this story taught a lesson with no other home).
 
 - [ ] **Step 3:** Commit.
 
