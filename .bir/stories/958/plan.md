@@ -3,13 +3,11 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Story:** [#958](https://github.com/wutsi/ndopify-mono/issues/958) (bug, `UI: yes`)
-**Base:** 436b8b2aa0ee7eadabfe64935fb59f5180ab436a
-**Builds on:** #940 ([its plan](../940/plan.md))
-**Builds on:** #942 ([its plan](../942/plan.md))
-**Builds on:** #943 ([its plan](../943/plan.md))
+**Base:** f5232df704e8e24b2d0171dd3bc56ab2445c214c
+**Builds on:** none
 **Prototype (approved):** [`.bir/stories/958/prototype/README.html`](prototype/README.html) — `prototype/mandate.html`, `prototype/offer/received.html`, `prototype/assets/js/partner-central.js`, `prototype/assets/css/offers.css`, `prototype/README.md`; delta: a `CLOSED` Listing mandate loses its separate *Offres reçues* section (its received Offers stay on the Buyers' cards of *Suivi des correspondances*, the main Offer above the contact card unchanged), and the received-offer page's default back link and `offer/show.html`'s listing-side default back target `#proposals-title` instead of the removed `#offers-title`
 
-**Stands on:** merged #516/#596/#738/#924 (the closed Listing mandate's slim list, the cards, the read-only history and the main Offer line) and merged #936 (its `mandate.html` lease comment, its lease tests and prototype delta, its `README.md` row); #940's plan (`partner-central.js`'s `roundCommissionAmount`, its `MandateTemplateTest` commission test, its `README.md` row), #942's plan (`partner-central.js`'s closed samples 322/324/325, `RECORDED_COMMISSIONS`, `recordedCommissionOf`, its closed `MandateTemplateTest` assertions and `README.md` row) and #943's plan (`performance.html`, `performance.css`, its `README.md` row). Paths below are relative to the repository root.
+**Stands on:** merged #516/#596/#738/#924 (the closed Listing mandate's slim list, the cards, the read-only history and the main Offer line), merged #936 (its `mandate.html` lease comment, its lease tests and prototype delta, its `README.md` row), and the formerly blocking plans now merged: #940 (`partner-central.js`'s `roundCommissionAmount`, its `MandateTemplateTest` commission test, its `README.md` row); #942 (`partner-central.js`'s closed samples 322/324/325, `RECORDED_COMMISSIONS`, `recordedCommissionOf`, its closed `MandateTemplateTest` `AC1`/`AC3` assertions and `README.md` row, and its `## To review #942` section — off its plan, its Task 3 also updated `SandboxPublicListingEndpointsTest` and `VisitOfferPageReadsTest` expectations for the new public closed listings and the busy Agent's home sent offers); and #943 (`performance.html`, `performance.css`, its `README.md` row and its `## To review #943` section — off its plan, its Task 2 also updated the Thymeleaf comment in `performance.html` since `total` now marks the closed-deals and commissions totals (DOC-3)). Paths below are relative to the repository root.
 
 **Goal:** A `CLOSED` Listing mandate's page shows no separate *Offres reçues* section: its received Offers are read on their Buyers' cards in *Suivi des correspondances*, as on an `APPROVED`, `UNDER_OFFER` or `CANCELLED` Listing mandate; each card carries its Match's newest Offer with no action; the deal Offer above the contact card stays; the removed list's empty and competing-closure sentences leave with it; and the received-offer page's default back link and a deleted draft Offer's default redirect target an existing *Suivi des correspondances* heading instead of the removed `#offers-title`.
 
@@ -41,7 +39,7 @@
 - **TDD-1, TDD-2, TDD-3, TDD-4, TDD-8.** Failing tests first; each criterion has an `AC<n>` test at its level: `MandateTemplateTest` and `MandateControllerTest` (page and model), `ReceivedOfferViewsTest` (card views), `ReceivedOfferControllerTest` and `ReceivedOfferTemplateTest` (default back link), `OfferControllerTest` (draft-deletion redirect).
 - **WEB-1, WEB-2, WEB-3, WEB-5, A11Y-2, A11Y-3, DS-2, DS-3, DS-4, DS-5.** Pages stay server-rendered and work without JavaScript; the removed section's copy leaves (never hidden with CSS or a script); the cards, main Offer and back links reuse the shipped components and classes with the tenant's formatter; an approved prototype is ported, not redesigned.
 - **PRIV-19.** Fixtures stay synthetic.
-- **Shared files.** `mandate.html`, `docs/prototype/partner-central/v2/mandate.html`, `assets/js/partner-central.js`, `README.md`, `MandateTemplateTest` and `MandateControllerTest` also carry merged #936's and the blockers' (#940, #942, #943) changes; keep them and never revert their rows, hunks or assertions.
+- **Shared files.** `mandate.html`, `docs/prototype/partner-central/v2/mandate.html`, `assets/js/partner-central.js`, `README.md`, `MandateTemplateTest` and `MandateControllerTest` also carry merged #936's and merged #940's, #942's and #943's changes — `MandateTemplateTest` its #942 recorded-Commission `AC1`/`AC3` tests and `EarnedCommission` import, `partner-central.js` its #940 `roundCommissionAmount` and #942 closed samples, `RECORDED_COMMISSIONS` and `recordedCommissionOf`, `README.md` its #940/#942/#943 rows and `## To review #942`/`## To review #943` sections; keep them and never revert their rows, hunks or assertions.
 - **Exact copy kept:** *Suivi des correspondances*, *Offres indisponibles*, *Les offres de cette annonce ne peuvent pas être lues pour le moment.*, *Ce mandat s'est terminé sans proposition acceptée ou refusée.*, *Offre fermée*, « ← Offres reçues », « ← Accueil »; the removed sentences are *Offre fermée par l'acceptation d'une autre offre.* and *Aucune offre reçue : ce mandat a été clôturé sans offre.*
 - **Removed-rule check.** `.offer-row__answer` goes; the `.offer-list` and `.offer-row` rules stay (the Espace agent home's *Offres* cards use them).
 
@@ -51,7 +49,7 @@
 - **A back link or redirect still pointing at the removed heading.** Any remaining `#offers-title` target on a Listing mandate breaks the return from a received Offer or a deleted draft. Pinned by `AC5`/`AC6` tests and the grep of Task 3.
 - **The cards losing their Offers or an action reappearing on the closed mandate.** A `CLOSED` Listing mandate's cards keep their offer lines and carry no *Faire une offre* nor *Ouvrir et transmettre*. Pinned by `AC1` and `AC2` tests and `MandateControllerTest` `AC1 - ...`.
 - **A failed received-offers read reading as empty.** The cards keep the *Offres indisponibles* warning and no Offer line, never *Aucune offre*. Pinned by `AC4` test.
-- **The standing prototype fold reverting a blocker's delta.** Folding from the story prototype whole would drop #940's `roundCommissionAmount`, #942's closed samples and `recordedCommissionOf`, #936's lease comment/tests and #943's *Commissions* row; the fold applies only the #958 diff and Task 3 checks them.
+- **The standing prototype fold reverting a merged story's delta.** Folding from the story prototype whole would drop #940's `roundCommissionAmount`, #942's closed samples and `recordedCommissionOf`, #936's lease comment/tests and #943's *Commissions* row; the fold applies only the #958 diff and Task 3 checks them.
 
 ---
 
@@ -375,13 +373,13 @@ for f in mandate.html offer/received.html assets/js/partner-central.js assets/cs
 done
 ```
 
-Apply those #958 hunks to the current `docs/prototype/partner-central/v2/` files, keeping every delta merged there — merged #936's `mandate.html` lease comment and README row, #940's `partner-central.js` `roundCommissionAmount` and README row, #942's `partner-central.js` closed samples 322/324/325, `RECORDED_COMMISSIONS`, `recordedCommissionOf`, closed `renderTerms`/`renderCoBrokerage` branches, offers 8080–8082 and README row, and #943's `performance.html`/`performance.css` and README row. Concretely:
+Apply those #958 hunks to the current `docs/prototype/partner-central/v2/` files, keeping every delta merged there — merged #936's `mandate.html` lease comment and README row, #940's `partner-central.js` `roundCommissionAmount` and README row, #942's `partner-central.js` closed samples 322/324/325, `RECORDED_COMMISSIONS`, `recordedCommissionOf`, closed `renderTerms`/`renderCoBrokerage` branches, offers 8080–8082, README row and `## To review #942` section, and #943's `performance.html`/`performance.css`, README row and `## To review #943` section. Concretely:
 
 - `docs/prototype/partner-central/v2/mandate.html`: delete the `<section class="section" aria-labelledby="offers-title" hidden data-offers>` block and its comment (leave the match section's `data-offers-unavailable` alert untouched).
 - `docs/prototype/partner-central/v2/offer/received.html`: the static default back link `#offers-title` becomes `#proposals-title`.
 - `docs/prototype/partner-central/v2/assets/css/offers.css`: delete `.offer-row__answer`.
-- `docs/prototype/partner-central/v2/assets/js/partner-central.js`: delete `renderOffers` and its call; in the listing proposals' `offersUnavailable` flag add `|| params.get("state") === "closed-offer-unavailable"` and keep `state=closed-offer-unavailable` on its *Recharger* link; in the `offer/show.html` default back change `&listing=published#offers-title` to `&listing=published#proposals-title`; in `defaultReceivedBack` (and its static fallback) change `#offers-title` to `#proposals-title`.
-- `docs/prototype/partner-central/v2/README.md`: apply only #958's edits — the #958 row in *Changes from the current prototype*, the updated clauses of the #596/#738/#765/#779/#924 rows and #516 state tables, and the `## To review #958` section before *Out of scope, never promised here* — keeping the rows and notes of every other story.
+- `docs/prototype/partner-central/v2/assets/js/partner-central.js`: update the #738 closed-mandate comment to read *Their cards are the only received offers (#958).*; delete `renderOffers` and its call; in the listing proposals' `offersUnavailable` flag add `|| params.get("state") === "closed-offer-unavailable"` and keep `state=closed-offer-unavailable` on its *Recharger* link; in the `offer/show.html` default back change `&listing=published#offers-title` to `&listing=published#proposals-title`; in `defaultReceivedBack` (and its static fallback) change `#offers-title` to `#proposals-title`.
+- `docs/prototype/partner-central/v2/README.md`: apply only #958's edits — the #958 row in *Changes from the current prototype*, the updated clauses of the #596/#738/#765/#779/#924 rows and #516 state tables, and the `## To review #958` section after `## To review #943` and before *Out of scope, never promised here* — keeping the rows and notes of every other story, #942's and #943's rows and `## To review` sections and #934–#936's merged wording included.
 
 Do **not** copy the story prototype's `README.html` into the baseline (it is the story's review index, not part of the standing prototype), and never replace a baseline file whole.
 
@@ -393,7 +391,7 @@ git grep -nE "renderOffers|data-offers-title|data-offers-template|data-offers-em
 git grep -n "roundCommissionAmount\|recordedCommissionOf\|lease.js" -- docs/prototype/partner-central/v2/assets/js/partner-central.js docs/prototype/partner-central/v2/README.md | head
 ```
 
-Expected: the first two commands print nothing; the third still finds the blockers' merged markers (for the README/sections that landed at implementation time) — never a reverted file.
+Expected: the first two commands print nothing; the third still finds the merged #940/#942/#943 markers (for the README/sections that landed at implementation time) — never a reverted file.
 
 ---
 
