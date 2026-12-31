@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prototype — e-mail « votre mandat est clôturé » (location) — Ndopify</title>
+    <meta name="description" content="Prototype statique de l'e-mail de clôture d'un mandat de location à son agent : cadres 600 px et 375 px, acheteur, bailleur, co-courtage et sans taux.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#f4f6f8">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body {
+            margin: 0;
+            background: #f4f6f8;
+            color: #040404;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        .page { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
+        .page__head { border-bottom: 1px solid #dfdfdf; padding-bottom: 24px; }
+        .eyebrow {
+            margin: 0 0 8px;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #1e3a8a;
+        }
+        h1 { margin: 0 0 12px; font-size: 26px; line-height: 1.25; }
+        .lede { margin: 0; max-width: 62ch; color: #555555; }
+        .lede + .lede { margin-top: 8px; }
+        .frame { margin-top: 56px; }
+        .frame__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+        .frame__head h2 { margin: 0; font-size: 19px; line-height: 1.3; }
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border: 1px solid #bfdbfe;
+            border-radius: 30px;
+            background: #dbeafe;
+            color: #1e3a8a;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .tag--ink { background: #ffffff; border-color: #dfdfdf; color: #040404; }
+        .frame__caption { margin: 8px 0 0; max-width: 68ch; color: #555555; font-size: 15px; }
+        .envelope {
+            display: grid;
+            grid-template-columns: 7.5rem minmax(0, 1fr);
+            gap: 4px 12px;
+            margin: 16px 0 20px;
+            padding: 12px 16px;
+            border-left: 3px solid #1d7edf;
+            background: #ffffff;
+            font-size: 14px;
+            line-height: 1.45;
+        }
+        .envelope dt { margin: 0; color: #555555; }
+        .envelope dd { margin: 0; }
+        .envelope dd strong { font-weight: bold; }
+        code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+        .mail-frame {
+            width: 662px;
+            max-width: 100%;
+            border: 1px solid #dfdfdf;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #dbeafe;
+        }
+        .mail-frame--phone { width: 375px; }
+        .mail-frame--phone .nd-btn {
+            display: block !important;
+            width: 100%;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .notes { margin-top: 64px; padding-top: 24px; border-top: 1px solid #dfdfdf; }
+        .notes h2 { margin: 0 0 8px; font-size: 17px; }
+        .notes p { margin: 0 0 8px; color: #555555; font-size: 15px; }
+        a:focus-visible { outline: 2px solid #1d7edf; outline-offset: 2px; }
+        @media (max-width: 760px) {
+            .page { padding: 24px 12px 64px; }
+            .mail-frame, .mail-frame--phone { width: 100%; }
+            .envelope { grid-template-columns: 1fr; gap: 0; }
+            .envelope dt { margin-top: 8px; }
+            .envelope dt:first-child { margin-top: 0; }
+        }
+        @media only screen and (max-width: 480px) {
+            .nd-btn {
+                display: block !important;
+                width: 100%;
+                box-sizing: border-box;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="page">
+    <header class="page__head">
+        <p class="eyebrow">PRD-009 · e-mail de clôture — location</p>
+        <h1>L'e-mail « votre mandat est clôturé » — location</h1>
+        <p class="lede">
+            À la clôture d'une offre acceptée, chaque mandat de location fermé envoie un e-mail court à son agent :
+            le bien, le loyer et la durée du bail, la date de clôture et sa commission — en gras et dans la couleur
+            primaire — et, quand l'affaire est co-courue, le taux de co-courtage et la part. Le reste vit sur le
+            mandat, que le bouton <em>Voir le mandat</em> ouvre.
+        </p>
+        <p class="lede">
+            Six cadres : acheteur seul, bailleur seul, acheteur avec co-courtage, bailleur avec co-courtage, mandat
+            sans taux, puis le même e-mail à 375 px. Les valeurs de commission sont en gras et <code>#1d7edf</code>
+            à 20 px (seuil du grand texte, AA 3:1) ; le taux de co-courtage, la part et la commission nette
+            n'apparaissent que lorsque l'affaire est co-courue ; un mandat sans taux dit qu'aucune commission n'est
+            stipulée.
+        </p>
+    </header>
+
+    <section class="frame" id="buyer" aria-labelledby="buyer-title">
+        <div class="frame__head">
+            <h2 id="buyer-title">1. Bureau — acheteur, sans co-courtage</h2>
+            <span class="tag tag--ink">600 px</span>
+            <span class="tag">État par défaut</span>
+        </div>
+        <p class="frame__caption">
+            Mandat de recherche 313, clôturé le 27 décembre 2026 : le bien, le loyer, la durée du bail et la
+            commission de l'acheteur en gras primaire, puis le lien vers le mandat. Le même agent tient les deux
+            mandats de cette affaire : aucune ligne de co-courtage, puisqu'elle n'est pas co-courue.
+        </p>
+        <dl class="envelope">
+            <dt>De</dt>
+            <dd>Ndopify &lt;no-reply@ndopify.cm&gt;</dd>
+            <dt>Répondre à</dt>
+            <dd>aucun — pas d'en-tête <code>Reply-To</code></dd>
+            <dt>Objet</dt>
+            <dd><strong>Ndopify : Votre mandat à Douala est clôturé · mandat 313</strong></dd>
+            <dt>Aperçu</dt>
+            <dd>Votre mandat à Douala est clôturé.</dd>
+        </dl>
+        <div class="mail-frame">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#dbeafe"
+                   style="background-color:#dbeafe;border-collapse:collapse;">
+                <tr>
+                    <td align="center" style="padding:30px;">
+                        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                               bgcolor="#ffffff"
+                               style="width:100%;max-width:600px;background-color:#ffffff;border-radius:30px;border-collapse:separate;">
+                            <tr>
+                                <td style="padding:20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#040404;">
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;">Bonjour <strong>Serge Ngono</strong>,</p>
+                                    <p style="margin:16px 0 0;">
+                                        Votre mandat de recherche n° <strong>313</strong> est clôturé.
+                                    </p>
+                                    <ul style="margin:16px 0 0;padding-left:20px;">
+                                        <li><b>Bien</b> : Appartement 3 pièces, Bonapriso, Douala</li>
+                                        <li><b>Loyer</b> : 245 000 FCFA / mois</li>
+                                        <li><b>Durée du bail</b> : 12 mois</li>
+                                        <li><b>Clôturé le</b> : 27 décembre 2026</li>
+                                        <li><b>Commission</b> : <strong style="color:#1d7edf;font-size:20px;line-height:1.4;font-weight:bold;">8,33 % — 245 000 FCFA</strong></li>
+                                    </ul>
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td align="center" style="padding:24px 0 0;">
+                                                <a class="nd-btn" href="https://partner.ndopify.com/mandates/313"
+                                                   style="display:inline-block;background-color:#1d7edf;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;border-radius:30px;padding:12px 24px;text-decoration:none;">Voir le mandat</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:24px 0 0;">
+                                        Cordialement,<br>
+                                        L'équipe Ndopify
+                                    </p>
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;font-size:13px;line-height:1.5;">
+                                        Envoyé via Ndopify · no-reply@ndopify.cm
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </section>
+
+    <section class="frame" id="listing" aria-labelledby="listing-title">
+        <div class="frame__head">
+            <h2 id="listing-title">2. Bureau — bailleur, sans co-courtage</h2>
+            <span class="tag tag--ink">600 px</span>
+            <span class="tag">Même affaire, second mandat</span>
+        </div>
+        <p class="frame__caption">
+            Le mandat de mise en location 314 de la même affaire : un e-mail par mandat, le bien, le même loyer, la
+            même durée de bail, la date de clôture, sa propre commission en gras primaire et le lien vers son
+            mandat — aucune ligne de co-courtage.
+        </p>
+        <dl class="envelope">
+            <dt>De</dt>
+            <dd>Ndopify &lt;no-reply@ndopify.cm&gt;</dd>
+            <dt>Répondre à</dt>
+            <dd>aucun — pas d'en-tête <code>Reply-To</code></dd>
+            <dt>Objet</dt>
+            <dd><strong>Ndopify : Votre mandat à Douala est clôturé · mandat 314</strong></dd>
+            <dt>Aperçu</dt>
+            <dd>Votre mandat à Douala est clôturé.</dd>
+        </dl>
+        <div class="mail-frame">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#dbeafe"
+                   style="background-color:#dbeafe;border-collapse:collapse;">
+                <tr>
+                    <td align="center" style="padding:30px;">
+                        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                               bgcolor="#ffffff"
+                               style="width:100%;max-width:600px;background-color:#ffffff;border-radius:30px;border-collapse:separate;">
+                            <tr>
+                                <td style="padding:20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#040404;">
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;">Bonjour <strong>Serge Ngono</strong>,</p>
+                                    <p style="margin:16px 0 0;">
+                                        Votre mandat de mise en location n° <strong>314</strong> est clôturé.
+                                    </p>
+                                    <ul style="margin:16px 0 0;padding-left:20px;">
+                                        <li><b>Bien</b> : Appartement 3 pièces, Bonapriso, Douala</li>
+                                        <li><b>Loyer</b> : 245 000 FCFA / mois</li>
+                                        <li><b>Durée du bail</b> : 12 mois</li>
+                                        <li><b>Clôturé le</b> : 27 décembre 2026</li>
+                                        <li><b>Commission</b> : <strong style="color:#1d7edf;font-size:20px;line-height:1.4;font-weight:bold;">8,33 % — 245 000 FCFA</strong></li>
+                                    </ul>
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td align="center" style="padding:24px 0 0;">
+                                                <a class="nd-btn" href="https://partner.ndopify.com/mandates/314"
+                                                   style="display:inline-block;background-color:#1d7edf;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;border-radius:30px;padding:12px 24px;text-decoration:none;">Voir le mandat</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:24px 0 0;">
+                                        Cordialement,<br>
+                                        L'équipe Ndopify
+                                    </p>
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;font-size:13px;line-height:1.5;">
+                                        Envoyé via Ndopify · no-reply@ndopify.cm
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </section>
+
+    <section class="frame" id="buyer-co-brokered" aria-labelledby="buyer-co-brokered-title">
+        <div class="frame__head">
+            <h2 id="buyer-co-brokered-title">3. Bureau — acheteur, co-courtage</h2>
+            <span class="tag tag--ink">600 px</span>
+            <span class="tag">Part reçue</span>
+        </div>
+        <p class="frame__caption">
+            L'agent de l'acheteur (mandat de recherche 332) reçoit le bien, le loyer, la durée du bail, la date de
+            clôture, sa commission en gras primaire, le taux de co-courtage, la part reçue et sa commission nette en
+            gras primaire, puis le lien vers son mandat. Le taux de commission et la commission de l'autre agent
+            n'apparaissent pas.
+        </p>
+        <dl class="envelope">
+            <dt>De</dt>
+            <dd>Ndopify &lt;no-reply@ndopify.cm&gt;</dd>
+            <dt>Répondre à</dt>
+            <dd>aucun — pas d'en-tête <code>Reply-To</code></dd>
+            <dt>Objet</dt>
+            <dd><strong>Ndopify : Votre mandat à Douala est clôturé · mandat 332</strong></dd>
+            <dt>Aperçu</dt>
+            <dd>Votre mandat à Douala est clôturé.</dd>
+        </dl>
+        <div class="mail-frame">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#dbeafe"
+                   style="background-color:#dbeafe;border-collapse:collapse;">
+                <tr>
+                    <td align="center" style="padding:30px;">
+                        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                               bgcolor="#ffffff"
+                               style="width:100%;max-width:600px;background-color:#ffffff;border-radius:30px;border-collapse:separate;">
+                            <tr>
+                                <td style="padding:20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#040404;">
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;">Bonjour <strong>Paul Etame</strong>,</p>
+                                    <p style="margin:16px 0 0;">
+                                        Votre mandat de recherche n° <strong>332</strong> est clôturé.
+                                    </p>
+                                    <ul style="margin:16px 0 0;padding-left:20px;">
+                                        <li><b>Bien</b> : Appartement 3 pièces, Bonapriso, Douala</li>
+                                        <li><b>Loyer</b> : 300 000 FCFA / mois</li>
+                                        <li><b>Durée du bail</b> : 12 mois</li>
+                                        <li><b>Clôturé le</b> : 28 décembre 2026</li>
+                                        <li><b>Commission</b> : <strong style="color:#1d7edf;font-size:20px;line-height:1.4;font-weight:bold;">8,33 % — 300 000 FCFA</strong></li>
+                                        <li><b>Co-courtage</b> : 50 %</li>
+                                        <li><b>Part de co-courtage reçue</b> : <strong style="color:#1d7edf;font-size:20px;line-height:1.4;font-weight:bold;">150 000 FCFA</strong></li>
+                                        <li><b>Commission nette</b> : <strong style="color:#1d7edf;font-size:20px;line-height:1.4;font-weight:bold;">450 000 FCFA</strong></li>
+                                    </ul>
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td align="center" style="padding:24px 0 0;">
+                                                <a class="nd-btn" href="https://partner.ndopify.com/mandates/332"
+                                                   style="display:inline-block;background-color:#1d7edf;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;border-radius:30px;padding:12px 24px;text-decoration:none;">Voir le mandat</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:24px 0 0;">
+                                        Cordialement,<br>
+                                        L'équipe Ndopify
+                                    </p>
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;font-size:13px;line-height:1.5;">
+                                        Envoyé via Ndopify · no-reply@ndopify.cm
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </section>
+
+    <section class="frame" id="listing-co-brokered" aria-labelledby="listing-co-brokered-title">
+        <div class="frame__head">
+            <h2 id="listing-co-brokered-title">4. Bureau — bailleur, co-courtage</h2>
+            <span class="tag tag--ink">600 px</span>
+            <span class="tag">Part due</span>
+        </div>
+        <p class="frame__caption">
+            L'agent du bailleur (mandat de mise en location 325) reçoit le bien, le loyer, la durée du bail, la date
+            de clôture, sa commission en gras primaire, le taux de co-courtage, la part due et sa commission nette
+            en gras primaire, puis le lien vers son mandat. Le taux de commission et la commission de l'autre agent
+            n'apparaissent pas.
+        </p>
+        <dl class="envelope">
+            <dt>De</dt>
+            <dd>Ndopify &lt;no-reply@ndopify.cm&gt;</dd>
+            <dt>Répondre à</dt>
+            <dd>aucun — pas d'en-tête <code>Reply-To</code></dd>
+            <dt>Objet</dt>
+            <dd><strong>Ndopify : Votre mandat à Douala est clôturé · mandat 325</strong></dd>
+            <dt>Aperçu</dt>
+            <dd>Votre mandat à Douala est clôturé.</dd>
+        </dl>
+        <div class="mail-frame">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#dbeafe"
+                   style="background-color:#dbeafe;border-collapse:collapse;">
+                <tr>
+                    <td align="center" style="padding:30px;">
+                        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                               bgcolor="#ffffff"
+                               style="width:100%;max-width:600px;background-color:#ffffff;border-radius:30px;border-collapse:separate;">
+                            <tr>
+                                <td style="padding:20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#040404;">
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;">Bonjour <strong>Serge Ngono</strong>,</p>
+                                    <p style="margin:16px 0 0;">
+                                        Votre mandat de mise en location n° <strong>325</strong> est clôturé.
+                                    </p>
+                                    <ul style="margin:16px 0 0;padding-left:20px;">
+                                        <li><b>Bien</b> : Appartement 3 pièces, Bonapriso, Douala</li>
+                                        <li><b>Loyer</b> : 300 000 FCFA / mois</li>
+                                        <li><b>Durée du bail</b> : 12 mois</li>
+                                        <li><b>Clôturé le</b> : 28 décembre 2026</li>
+                                        <li><b>Commission</b> : <strong style="color:#1d7edf;font-size:20px;line-height:1.4;font-weight:bold;">8,33 % — 300 000 FCFA</strong></li>
+                                        <li><b>Co-courtage</b> : 50 %</li>
+                                        <li><b>Part de co-courtage due</b> : <strong style="color:#1d7edf;font-size:20px;line-height:1.4;font-weight:bold;">150 000 FCFA</strong></li>
+                                        <li><b>Commission nette</b> : <strong style="color:#1d7edf;font-size:20px;line-height:1.4;font-weight:bold;">150 000 FCFA</strong></li>
+                                    </ul>
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td align="center" style="padding:24px 0 0;">
+                                                <a class="nd-btn" href="https://partner.ndopify.com/mandates/325"
+                                                   style="display:inline-block;background-color:#1d7edf;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;border-radius:30px;padding:12px 24px;text-decoration:none;">Voir le mandat</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:24px 0 0;">
+                                        Cordialement,<br>
+                                        L'équipe Ndopify
+                                    </p>
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;font-size:13px;line-height:1.5;">
+                                        Envoyé via Ndopify · no-reply@ndopify.cm
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </section>
+
+    <section class="frame" id="no-rate" aria-labelledby="no-rate-title">
+        <div class="frame__head">
+            <h2 id="no-rate-title">5. Bureau — sans taux stipulé</h2>
+            <span class="tag tag--ink">600 px</span>
+            <span class="tag">Mandat ajouté par chat</span>
+        </div>
+        <p class="frame__caption">
+            Mandat de mise en location 324 ajouté par chat, sans taux, sur une affaire co-courue : la clôture est
+            confirmée avec le bien, le loyer, la durée du bail, la date de clôture, le taux de co-courtage seul, puis
+            la ligne qui dit qu'aucune commission n'est stipulée. Aucun taux de commission, aucun montant, aucune
+            part.
+        </p>
+        <dl class="envelope">
+            <dt>De</dt>
+            <dd>Ndopify &lt;no-reply@ndopify.cm&gt;</dd>
+            <dt>Répondre à</dt>
+            <dd>aucun — pas d'en-tête <code>Reply-To</code></dd>
+            <dt>Objet</dt>
+            <dd><strong>Ndopify : Votre mandat à Douala est clôturé · mandat 324</strong></dd>
+            <dt>Aperçu</dt>
+            <dd>Votre mandat à Douala est clôturé.</dd>
+        </dl>
+        <div class="mail-frame">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#dbeafe"
+                   style="background-color:#dbeafe;border-collapse:collapse;">
+                <tr>
+                    <td align="center" style="padding:30px;">
+                        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                               bgcolor="#ffffff"
+                               style="width:100%;max-width:600px;background-color:#ffffff;border-radius:30px;border-collapse:separate;">
+                            <tr>
+                                <td style="padding:20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#040404;">
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;">Bonjour <strong>Serge Ngono</strong>,</p>
+                                    <p style="margin:16px 0 0;">
+                                        Votre mandat de mise en location n° <strong>324</strong> est clôturé.
+                                    </p>
+                                    <ul style="margin:16px 0 0;padding-left:20px;">
+                                        <li><b>Bien</b> : Studio meublé, Akwa, Douala</li>
+                                        <li><b>Loyer</b> : 180 000 FCFA / mois</li>
+                                        <li><b>Durée du bail</b> : 12 mois</li>
+                                        <li><b>Clôturé le</b> : 28 décembre 2026</li>
+                                        <li><b>Co-courtage</b> : 50 %</li>
+                                    </ul>
+                                    <p style="margin:16px 0 0;">
+                                        Aucune commission n'est stipulée sur ce mandat.
+                                    </p>
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td align="center" style="padding:24px 0 0;">
+                                                <a class="nd-btn" href="https://partner.ndopify.com/mandates/324"
+                                                   style="display:inline-block;background-color:#1d7edf;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;border-radius:30px;padding:12px 24px;text-decoration:none;">Voir le mandat</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:24px 0 0;">
+                                        Cordialement,<br>
+                                        L'équipe Ndopify
+                                    </p>
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;font-size:13px;line-height:1.5;">
+                                        Envoyé via Ndopify · no-reply@ndopify.cm
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </section>
+
+    <section class="frame" id="mobile" aria-labelledby="mobile-title">
+        <div class="frame__head">
+            <h2 id="mobile-title">6. Mobile — 375 px</h2>
+            <span class="tag tag--ink">375 px</span>
+            <span class="tag">Acheteur, sans co-courtage</span>
+        </div>
+        <p class="frame__caption">
+            Le même message que le cadre 1 dans une fenêtre de 375 px : les valeurs de commission en gras primaire
+            se replient, le bouton <em>Voir le mandat</em> prend toute la largeur de la carte et rien ne déborde.
+        </p>
+        <dl class="envelope">
+            <dt>De</dt>
+            <dd>Ndopify &lt;no-reply@ndopify.cm&gt;</dd>
+            <dt>Répondre à</dt>
+            <dd>aucun — pas d'en-tête <code>Reply-To</code></dd>
+            <dt>Objet</dt>
+            <dd><strong>Ndopify : Votre mandat à Douala est clôturé · mandat 313</strong></dd>
+            <dt>Aperçu</dt>
+            <dd>Votre mandat à Douala est clôturé.</dd>
+        </dl>
+        <div class="mail-frame mail-frame--phone">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#dbeafe"
+                   style="background-color:#dbeafe;border-collapse:collapse;">
+                <tr>
+                    <td align="center" style="padding:30px;">
+                        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                               bgcolor="#ffffff"
+                               style="width:100%;max-width:600px;background-color:#ffffff;border-radius:30px;border-collapse:separate;">
+                            <tr>
+                                <td style="padding:20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#040404;">
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;">Bonjour <strong>Serge Ngono</strong>,</p>
+                                    <p style="margin:16px 0 0;">
+                                        Votre mandat de recherche n° <strong>313</strong> est clôturé.
+                                    </p>
+                                    <ul style="margin:16px 0 0;padding-left:20px;">
+                                        <li><b>Bien</b> : Appartement 3 pièces, Bonapriso, Douala</li>
+                                        <li><b>Loyer</b> : 245 000 FCFA / mois</li>
+                                        <li><b>Durée du bail</b> : 12 mois</li>
+                                        <li><b>Clôturé le</b> : 27 décembre 2026</li>
+                                        <li><b>Commission</b> : <strong style="color:#1d7edf;font-size:20px;line-height:1.4;font-weight:bold;">8,33 % — 245 000 FCFA</strong></li>
+                                    </ul>
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td align="center" style="padding:24px 0 0;">
+                                                <a class="nd-btn" href="https://partner.ndopify.com/mandates/313"
+                                                   style="display:inline-block;background-color:#1d7edf;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;border-radius:30px;padding:12px 24px;text-decoration:none;">Voir le mandat</a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:24px 0 0;">
+                                        Cordialement,<br>
+                                        L'équipe Ndopify
+                                    </p>
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">&#160;</td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin:16px 0 0;font-size:13px;line-height:1.5;">
+                                        Envoyé via Ndopify · no-reply@ndopify.cm
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </section>
+
+    <section class="notes" id="notes" aria-labelledby="hors-cadre">
+        <h2 id="hors-cadre">Hors cadre</h2>
+        <p>
+            Un e-mail transactionnel n'a ni état vide, ni chargement, ni erreur : seuls les états que les critères
+            d'acceptation décrivent sont cadrés ici. Un envoi échoué est journalisé, jamais réessayé ; aucune
+            annulation ni affaire sans suite n'envoie d'e-mail.
+        </p>
+        <p>
+            Copie finale : elle est reprise telle quelle par le plan d'implémentation. Les liens pointent vers des URL
+            de démonstration ; les noms, montants et dates sont synthétiques.
+        </p>
+    </section>
+</main>
+</body>
+</html>

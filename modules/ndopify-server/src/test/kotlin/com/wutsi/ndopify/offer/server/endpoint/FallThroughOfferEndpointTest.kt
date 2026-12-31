@@ -30,6 +30,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -180,6 +181,15 @@ class FallThroughOfferEndpointTest : AbstractOwnerAnswerEndpointTest() {
         assertEquals(OfferStatus.CLOSED_BY_ACCEPTANCE, competitor.status)
         assertEquals(OfferCloseReason.OTHER_OFFER_ACCEPTED, competitor.closeReason)
         assertNotNull(competitor.closedAt)
+    }
+
+    @Test
+    fun `AC2 - a fall-through records no Earned commission and sends no closure e-mail`() {
+        assertEquals(HttpStatus.OK, fallThrough(6006).statusCode)
+
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM T_EARNED_COMMISSION", Int::class.java))
+        awaitAsyncTasks()
+        assertFalse(smtp.waitForIncomingEmail(1000, 1), "no closure e-mail on a fall-through")
     }
 
     @Test

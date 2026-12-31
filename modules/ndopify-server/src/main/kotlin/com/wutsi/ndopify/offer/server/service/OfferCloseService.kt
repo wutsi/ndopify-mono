@@ -5,6 +5,7 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.listing.server.dao.ListingRepository
+import com.wutsi.ndopify.mandate.server.service.EarnedCommissionRecorder
 import com.wutsi.ndopify.mandate.server.service.MandateService
 import com.wutsi.ndopify.offer.dto.CloseOfferRequest
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
@@ -23,12 +24,15 @@ import java.util.Date
  * The mandate rows' transitions are [MandateService.closeOnOffer]'s, the listing's and the visits' are the existing
  * `MandateClosedEvent` listeners'. The offer keeps `OWNER_APPROVED`: its [OfferEntity.closedAt] and its
  * [OfferCloseReason.DEAL_CLOSED] reason are the closed state's record, so no status and no e-signature mapping change.
+ * In the same transaction, each closed mandate records its agent's Earned commission from the Offer's facts
+ * ([EarnedCommissionRecorder]), so a refusal records nothing.
  */
 @Service
 class OfferCloseService(
     private val dao: OfferRepository,
     private val listingDao: ListingRepository,
     private val mandateService: MandateService,
+    private val earnedCommissionRecorder: EarnedCommissionRecorder,
     private val access: OfferAccessService,
     private val clock: Clock,
 ) {
@@ -63,12 +67,21 @@ class OfferCloseService(
             ?: throw NotFoundException(Error(code = ErrorCode.MANDATE_NOT_FOUND))
 
         val now = Date(clock.millis())
-        mandateService.closeOnOffer(
+        val closed = mandateService.closeOnOffer(
             searchMandateId = searchMandateId,
             listingMandateId = listingMandateId,
             offerId = id,
             finalPrice = offer.price,
             now = now,
+        )
+        val closedById = closed.associateBy { it.id }
+        earnedCommissionRecorder.record(
+            searchMandate = closedById.getValue(searchMandateId),
+            listingMandate = closedById.getValue(listingMandateId),
+            price = offer.price,
+            leaseTerm = offer.leaseTerm,
+            currencyCode = offer.currencyCode,
+            closedAt = now,
         )
         return dao.save(
             offer.copy(
