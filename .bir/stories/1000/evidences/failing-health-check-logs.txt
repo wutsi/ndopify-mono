@@ -1,0 +1,15 @@
+# The four failing deploy-test runs (merge of PR #997, commit 0ea38aa), Health check ::error:: lines
+# each: doubled //actuator/health, HTTP 400, deadline 300s
+
+-- server --
+##[error]GET ***//actuator/health did not answer HTTP 200 within 300s (last status: 400)
+
+-- esignature --
+##[error]GET https://ndopify-esignature-test-5e4fb3a7b0eb.herokuapp.com//actuator/health did not answer HTTP 200 within 300s (last status: 400)
+
+-- partner-central --
+##[error]GET https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com//actuator/health did not answer HTTP 200 within 300s (last status: 400)
+
+-- web --
+##[error]GET https://ndopify-web-test-97e7bcf0539c.herokuapp.com//actuator/health did not answer HTTP 200 within 300s (last status: 400)
+

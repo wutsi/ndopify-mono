@@ -1,0 +1,16 @@
+# curl: single-slash vs double-slash /actuator/health on the TEST apps (2026-12-31)
+
+== https://ndopify-web-test-97e7bcf0539c.herokuapp.com ==
+single slash /actuator/health  -> HTTP 200
+double slash //actuator/health -> HTTP 400
+
+== https://ndopify-esignature-test-5e4fb3a7b0eb.herokuapp.com ==
+single slash /actuator/health  -> HTTP 200
+double slash //actuator/health -> HTTP 400
+
+== https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com ==
+single slash /actuator/health  -> HTTP 200
+double slash //actuator/health -> HTTP 400
+
+== body, single slash (web) ==
+{"groups":["liveness","readiness"],"status":"UP"}
