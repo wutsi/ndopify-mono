@@ -180,4 +180,5 @@ jobs:
                     HEROKU_API_KEY: ${{secrets.HEROKU_API_KEY}}
                 run: |
                     url=$(heroku apps:info --app "$HEROKU_APP" --json | jq -r '.app.web_url')
+                    url="${url%/}"
                     .github/scripts/wait-for-health.sh "$url/actuator/health"
