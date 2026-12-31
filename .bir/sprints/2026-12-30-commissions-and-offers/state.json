@@ -3,7 +3,7 @@
  "ids": [],
  "lanes": null,
  "begun": true,
- "ended": false,
+ "ended": true,
  "stopped": null,
  "resumes": 0,
  "early": [],
@@ -26,8 +26,8 @@
     934,
     940
    ],
-   "status": "In review",
-   "place": "gate",
+   "status": "In Testing",
+   "place": "shipped",
    "components": [
     "mail",
     "server",
@@ -42,28 +42,21 @@
    "next": null,
    "awaiting": null,
    "held": [],
-   "gate": {
-    "agent": "developer",
-    "session": "ses_d363febd6ffejFwZXlqss23ENj",
-    "type": "question",
-    "notes": "prototype: .bir/prd/009-closing-commission-email/prototype/server/mail/closure-agent-sale.html, .bir/prd/009-closing-commission-email/prototype/server/mail/closure-agent-rental.html\nF1 (Round 2, PR #986) — the closure e-mail's copy reads « Part de co-courtage reçue / due » (MandateClosureMailet.kt:94,96) and « Commission nette » (closure.mjml:39), contradicting GLOSSARY.md's canonical « Part de commission » (GLOSSARY.md:177) and « Commission acquise » (GLOSSARY.md:261): either approve changing GLOSSARY.md to « Part de co-courtage » / « Commission nette » via bir-align, or change the copy to the canonical terms → recommended: keep the approved PRD-009 prototype copy and align GLOSSARY.md via bir-align (the prototype is the user's approved copy and AC3/AC4 quote it verbatim)\nNOTES: No code changed on this run; PR #986 head 4905f9fe1 checks are green (3 build checks pass); 0 decisions recorded.",
-    "timer": true,
-    "n": 2
-   },
+   "gate": null,
    "asked": null,
    "revised": false,
    "carry": null,
-   "rounds": 2,
+   "rounds": 3,
    "pr": "986",
    "branch": "feat/941-mail-server-mandate-closure-email",
    "worktree": "/Users/herve/Projects/ndopify-mono-worktrees/feat/941-mail-server-mandate-closure-email",
-   "last": "implement",
-   "outcome": "gate",
-   "verified": "",
-   "qa_left": "",
-   "reason": "F1 (Round 2, PR #986) — the closure e-mail's copy reads « Part de co-courtage reçue / due » (MandateClosureMailet.kt:94,96) and « Commission nette » (closure.mjml:39), contradicting GLOSSARY.md's canonical « Part de commission » (GLOSSARY.md:177) and « Commission acquise » (GLOSSARY.md:261): either…",
+   "last": "verify",
+   "outcome": "done",
+   "verified": "test: 0 pass, 0 fail, 1 not verified",
+   "qa_left": "AC3, 7 Decided",
+   "reason": "verified on test: 0 pass, 0 fail, 1 not verified; 4 criteria covered by tests; QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/941/plan.md#qa; comment: https://github.com/wutsi/ndopify-mono/issues/941#issuecomment-8244680145; AC3 not verified: the profile's before step scripts/qa-se…",
    "given_up": "",
-   "at": ""
+   "at": "2026-12-31T04:47:09Z"
   },
   "942": {
    "id": 942,
@@ -78,8 +71,8 @@
     940,
     941
    ],
-   "status": "Ready",
-   "place": "wait",
+   "status": "In Testing",
+   "place": "shipped",
    "components": [
     "dto",
     "web-core",
@@ -91,12 +84,10 @@
     "web"
    ],
    "added": false,
-   "assigned": false,
+   "assigned": true,
    "lane": null,
    "locks": [],
-   "waits": [
-    "#941"
-   ],
+   "waits": [],
    "phase": null,
    "next": null,
    "awaiting": null,
@@ -105,17 +96,17 @@
    "asked": null,
    "revised": false,
    "carry": null,
-   "rounds": 0,
-   "pr": null,
-   "branch": "",
-   "worktree": "",
-   "last": "",
-   "outcome": "",
-   "verified": "",
-   "qa_left": "",
-   "reason": "",
+   "rounds": 1,
+   "pr": "987",
+   "branch": "feat/942-recorded-commission-closed-mandate",
+   "worktree": "/Users/herve/Projects/ndopify-mono-feat-942-recorded-commission-closed-mandate",
+   "last": "verify",
+   "outcome": "done",
+   "verified": "sandbox: 2 pass, 0 fail, 1 not verified",
+   "qa_left": "AC3, 6 Decided",
+   "reason": "verified on sandbox: 2 pass, 0 fail, 1 not verified; covered by tests: 2 (AC4, AC5); decisions recorded: 0; the story stayed In Testing (AC3 unticked, six Decided items left to the user) - QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/942/plan.md#qa; comment: https://github.com/wu…",
    "given_up": "",
-   "at": ""
+   "at": "2026-12-31T06:33:42Z"
   },
   "943": {
    "id": 943,
@@ -129,8 +120,8 @@
     934,
     942
    ],
-   "status": "Ready",
-   "place": "wait",
+   "status": "In Testing",
+   "place": "shipped",
    "components": [
     "dto",
     "web-core",
@@ -142,12 +133,10 @@
     "web"
    ],
    "added": false,
-   "assigned": false,
+   "assigned": true,
    "lane": null,
    "locks": [],
-   "waits": [
-    "#941"
-   ],
+   "waits": [],
    "phase": null,
    "next": null,
    "awaiting": null,
@@ -156,17 +145,17 @@
    "asked": null,
    "revised": false,
    "carry": null,
-   "rounds": 0,
-   "pr": null,
-   "branch": "",
-   "worktree": "",
-   "last": "",
-   "outcome": "",
-   "verified": "",
-   "qa_left": "",
-   "reason": "",
+   "rounds": 1,
+   "pr": "988",
+   "branch": "feat/943-npc-commissions-total-ma-performance",
+   "worktree": "/Users/herve/Projects/ndopify-mono-worktrees/feat/943-npc-commissions-total-ma-performance",
+   "last": "verify",
+   "outcome": "done",
+   "verified": "test: 0 pass, 0 fail, 2 not verified",
+   "qa_left": "AC1, AC4, 7 Decided",
+   "reason": "verified on test: 0 pass, 0 fail, 2 not verified; 5 criteria covered by tests; 0 decisions; QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/943/plan.md#qa; comment: https://github.com/wutsi/ndopify-mono/issues/943#issuecomment-8252637396; AC1, AC4 NOT VERIFIED: test set-up scripts/q…",
    "given_up": "",
-   "at": ""
+   "at": "2026-12-31T11:07:31Z"
   },
   "958": {
    "id": 958,
@@ -179,18 +168,16 @@
     942,
     943
    ],
-   "status": "Ready",
-   "place": "wait",
+   "status": "In Testing",
+   "place": "shipped",
    "components": [
     "partner-central"
    ],
    "added": false,
-   "assigned": false,
+   "assigned": true,
    "lane": null,
    "locks": [],
-   "waits": [
-    "#942"
-   ],
+   "waits": [],
    "phase": null,
    "next": null,
    "awaiting": null,
@@ -199,17 +186,17 @@
    "asked": null,
    "revised": false,
    "carry": null,
-   "rounds": 0,
-   "pr": null,
-   "branch": "",
-   "worktree": "",
-   "last": "",
-   "outcome": "",
-   "verified": "",
-   "qa_left": "",
-   "reason": "",
+   "rounds": 1,
+   "pr": "989",
+   "branch": "fix/958-npc-closed-mandate-offers",
+   "worktree": "/Users/herve/Projects/ndopify-mono-worktrees/fix/958-npc-closed-mandate-offers",
+   "last": "verify",
+   "outcome": "done",
+   "verified": "test: 0 pass, 0 fail, 1 not verified",
+   "qa_left": "5 Decided",
+   "reason": "verified on test: 0 pass, 0 fail, 1 not verified; 6 criteria covered by tests; 0 decisions recorded; QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/958/plan.md#qa; comment: https://github.com/wutsi/ndopify-mono/issues/958#issuecomment-8255370194; BUG NOT VERIFIED: the profile's env…",
    "given_up": "",
-   "at": ""
+   "at": "2026-12-31T13:28:06Z"
   },
   "959": {
    "id": 959,
@@ -223,18 +210,16 @@
     942,
     943
    ],
-   "status": "Ready",
-   "place": "wait",
+   "status": "In Testing",
+   "place": "shipped",
    "components": [
     "partner-central"
    ],
    "added": false,
-   "assigned": false,
+   "assigned": true,
    "lane": null,
    "locks": [],
-   "waits": [
-    "#958"
-   ],
+   "waits": [],
    "phase": null,
    "next": null,
    "awaiting": null,
@@ -243,17 +228,17 @@
    "asked": null,
    "revised": false,
    "carry": null,
-   "rounds": 0,
-   "pr": null,
-   "branch": "",
-   "worktree": "",
-   "last": "",
-   "outcome": "",
-   "verified": "",
-   "qa_left": "",
-   "reason": "",
+   "rounds": 1,
+   "pr": "990",
+   "branch": "feat/959-npc-one-offer-page",
+   "worktree": "/Users/herve/Projects/ndopify-mono-worktrees/feat/959-npc-one-offer-page",
+   "last": "verify",
+   "outcome": "done",
+   "verified": "test: 0 pass, 0 fail, 2 not verified",
+   "qa_left": "AC3, AC8, 3 Decided",
+   "reason": "verified on test: 0 pass, 0 fail, 2 not verified; 7 criteria covered by tests, not rerun; 0 decisions recorded; QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/959/plan.md#qa; comment: https://github.com/wutsi/ndopify-mono/issues/959#issuecomment-8256114100; AC3 NOT VERIFIED and AC8…",
    "given_up": "",
-   "at": ""
+   "at": "2026-12-31T14:03:50Z"
   },
   "977": {
    "id": 977,
@@ -268,18 +253,16 @@
     942,
     940
    ],
-   "status": "Ready",
-   "place": "wait",
+   "status": "In Testing",
+   "place": "shipped",
    "components": [
     "partner-central"
    ],
    "added": false,
-   "assigned": false,
+   "assigned": true,
    "lane": null,
    "locks": [],
-   "waits": [
-    "#959"
-   ],
+   "waits": [],
    "phase": null,
    "next": null,
    "awaiting": null,
@@ -288,25 +271,25 @@
    "asked": null,
    "revised": false,
    "carry": null,
-   "rounds": 0,
-   "pr": null,
-   "branch": "",
-   "worktree": "",
-   "last": "",
-   "outcome": "",
-   "verified": "",
-   "qa_left": "",
-   "reason": "",
+   "rounds": 1,
+   "pr": "991",
+   "branch": "fix/977-npc-chat-onboarded-mandate-steps",
+   "worktree": "/Users/herve/Projects/ndopify-mono-worktrees/fix/977-npc-chat-onboarded-mandate-steps",
+   "last": "verify",
+   "outcome": "done",
+   "verified": "test: 0 pass, 0 fail, 1 not verified",
+   "qa_left": "4 Decided",
+   "reason": "verified on test: 0 pass, 0 fail, 1 not verified; 7 criteria covered by tests; 4 unticked Decided items left to the user (https://github.com/wutsi/ndopify-mono/blob/bir/.bir/stories/977/plan.md#qa); comment https://github.com/wutsi/ndopify-mono/issues/977#issuecomment-8256704868; BUG NOT VERIFIED —…",
    "given_up": "",
-   "at": ""
+   "at": "2026-12-31T14:24:02Z"
   }
  },
  "merges": [],
  "verifies": [],
  "failed": [],
  "gates": 2,
- "alarm": 1798681231.974138,
- "alarms": 3,
+ "alarm": 1798727495.693584,
+ "alarms": 18,
  "since": 1798678510.0528052,
  "unread": {},
  "usage": {
@@ -365,15 +348,391 @@
   "ses_d363febd6ffejFwZXlqss23ENj": {
    "seen": {
     "deepseek-flash": {
-     "in": 56424,
-     "out": 5281,
+     "in": 58699,
+     "out": 9144,
      "cache_write": 0,
-     "cache_read": 440064,
-     "cost": 0.012952392,
+     "cache_read": 841472,
+     "cost": 0.016815666000000003,
      "source": "harness"
     }
    },
    "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d35b0cfd6ffdeWxuoc36HrALeC": {
+   "seen": {
+    "deepseek-v4-pro": {
+     "in": 63309,
+     "out": 71274,
+     "cache_write": 0,
+     "cache_read": 1945216,
+     "cost": 0.22570121200000004,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d3596c878ffeSncpgFPZhZakal": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 48411,
+     "out": 6722,
+     "cache_write": 0,
+     "cache_read": 929920,
+     "cost": 0.01408461,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d35935447ffedjDwOxg6wKFn8A": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 96784,
+     "out": 26440,
+     "cache_write": 0,
+     "cache_read": 2995328,
+     "cost": 0.03936758400000001,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d358ff8cfffeKlXxw5xJU4hguO": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 307171,
+     "out": 137373,
+     "cache_write": 0,
+     "cache_read": 29227008,
+     "cost": 0.21618047399999998,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d35865449ffeXlFlWLnpQ36JJt": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 293850,
+     "out": 91083,
+     "cache_write": 0,
+     "cache_read": 24378240,
+     "cost": 0.17186202000000003,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d3566840bffeabc0jBFC5km2ML": {
+   "seen": {
+    "deepseek-v4-pro": {
+     "in": 164027,
+     "out": 27712,
+     "cache_write": 0,
+     "cache_read": 3305984,
+     "cost": 0.235859228,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d35391756ffeaHZl0FfKAEqSnr": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 390021,
+     "out": 8808,
+     "cache_write": 0,
+     "cache_read": 515968,
+     "cost": 0.06533585399999998,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d3531cc75ffezAAxoRdWoXxgqT": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 90876,
+     "out": 26532,
+     "cache_write": 0,
+     "cache_read": 4769280,
+     "cost": 0.04385844,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d35199edfffevL82WKdQg7ewBs": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 190426,
+     "out": 56449,
+     "cache_write": 0,
+     "cache_read": 12525184,
+     "cost": 0.10000885200000002,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d34ed0178ffe16sfIo6KFxyZMh": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 237297,
+     "out": 68796,
+     "cache_write": 0,
+     "cache_read": 19745920,
+     "cost": 0.13610990999999997,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d348f96a3ffejON15hG8aYOEz9": {
+   "seen": {
+    "deepseek-v4-pro": {
+     "in": 98246,
+     "out": 22549,
+     "cache_write": 0,
+     "cache_read": 3080192,
+     "cost": 0.177253604,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d34574cfdffekJuSzPlM1u0FRV": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 33679,
+     "out": 5703,
+     "cache_write": 0,
+     "cache_read": 863744,
+     "cost": 0.011064882000000002,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d34370e6effee8YTRWHFPBrGUg": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 71175,
+     "out": 16607,
+     "cache_write": 0,
+     "cache_read": 1749504,
+     "cost": 0.025888961999999995,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d34266c3fffen521nhZcwN7qv2": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 151325,
+     "out": 31700,
+     "cache_write": 0,
+     "cache_read": 4101627,
+     "cost": 0.05402363099999999,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d34056f9dffeANdjli65mCqTQO": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 180828,
+     "out": 44936,
+     "cache_write": 0,
+     "cache_read": 12703744,
+     "cost": 0.09219703200000004,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d33c97862ffenK7sEQCgq41keE": {
+   "seen": {
+    "deepseek-v4-pro": {
+     "in": 91415,
+     "out": 15189,
+     "cache_write": 0,
+     "cache_read": 2345856,
+     "cost": 0.142016952,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d33b8feebffe729dbHQdrqQecY": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 34837,
+     "out": 5902,
+     "cache_write": 0,
+     "cache_read": 551552,
+     "cost": 0.010421406,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d33b6668dffeofZ3gZp8MHLrNR": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 97007,
+     "out": 35682,
+     "cache_write": 0,
+     "cache_read": 3472640,
+     "cost": 0.04637817000000001,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d33b46dcdffeRBXF6D308oV8M3": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 224126,
+     "out": 92207,
+     "cache_write": 0,
+     "cache_read": 22619392,
+     "cost": 0.15680127600000002,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d33ab513dffeO4TnvJIpbllVsA": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 356949,
+     "out": 93650,
+     "cache_write": 0,
+     "cache_read": 32461440,
+     "cost": 0.20711666999999992,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d339e7654ffeWHTZSJ5M9Nx3oW": {
+   "seen": {
+    "deepseek-v4-pro": {
+     "in": 170267,
+     "out": 29073,
+     "cache_write": 0,
+     "cache_read": 5885184,
+     "cost": 0.2994148080000001,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d3398a1c6ffeF7KaM7gujjZukB": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 42706,
+     "out": 6218,
+     "cache_write": 0,
+     "cache_read": 1172352,
+     "cost": 0.013653755999999998,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d3395ad13ffeU1KZn6dRUuKH2j": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 63789,
+     "out": 15515,
+     "cache_write": 0,
+     "cache_read": 1299584,
+     "cost": 0.022776102000000006,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d33947a2bffecNw0OKk3qZtBOA": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 190404,
+     "out": 51024,
+     "cache_write": 0,
+     "cache_read": 7096832,
+     "cost": 0.08046549600000003,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d33902611ffem0JVg9vz5oXBRJ": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 165514,
+     "out": 31415,
+     "cache_write": 0,
+     "cache_read": 8142208,
+     "cost": 0.06810272400000002,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d338a52c2fferKwGMv4X7bQ8ig": {
+   "seen": {
+    "deepseek-v4-pro": {
+     "in": 88645,
+     "out": 20804,
+     "cache_write": 0,
+     "cache_read": 2606208,
+     "cost": 0.15703419600000001,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d33861d53ffeUvD5cky6bCBa1u": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 44842,
+     "out": 4453,
+     "cache_write": 0,
+     "cache_read": 865280,
+     "cost": 0.011993939999999998,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d338336d3ffe7wMKEI2vR5BMIT": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 92500,
+     "out": 27708,
+     "cache_write": 0,
+     "cache_read": 3236224,
+     "cost": 0.040208471999999995,
+     "source": "harness"
+    }
+   },
+   "owner": "ses_d3670fbbfffeZ41lmwOAVDlwG4"
+  },
+  "ses_d3670fbbfffeZ41lmwOAVDlwG4": {
+   "seen": {
+    "deepseek-flash": {
+     "in": 69320,
+     "out": 42559,
+     "cache_write": 0,
+     "cache_read": 22312960,
+     "cost": 0.10287227999999997,
+     "source": "harness"
+    }
+   }
   }
  }
 }
