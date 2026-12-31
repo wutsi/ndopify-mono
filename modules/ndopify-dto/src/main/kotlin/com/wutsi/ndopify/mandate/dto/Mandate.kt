@@ -115,6 +115,13 @@ data class Mandate(
     /** @deprecated A legacy close's outside deal; never written after #520. Read for old rows only, removed in a later release. */
     @Deprecated("The deal is recorded by dealOfferId; kept for legacy rows until a later release")
     val dealOutside: Boolean = false, // Closed with no match (a property/client outside the agent's parties)
+
+    /**
+     * The Earned commission recorded for a CLOSED Mandate at its Closing (#941, PRD-009 §5.1), read by its Agent
+     * (#942); null when the Mandate is not closed, recorded none (closed before the record existed, or its contract
+     * states no rate), or the caller may not read the Agent's earnings (its Customer, the agent it's only offered to).
+     */
+    val earnedCommission: EarnedCommission? = null,
     val cancellationCode: MandateCancellationCode? = null,
     val cancellationReason: String? = null,
 

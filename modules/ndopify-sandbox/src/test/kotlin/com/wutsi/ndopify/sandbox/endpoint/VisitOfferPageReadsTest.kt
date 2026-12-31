@@ -43,7 +43,7 @@ class VisitOfferPageReadsTest : SandboxTest() {
         ).forEach { path -> assertAnswered(path, token) }
 
         assertEquals(5, get(visits, token, SearchVisitResponse::class.java).body!!.visits.size)
-        assertEquals(2, get(offers, token, SearchAgentOffersResponse::class.java).body!!.sent.size)
+        assertEquals(4, get(offers, token, SearchAgentOffersResponse::class.java).body!!.sent.size)
     }
 
     @Test

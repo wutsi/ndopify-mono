@@ -104,6 +104,19 @@ class MandateAccessService(
     }
 
     /**
+     * Whether the caller may read a Mandate's recorded closing commission (#942, PRD-009 §7: an Agent's earnings are
+     * its own): an admin, or the Mandate's agent. Never its customer, nor the agent it's only offered to.
+     */
+    fun canSeeCommission(mandate: MandateEntity): Boolean {
+        val principal = callerService.getPrincipal()
+        if (callerService.isAdmin(principal)) {
+            return true
+        }
+        val agentId = findAgentId(principal)
+        return agentId != null && mandate.agentId == agentId
+    }
+
+    /**
      * For what only the mandate's customer itself may do (ex: answer a match its agent proposed): the caller's party
      * must be the customer's, whatever its application. No admin bypass, and the agent can't act for its customer.
      */

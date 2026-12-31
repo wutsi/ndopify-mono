@@ -26,13 +26,16 @@ import com.wutsi.ndopify.listing.dto.MovingPeriod
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
 import com.wutsi.ndopify.mandate.server.dao.AssignmentRepository
+import com.wutsi.ndopify.mandate.server.dao.EarnedCommissionRepository
 import com.wutsi.ndopify.mandate.server.dao.MandateRepository
+import com.wutsi.ndopify.mandate.server.domain.EarnedCommissionEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.event.ExistingSearchInterestEvent
 import com.wutsi.ndopify.mandate.server.event.MandateApprovedEvent
@@ -49,6 +52,7 @@ import com.wutsi.ndopify.security.server.service.CallerService
 import com.wutsi.ndopify.security.server.service.ConfirmedEmailService
 import org.mockito.Mockito.verifyNoInteractions
 import org.springframework.context.ApplicationEventPublisher
+import java.math.BigDecimal
 import java.time.Clock
 import java.time.LocalDate
 import java.util.Date
@@ -66,6 +70,7 @@ import kotlin.test.assertTrue
 class MandateServiceTest {
     private val dao = mock<MandateRepository>()
     private val assignmentDao = mock<AssignmentRepository>()
+    private val earnedCommissionDao = mock<EarnedCommissionRepository>()
     private val eventPublisher = mock<ApplicationEventPublisher>()
     private val clock = mock<Clock>()
     private val customerService = mock<CustomerService>()
@@ -105,6 +110,7 @@ class MandateServiceTest {
         tenantService = tenantService,
         coBrokerageRate = coBrokerageRate,
         maxNewSearchesPerDay = maxNewSearchesPerDay,
+        earnedCommissionDao = earnedCommissionDao,
     )
 
     private val day = 24L * 60 * 60 * 1000
@@ -846,6 +852,96 @@ class MandateServiceTest {
         assertFalse(service.sendApprovedNotification(1L))
 
         verifyNoInteractions(approvedNotifier)
+    }
+
+    @Test
+    fun `AC2 - a closed listing's co-brokerage reads its recorded share`() {
+        val mandate = MandateEntity(
+            id = 1L,
+            status = MandateStatus.CLOSED,
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.RENTAL,
+            contractId = "c-1",
+            price = 300_000,
+            leaseTerm = 12,
+            currencyCode = "XAF",
+            coBrokerageRate = 50,
+        )
+        doReturn(
+            EarnedCommissionEntity(
+                mandateId = 1L,
+                agentId = 20L,
+                listingType = ListingType.RENTAL,
+                commissionRate = BigDecimal("8.33"),
+                base = 3_600_000,
+                leaseTerm = 12,
+                currencyCode = "XAF",
+                commissionAmount = 300_000,
+                coBrokerageRate = 50,
+                coBrokerageShare = 150_000,
+                earnedAmount = 150_000,
+            ),
+        ).whenever(earnedCommissionDao).findByMandateId(1L)
+
+        assertEquals(
+            CoBrokerage(50, Money(150_000, "XAF"), Money(3_600_000, "XAF")),
+            service.coBrokerage(mandate),
+        )
+    }
+
+    @Test
+    fun `AC2 - a closed listing with no recorded share reads the share rate alone`() {
+        val mandate = MandateEntity(
+            id = 1L,
+            status = MandateStatus.CLOSED,
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.SALE,
+            contractId = "c-1",
+            price = 250_000_000,
+            currencyCode = "XAF",
+            coBrokerageRate = 40,
+        )
+        doReturn(
+            EarnedCommissionEntity(
+                mandateId = 1L,
+                agentId = 20L,
+                listingType = ListingType.SALE,
+                commissionRate = BigDecimal("5"),
+                base = 240_000_000,
+                currencyCode = "XAF",
+                commissionAmount = 12_000_000,
+                earnedAmount = 12_000_000,
+            ),
+        ).whenever(earnedCommissionDao).findByMandateId(1L)
+
+        assertEquals(CoBrokerage(40), service.coBrokerage(mandate))
+    }
+
+    @Test
+    fun `AC2 - a closed listing with no record reads the share rate alone`() {
+        val mandate = MandateEntity(
+            id = 1L,
+            status = MandateStatus.CLOSED,
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.SALE,
+            contractId = "c-1",
+            price = 250_000_000,
+            currencyCode = "XAF",
+            coBrokerageRate = 50,
+        )
+        doReturn(null).whenever(earnedCommissionDao).findByMandateId(1L)
+
+        assertEquals(CoBrokerage(50), service.coBrokerage(mandate))
+    }
+
+    @Test
+    fun `AC4 - the recorded commission is read only for a closed mandate`() {
+        val record = EarnedCommissionEntity(mandateId = 1L, agentId = 20L)
+        doReturn(record).whenever(earnedCommissionDao).findByMandateId(1L)
+
+        assertEquals(record, service.earnedCommission(MandateEntity(id = 1L, status = MandateStatus.CLOSED, agentId = 20L)))
+        assertNull(service.earnedCommission(MandateEntity(id = 1L, status = MandateStatus.APPROVED, agentId = 20L)))
+        verify(earnedCommissionDao).findByMandateId(1L) // Once: the open mandate queried nothing
     }
 
     @Test

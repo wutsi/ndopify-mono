@@ -72,12 +72,14 @@ data class MandateView(
     val renewalStoppable: Boolean,
 
     /**
-     * The contract's commission: the rate then its amount on the mandate's base, "7 % — 17,5M FCFA", or the rate and
-     * what it applies to without a base; null without a contract or a preview, or without a rate.
+     * The contract's commission: on a CLOSED mandate, the recorded Earned commission's rate then its Commission,
+     * "8,33 % — 245K FCFA" (a legacy close: the rate and what it applies to, no amount); otherwise the rate then its
+     * rounded estimate on the mandate's base, "7 % — 17,5M FCFA", or the rate and what it applies to without a base.
+     * Null without a contract or a preview, or without a rate.
      */
     val commission: String?,
 
-    /** The commission's note, what its amount is computed on; null when the row shows no amount. */
+    /** The commission's note: the recorded base on a CLOSED mandate, what the estimate is computed on otherwise; null without an amount. */
     val commissionHint: String? = null,
 
     /** The mandate's co-brokerage share and estimate; null when the read failed (no section then). */

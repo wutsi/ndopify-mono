@@ -139,6 +139,38 @@ class GetMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `AC4 - a closed mandate's agent reads its recorded Earned commission`() {
+        userId = 15L // Agent 20, mandate 5's
+
+        val recorded = get(5).earnedCommission!!
+
+        assertEquals(8.33, recorded.rate)
+        assertEquals(Money(245_000, "XAF"), recorded.commission)
+        assertEquals(Money(2_940_000, "XAF"), recorded.base)
+        assertEquals(12, recorded.leaseTerm)
+        assertEquals(50, recorded.coBrokerageRate)
+        assertEquals(Money(123_000, "XAF"), recorded.coBrokerageShare)
+        assertEquals(Money(368_000, "XAF"), recorded.earned)
+    }
+
+    @Test
+    fun `AC4 - the mandate's customer reads no recorded commission`() {
+        userId = 13L // Customer 10, mandate 5's customer
+
+        val mandate = get(5)
+
+        assertEquals(MandateStatus.CLOSED, mandate.status)
+        assertNull(mandate.earnedCommission)
+    }
+
+    @Test
+    fun `AC4 - an open mandate has no recorded commission`() {
+        userId = 15L
+
+        assertNull(get(3).earnedCommission)
+    }
+
+    @Test
     fun `mandate not found`() {
         val response = rest.getForEntity("/v1/mandates/999", ErrorResponse::class.java)
 

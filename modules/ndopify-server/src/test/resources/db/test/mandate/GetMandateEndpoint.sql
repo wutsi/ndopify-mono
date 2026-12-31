@@ -99,5 +99,13 @@ INSERT INTO T_MANDATE(
 ) VALUES
     (5, 1, 10, 20, 'CLOSED', 'SEARCH', 'RENTAL', 2370201, 150000, 'MONTHLY', 'XAF', 245000, 8007,
      '2026-12-01 00:00:00', '2024-06-10 00:00:00', '2024-06-10 00:00:00');
+
+-- #942: mandate 5's recorded Earned commission (the co-brokered rental: 245 000 x 12 at 8.33 %, 50 % share)
+INSERT INTO T_EARNED_COMMISSION(
+    tenant_id, mandate_id, agent_id, listing_type, closed_at, commission_rate, base, lease_term,
+    currency_code, commission_amount, co_brokerage_rate, co_brokerage_share, earned_amount
+) VALUES
+    (1, 5, 20, 'RENTAL', '2026-12-01 00:00:00', 8.33, 2940000, 12, 'XAF', 245000, 50, 123000, 368000);
+
 INSERT INTO T_ASSIGNMENT(id, tenant_id, mandate_id, agent_id, status, score, created_at, modified_at, expires_at) VALUES
     (3, 1, 3, 30, 'PENDING', 0.8, '2024-06-10 00:00:00', '2024-06-10 00:00:00', '2099-01-01 00:00:00');

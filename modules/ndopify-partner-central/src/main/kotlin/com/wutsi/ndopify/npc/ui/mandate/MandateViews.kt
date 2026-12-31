@@ -5,6 +5,7 @@ import com.wutsi.ndopify.customer.dto.Customer
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.AssignmentSummary
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.mandate.dto.EarnedCommission
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
@@ -113,6 +114,20 @@ object MandateViews {
         val commissionRate = contract?.commissionRate?.takeIf { it > 0 }
             ?: previewTerms?.let { MandateRates.parse(it.commissionRate) }
 
+        // #942: a CLOSED Mandate's Commission row reads the recorded Earned commission (#941) when one exists; a legacy
+        // close keeps its contract's rate alone; any other status keeps the rounded live estimate.
+        val recorded = mandate.earnedCommission?.takeIf { status == MandateStatus.CLOSED }
+        val commission = when {
+            recorded != null -> recordedCommission(recorded, formatter)
+            status == MandateStatus.CLOSED -> commissionRate?.let { rateOnly(mandate, it, formatter) }
+            else -> commissionRate?.let { rate -> commission(mandate, rate, formatter) }
+        }
+        val commissionHint = when {
+            recorded != null -> recordedCommissionHint(recorded, sale)
+            status == MandateStatus.CLOSED -> null
+            else -> commissionRate?.let { commissionHint(mandate) }
+        }
+
         // #890: a closed or cancelled mandate whose contract was signed never renews; its renewal state comes from the server
         val renewalEnded = ended && contract?.signedAt != null
         val renewalActive = contract != null && contract.autoRenewal && !contract.renewalEnded && !ended
@@ -169,10 +184,8 @@ object MandateViews {
                     editable = status in MandateRules.ACTIVE && !listingPublished,
                 )
             },
-            commission = commissionRate
-                ?.let { rate -> commission(mandate, rate, formatter) },
-            commissionHint = commissionRate
-                ?.let { commissionHint(mandate) },
+            commission = commission,
+            commissionHint = commissionHint,
             mainOffer = mainOffer(mandate, deal, acceptedOffer, formatter),
         )
     }
@@ -230,6 +243,38 @@ object MandateViews {
             amount != null -> percent + "\u00A0—\u00A0" + formatter.compactMoney(amount, mandate.price.currency)
             mandate.listingType == ListingType.SALE -> "$percent du prix de vente"
             else -> "$percent du loyer total sur la durée du bail signé"
+        }
+    }
+
+    /**
+     * A CLOSED mandate's recorded Commission row (#942): the closing record's rate then its rounded Commission,
+     * "8,33 % — 245K FCFA", never recomputed from the mandate's current price or lease term.
+     */
+    private fun recordedCommission(recorded: EarnedCommission, formatter: TenantFormatter): String =
+        MandateRates.format(recorded.rate, formatter.decimalSeparator()) + " %\u00A0—\u00A0" +
+            formatter.compactMoney(recorded.commission.amount, recorded.commission.currency)
+
+    /**
+     * The closing record's hint: the final sale price, or the Deal's recorded lease term on a rental
+     * ("Calculée sur 12 mois du loyer convenu."); null on a rental record without a lease term.
+     */
+    private fun recordedCommissionHint(recorded: EarnedCommission, sale: Boolean): String? =
+        if (sale) {
+            "Calculée sur le prix de vente final."
+        } else {
+            recorded.leaseTerm?.takeIf { it > 0 }?.let { "Calculée sur $it\u00A0mois du loyer convenu." }
+        }
+
+    /**
+     * A CLOSED mandate with no closing record (closed before the record existed): its contract's rate alone and what
+     * it applies to, never a recomputed amount.
+     */
+    private fun rateOnly(mandate: Mandate, rate: Double, formatter: TenantFormatter): String {
+        val percent = MandateRates.format(rate, formatter.decimalSeparator()) + " %"
+        return if (mandate.listingType == ListingType.SALE) {
+            "$percent du prix de vente"
+        } else {
+            "$percent du loyer total sur la durée du bail signé"
         }
     }
 

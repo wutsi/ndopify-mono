@@ -96,6 +96,12 @@ class SandboxListings(private val world: SandboxWorld, private val mandates: San
         /** The published rental listing of the cancelled Lease agreement's mandate. */
         const val LEASE_CANCELLED_LISTING = 5121L
 
+        /** The four CLOSED listings of the busy agent's closed Deals (#942) and the other agent's closed rental. */
+        const val CLOSED_SALE_LISTING = 5122L
+        const val CLOSED_CO_BROKERED_LISTING = 5123L
+        const val CLOSED_NO_RATE_LISTING = 5124L
+        const val CLOSED_RENTAL_LISTING = 5125L
+
         const val PUBLISHED_SALE_LISTING = 5107L
         const val UNDER_OFFER_LISTING = 5108L
         const val SOLD_LISTING = 5109L
@@ -113,6 +119,12 @@ class SandboxListings(private val world: SandboxWorld, private val mandates: San
         const val UNBOOKABLE_VISIT_MATCH = 6009L
         const val OWN_VISIT_MATCH = 6010L
         const val OWN_REQUESTED_VISIT_MATCH = 6011L
+
+        /** The four accepted matches of the busy agent's closed Deals (#942). */
+        const val CLOSED_SALE_MATCH = 6027L
+        const val CLOSED_CO_BROKERED_MATCH = 6028L
+        const val CLOSED_NO_RATE_MATCH = 6029L
+        const val CLOSED_RENTAL_MATCH = 6030L
 
         /**
          * When [LETTING_LISTING] was published, in days before the start, and matched with the two older
@@ -435,6 +447,65 @@ class SandboxListings(private val world: SandboxWorld, private val mandates: San
             description = "Appartement meublé avec terrasse, compteurs individuels, groupe électrogène et parking.",
             publishedDaysAgo = 28,
         ),
+        // #942: the four closed listings of the busy agent's closed deals, after the visit listings (photos rotate by position)
+        published(
+            id = CLOSED_SALE_LISTING,
+            mandateId = SandboxMandates.CLOSED_SAME_AGENT_LISTING,
+            agentId = Personas.BUSY_AGENT_ID,
+            neighborhoodId = SandboxLocations.BONAPRISO,
+            quartier = "bonapriso",
+            rooms = 5,
+            price = 250_000_000L,
+            furnitureType = FurnitureType.UNFURNISHED,
+            title = "Villa de 5 chambres à vendre à Bonapriso",
+            description = "Villa avec jardin et garage, titre foncier, quartier résidentiel calme et sécurisé.",
+            publishedDaysAgo = 15,
+            listingType = ListingType.SALE,
+            propertyType = PropertyType.HOUSE,
+            closedDaysAgo = 2,
+        ),
+        published(
+            id = CLOSED_CO_BROKERED_LISTING,
+            mandateId = SandboxMandates.CLOSED_CO_BROKERED_LISTING,
+            agentId = Personas.BUSY_AGENT_ID,
+            neighborhoodId = SandboxLocations.BONANJO,
+            quartier = "bonanjo",
+            rooms = 3,
+            price = 300_000L,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Appartement meublé de 3 chambres avec balcon à Bonanjo",
+            description = "Appartement meublé de trois chambres avec balcon, compteurs individuels, groupe électrogène et gardiennage.",
+            publishedDaysAgo = 20,
+            closedDaysAgo = 3,
+        ),
+        published(
+            id = CLOSED_NO_RATE_LISTING,
+            mandateId = SandboxMandates.CLOSED_NO_RATE_LISTING,
+            agentId = Personas.BUSY_AGENT_ID,
+            neighborhoodId = SandboxLocations.AKWA,
+            quartier = "akwa",
+            rooms = 1,
+            price = 180_000L,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Studio meublé d'une chambre à Akwa",
+            description = "Studio meublé proche des commerces, eau et électricité individuelles, gardien de jour.",
+            publishedDaysAgo = 30,
+            closedDaysAgo = 4,
+        ),
+        published(
+            id = CLOSED_RENTAL_LISTING,
+            mandateId = SandboxMandates.CLOSED_RENTAL_LISTING,
+            agentId = OTHER_AGENT_ID,
+            neighborhoodId = SandboxLocations.BONANJO,
+            quartier = "bonanjo",
+            rooms = 3,
+            price = 245_000L,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Appartement meublé de 3 chambres avec terrasse à Bonanjo",
+            description = "Appartement meublé avec terrasse, compteurs individuels, groupe électrogène et gardiennage.",
+            publishedDaysAgo = 35,
+            closedDaysAgo = 5,
+        ),
     )
 
     private val images: Map<Long, List<ListingImage>> = listings.associate { listing ->
@@ -560,6 +631,55 @@ class SandboxListings(private val world: SandboxWorld, private val mandates: San
             answeredAt = world.daysAgo(2),
             createdAt = world.daysAgo(LETTING_PUBLISHED_DAYS_AGO),
             search = mandates.mandates.single { it.id == SandboxMandates.REQUESTING_SEARCH },
+        ),
+        // #942: the accepted matches of the busy agent's closed Deals
+        match(
+            id = CLOSED_SALE_MATCH,
+            listingId = CLOSED_SALE_LISTING,
+            status = MatchStatus.ACCEPTED,
+            score = 0.93,
+            neighborhoodScore = 1.0,
+            amenitiesScore = 1.0,
+            proposedAt = world.daysAgo(5),
+            answeredAt = world.daysAgo(4),
+            createdAt = world.daysAgo(6),
+            search = mandates.mandates.single { it.id == SandboxMandates.CLOSED_SALE },
+        ),
+        match(
+            id = CLOSED_CO_BROKERED_MATCH,
+            listingId = CLOSED_CO_BROKERED_LISTING,
+            status = MatchStatus.ACCEPTED,
+            score = 0.9,
+            neighborhoodScore = 1.0,
+            amenitiesScore = 1.0,
+            proposedAt = world.daysAgo(6),
+            answeredAt = world.daysAgo(5),
+            createdAt = world.daysAgo(8),
+            search = mandates.mandates.single { it.id == SandboxMandates.CLOSED_CO_BROKERED_SEARCH },
+        ),
+        match(
+            id = CLOSED_NO_RATE_MATCH,
+            listingId = CLOSED_NO_RATE_LISTING,
+            status = MatchStatus.ACCEPTED,
+            score = 0.88,
+            neighborhoodScore = 1.0,
+            amenitiesScore = 1.0,
+            proposedAt = world.daysAgo(6),
+            answeredAt = world.daysAgo(5),
+            createdAt = world.daysAgo(7),
+            search = mandates.mandates.single { it.id == SandboxMandates.CLOSED_NO_RATE_SEARCH },
+        ),
+        match(
+            id = CLOSED_RENTAL_MATCH,
+            listingId = CLOSED_RENTAL_LISTING,
+            status = MatchStatus.ACCEPTED,
+            score = 0.91,
+            neighborhoodScore = 1.0,
+            amenitiesScore = 1.0,
+            proposedAt = world.daysAgo(8),
+            answeredAt = world.daysAgo(7),
+            createdAt = world.daysAgo(9),
+            search = mandates.mandates.single { it.id == SandboxMandates.CLOSED_RENTAL },
         ),
     )
 

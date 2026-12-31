@@ -72,3 +72,20 @@ INSERT INTO T_MANDATE(
 ) VALUES
     (12, 1, 10, 20, 'APPROVED', 'SEARCH', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', 50, 0,
      '2024-06-10 00:00:00', '2024-06-10 00:00:00');
+
+-- #942: a CLOSED listing mandate reads its recorded Co-brokerage share. 3: co-brokered, recorded share 750 000 on 30M;
+-- 10: closed before the record existed (no record); 11: a same-Agent close (recorded without a share, configured share 40)
+INSERT INTO T_MANDATE(
+    id, tenant_id, customer_id, agent_id, contract_id, status, mandate_type, listing_type, city_id, property_type,
+    rooms, price, price_periodicity_type, currency_code, final_price, co_brokerage_rate, version,
+    created_at, modified_at
+) VALUES
+    (10, 1, 10, 20, 'c-3', 'CLOSED', 'LISTING', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', 30000000, 50, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
+    (11, 1, 10, 20, 'c-3', 'CLOSED', 'LISTING', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', 30000000, 40, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00');
+
+INSERT INTO T_EARNED_COMMISSION(
+    tenant_id, mandate_id, agent_id, listing_type, closed_at, commission_rate, base, lease_term,
+    currency_code, commission_amount, co_brokerage_rate, co_brokerage_share, earned_amount
+) VALUES
+    (1, 3, 20, 'SALE', '2024-06-10 00:00:00', 5.00, 30000000, NULL, 'XAF', 1500000, 50, 750000, 750000),
+    (1, 11, 20, 'SALE', '2024-06-10 00:00:00', 5.00, 30000000, NULL, 'XAF', 1500000, NULL, NULL, 1500000);

@@ -5,7 +5,10 @@ import com.wutsi.ndopify.mandate.dto.FinancingType
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
+import com.wutsi.ndopify.mandate.server.domain.EarnedCommissionEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.refdata.dto.Money
+import java.math.BigDecimal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -127,6 +130,39 @@ class MandateMapperTest {
         assertEquals("FR", mapper.toMandate(entity, tenantCountry = "CM", withNationality = true).nationality)
         assertNull(mapper.toMandate(entity, tenantCountry = "CM", withNationality = false).nationality)
         assertTrue(mapper.toMandate(entity, tenantCountry = "CM", withNationality = false).expat)
+    }
+
+    @Test
+    fun `maps the recorded Earned commission`() {
+        val record = EarnedCommissionEntity(
+            mandateId = 1L,
+            agentId = 20L,
+            listingType = ListingType.RENTAL,
+            commissionRate = BigDecimal("8.33"),
+            base = 2_940_000,
+            leaseTerm = 12,
+            currencyCode = "XAF",
+            commissionAmount = 245_000,
+            coBrokerageRate = 50,
+            coBrokerageShare = 123_000,
+            earnedAmount = 368_000,
+        )
+
+        val commission = mapper.toMandate(MandateEntity(id = 1L, status = MandateStatus.CLOSED), earnedCommission = record)
+            .earnedCommission!!
+
+        assertEquals(8.33, commission.rate)
+        assertEquals(Money(245_000, "XAF"), commission.commission)
+        assertEquals(Money(2_940_000, "XAF"), commission.base)
+        assertEquals(12, commission.leaseTerm)
+        assertEquals(50, commission.coBrokerageRate)
+        assertEquals(Money(123_000, "XAF"), commission.coBrokerageShare)
+        assertEquals(Money(368_000, "XAF"), commission.earned)
+    }
+
+    @Test
+    fun `no recorded Earned commission when none is given`() {
+        assertNull(mapper.toMandate(MandateEntity(id = 1L, status = MandateStatus.CLOSED)).earnedCommission)
     }
 
     @Test

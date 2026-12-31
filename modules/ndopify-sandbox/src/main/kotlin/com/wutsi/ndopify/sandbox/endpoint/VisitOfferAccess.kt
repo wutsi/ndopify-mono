@@ -23,9 +23,10 @@ import java.time.Clock
  * - a search: the persona's own visits; any `agent-id` but its own is `403 VISIT_ACCESS_DENIED`, so that another
  *   agent's id never reveals its visits;
  * - the co-brokerage visits of a listing: its agent only (`403 VISIT_ACCESS_DENIED`);
- * - an offer, and every action on it: its search mandate's agent only (`403 MANDATE_ACCESS_DENIED`), read through the
- *   search mandate and never through `sellerAgentId`. The server lets the listing's agent read an offer only once it
- *   was received (forwarded or transmitted), never a DRAFT, so the world's draft is its search agent's alone;
+ * - an offer: its search mandate's agent at every status, or the listing mandate's agent once the offer was received
+ *   (`OfferStatuses.RECEIVED`), read through the mandates and never through `sellerAgentId` (`403 MANDATE_ACCESS_DENIED`); its every
+ *   action stays its search mandate's agent's alone. The listing's agent never reads a DRAFT, so the world's draft is its
+ *   search agent's alone;
  * - the home offers of an agent: that agent only (`403 MANDATE_ACCESS_DENIED`, `ensureIsHomeAgent`);
  * - an offer's e-signature link, its read and its answers: its buyer only, from an `e-signature` token whose party is
  *   the search mandate's customer's (`OfferAccessService.ensureIsBuyer`, `403 OFFER_ACCESS_DENIED`); an unknown link and
@@ -71,8 +72,28 @@ class VisitOfferAccess(
         if (!listings.isAgent(listing)) throw AccessDeniedException(ErrorCode.VISIT_ACCESS_DENIED)
     }
 
-    /** The offer [id] as its search agent reads it: `404 OFFER_NOT_FOUND`, then `403 MANDATE_ACCESS_DENIED`. */
-    fun readOffer(id: Long): Offer = ownOffer(id)
+    private val received = setOf(
+        OfferStatus.WITH_AGENT,
+        OfferStatus.WITH_OWNER,
+        OfferStatus.OWNER_APPROVED,
+        OfferStatus.OWNER_REFUSED,
+        OfferStatus.CLOSED_BY_ACCEPTANCE,
+    )
+
+    /**
+     * The offer [id] as the persona reads it — the server's `OfferService.find`: the search mandate's agent at every
+     * status, or the listing mandate's agent once the offer was received (`OfferStatuses.RECEIVED`); 404
+     * OFFER_NOT_FOUND, then 403 MANDATE_ACCESS_DENIED.
+     */
+    fun readOffer(id: Long): Offer {
+        val offer = world.offer(id) ?: throw NotFoundException(ErrorCode.OFFER_NOT_FOUND)
+        val searchAgent = customers.mandates.firstOrNull { it.id == offer.mandateId }?.agentId
+        val listingAgent = customers.mandates.firstOrNull { it.id == listings.find(offer.listingId).mandateId }?.agentId
+        val agentId = mandates.agentId()
+        val allowed = agentId == searchAgent || (agentId == listingAgent && offer.status in received)
+        if (!allowed) throw AccessDeniedException(ErrorCode.MANDATE_ACCESS_DENIED)
+        return offer
+    }
 
     /** The offer [id] its search agent may edit, send or delete: `404 OFFER_NOT_FOUND`, then `403 MANDATE_ACCESS_DENIED`. */
     fun ownOffer(id: Long): Offer {

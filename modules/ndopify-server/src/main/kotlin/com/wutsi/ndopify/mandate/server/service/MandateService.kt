@@ -27,8 +27,10 @@ import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
 import com.wutsi.ndopify.mandate.dto.UpdateMandateVisitFeeRequest
 import com.wutsi.ndopify.mandate.server.dao.AssignmentRepository
+import com.wutsi.ndopify.mandate.server.dao.EarnedCommissionRepository
 import com.wutsi.ndopify.mandate.server.dao.MandateRepository
 import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
+import com.wutsi.ndopify.mandate.server.domain.EarnedCommissionEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.event.ExistingSearchInterestEvent
 import com.wutsi.ndopify.mandate.server.event.MandateApprovedEvent
@@ -84,6 +86,8 @@ class MandateService(
     // New SEARCH mandates a customer may create in 24 h, from any public form (attaching to an existing search
     // isn't counted: it creates nothing). Configured by `ndopify.mandate.max-new-searches-per-day` (default 3)
     @param:Value("\${ndopify.mandate.max-new-searches-per-day}") private val maxNewSearchesPerDay: Long,
+
+    private val earnedCommissionDao: EarnedCommissionRepository,
 ) {
     companion object {
         private const val DAY_MILLIS = 86_400_000L
@@ -191,11 +195,37 @@ class MandateService(
     }
 
     /**
-     * The LISTING mandate's co-brokerage offer, estimated on its own figures (the caller runs [ensureIsListing] first): its contract's success commission on the base the
-     * mandate names (a sale's price, or a rental's rent × its lease term) times its share. The share alone when one of
-     * them is unknown; never a computed zero for a missing figure.
+     * The Earned commission a CLOSED Mandate recorded at Closing (#941, PRD-009 §5.1); null on any other Mandate or one
+     * with no record (closed before the record existed, or its contract states no Commission rate).
+     */
+    fun earnedCommission(mandate: MandateEntity): EarnedCommissionEntity? =
+        if (mandate.status == MandateStatus.CLOSED) {
+            earnedCommissionDao.findByMandateId(mandate.id ?: return null)
+        } else {
+            null
+        }
+
+    /**
+     * The LISTING mandate's co-brokerage offer (the caller runs [ensureIsListing] first). Open: its contract's success
+     * commission on the base the mandate names (a sale's price, or a rental's rent × its lease term) times its share;
+     * the share alone when one of them is unknown, never a computed zero for a missing figure. CLOSED (#942): the
+     * Co-brokerage rate and share recorded at Closing when the Deal was co-brokered and the listing stated a rate,
+     * else the configured share rate alone (a same-Agent close, a legacy close) — never a recomputed estimate.
      */
     fun coBrokerage(mandate: MandateEntity): CoBrokerage {
+        if (mandate.status == MandateStatus.CLOSED) {
+            val recorded = earnedCommission(mandate)
+            val share = recorded?.coBrokerageShare
+            return if (recorded != null && share != null) {
+                CoBrokerage(
+                    rate = recorded.coBrokerageRate ?: mandate.coBrokerageRate,
+                    amount = Money(share, recorded.currencyCode),
+                    base = Money(recorded.base, recorded.currencyCode),
+                )
+            } else {
+                CoBrokerage(mandate.coBrokerageRate)
+            }
+        }
         val contract = mandate.contractId?.let { contractService.findByIdOrNull(it) }
         val base = CoBrokerageEstimates.base(mandate.listingType, mandate.price, mandate.leaseTerm, mandate.finalPrice)
         return CoBrokerageEstimates.of(

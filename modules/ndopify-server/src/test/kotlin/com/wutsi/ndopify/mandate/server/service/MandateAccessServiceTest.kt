@@ -83,6 +83,35 @@ class MandateAccessServiceTest {
     }
 
     @Test
+    fun `canSeeCommission - admin`() {
+        doReturn(true).whenever(callerService).isAdmin(principal)
+
+        assertTrue(service.canSeeCommission(mandate))
+    }
+
+    @Test
+    fun `canSeeCommission - the mandate's agent`() {
+        caller(partyId = 200L)
+
+        assertTrue(service.canSeeCommission(mandate))
+    }
+
+    @Test
+    fun `canSeeCommission - not its customer`() {
+        caller(partyId = 100L)
+
+        assertFalse(service.canSeeCommission(mandate))
+    }
+
+    @Test
+    fun `canSeeCommission - not the agent it's only offered to`() {
+        caller(partyId = 300L)
+        doReturn(true).whenever(assignmentDao).existsByMandateAndAgentIdAndStatus(mandate, 30L, AssignmentStatus.PENDING)
+
+        assertFalse(service.canSeeCommission(mandate))
+    }
+
+    @Test
     fun `canSeeNationality - not a caller without a party`() {
         caller(partyId = null)
 

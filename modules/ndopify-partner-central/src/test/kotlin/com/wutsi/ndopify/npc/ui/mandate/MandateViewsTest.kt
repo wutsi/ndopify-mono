@@ -8,6 +8,7 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.AssignmentSummary
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.mandate.dto.EarnedCommission
 import com.wutsi.ndopify.mandate.dto.MandateCancellationCode
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
@@ -352,6 +353,102 @@ class MandateViewsTest {
     @Test
     fun `no rate, no commission row`() {
         val view = view(MANDATE.copy(listingType = ListingType.RENTAL), contract = CONTRACT.copy(commissionRate = null))
+
+        assertNull(view.commission)
+        assertNull(view.commissionHint)
+    }
+
+    @Test
+    fun `AC1 - a closed rental's commission reads its recorded Commission and the deal's lease term`() {
+        val view = view(
+            APPROVED.copy(
+                status = MandateStatus.CLOSED,
+                listingType = ListingType.RENTAL,
+                price = Money(200_000, "XAF", PeriodicityType.MONTHLY),
+                leaseTerm = 12,
+                finalPrice = 300_000,
+                earnedCommission = EarnedCommission(
+                    rate = 8.33,
+                    commission = Money(245_000, "XAF"),
+                    base = Money(2_940_000, "XAF"),
+                    leaseTerm = 12,
+                ),
+            ),
+            contract = CONTRACT.copy(commissionRate = 8.33),
+        )
+
+        // The record's 245 000, never 8,33 % of the mandate's own 200 000 x 12 (199 920 -> 200 000)
+        assertEquals("8,33 %\u00A0—\u00A0" + FORMATTER.compactMoney(245_000, "XAF"), view.commission)
+        assertEquals("Calculée sur 12\u00A0mois du loyer convenu.", view.commissionHint)
+    }
+
+    @Test
+    fun `AC1 - a closed sale's commission reads its recorded Commission on the final sale price`() {
+        val view = view(
+            APPROVED.copy(
+                status = MandateStatus.CLOSED,
+                listingType = ListingType.SALE,
+                price = Money(250_000_000, "XAF", PeriodicityType.NONE),
+                earnedCommission = EarnedCommission(
+                    rate = 5.0,
+                    commission = Money(12_000_000, "XAF"),
+                    base = Money(240_000_000, "XAF"),
+                ),
+            ),
+            contract = CONTRACT.copy(commissionRate = 5.0),
+        )
+
+        assertEquals("5 %\u00A0—\u00A0" + FORMATTER.compactMoney(12_000_000, "XAF"), view.commission)
+        assertEquals("Calculée sur le prix de vente final.", view.commissionHint)
+    }
+
+    @Test
+    fun `AC1 - the recorded commission reads even when the contract cannot be loaded`() {
+        val view = view(
+            APPROVED.copy(
+                status = MandateStatus.CLOSED,
+                listingType = ListingType.RENTAL,
+                leaseTerm = 12,
+                earnedCommission = EarnedCommission(
+                    rate = 8.33,
+                    commission = Money(245_000, "XAF"),
+                    leaseTerm = 12,
+                ),
+            ),
+            contract = null,
+        )
+
+        assertEquals("8,33 %\u00A0—\u00A0" + FORMATTER.compactMoney(245_000, "XAF"), view.commission)
+        assertEquals("Calculée sur 12\u00A0mois du loyer convenu.", view.commissionHint)
+    }
+
+    @Test
+    fun `AC3 - a closed mandate with no record keeps its contract rate alone`() {
+        val rental = view(
+            APPROVED.copy(status = MandateStatus.CLOSED, listingType = ListingType.RENTAL),
+            contract = CONTRACT.copy(commissionRate = 8.33),
+        )
+        assertEquals("8,33 % du loyer total sur la durée du bail signé", rental.commission)
+        assertNull(rental.commissionHint)
+
+        val sale = view(
+            APPROVED.copy(
+                status = MandateStatus.CLOSED,
+                listingType = ListingType.SALE,
+                price = Money(250_000_000, "XAF", PeriodicityType.NONE),
+            ),
+            contract = CONTRACT.copy(commissionRate = 5.0),
+        )
+        assertEquals("5 % du prix de vente", sale.commission)
+        assertNull(sale.commissionHint)
+    }
+
+    @Test
+    fun `AC3 - a closed mandate whose contract states no rate has no commission row`() {
+        val view = view(
+            APPROVED.copy(status = MandateStatus.CLOSED, listingType = ListingType.RENTAL),
+            contract = CONTRACT.copy(commissionRate = null),
+        )
 
         assertNull(view.commission)
         assertNull(view.commissionHint)

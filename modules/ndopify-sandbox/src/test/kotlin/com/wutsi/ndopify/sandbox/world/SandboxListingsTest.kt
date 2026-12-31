@@ -120,24 +120,63 @@ class SandboxListingsTest {
                 MatchStatus.ACCEPTED,
                 MatchStatus.ACCEPTED,
                 MatchStatus.ACCEPTED,
+                MatchStatus.ACCEPTED,
+                MatchStatus.ACCEPTED,
+                MatchStatus.ACCEPTED,
+                MatchStatus.ACCEPTED,
             ),
             matches.map { it.status },
         )
+        val closedMatches = setOf(
+            SandboxListings.CLOSED_SALE_MATCH,
+            SandboxListings.CLOSED_CO_BROKERED_MATCH,
+            SandboxListings.CLOSED_NO_RATE_MATCH,
+            SandboxListings.CLOSED_RENTAL_MATCH,
+        )
         matches.forEach { match ->
             val listing = listings.listing(match.listingId)!!
-            assertEquals(ListingStatus.PUBLISHED, listing.status, "${match.id}")
-            assertEquals(MandateType.SEARCH, mandates.mandates.single { it.id == match.mandateId }.mandateType, "${match.id}")
-            assertEquals(Personas.BUSY_AGENT_ID, match.agentId)
-            assertEquals(listing.price, match.listingPrice)
-            assertEquals(listing.agentId != Personas.BUSY_AGENT_ID, match.coBrokerage, "${match.id}")
+            val search = mandates.mandates.single { it.id == match.mandateId }
+            if (match.id in closedMatches) {
+                assertTrue(listing.status in setOf(ListingStatus.SOLD, ListingStatus.RENTED), "${match.id}")
+            } else {
+                assertEquals(ListingStatus.PUBLISHED, listing.status, "${match.id}")
+            }
+            assertEquals(MandateType.SEARCH, search.mandateType, "${match.id}")
+            assertEquals(listing.price, match.listingPrice, "${match.id}")
+            assertEquals(search.agentId, match.agentId, "${match.id}")
+            assertEquals(listing.agentId != search.agentId, match.coBrokerage, "${match.id}")
         }
         val own = matches.filter { !it.coBrokerage }
         assertEquals(
-            listOf(SandboxListings.PROPOSED_MATCH, SandboxListings.OWN_VISIT_MATCH, SandboxListings.OWN_REQUESTED_VISIT_MATCH),
+            listOf(
+                SandboxListings.PROPOSED_MATCH,
+                SandboxListings.OWN_VISIT_MATCH,
+                SandboxListings.OWN_REQUESTED_VISIT_MATCH,
+                SandboxListings.CLOSED_SALE_MATCH,
+            ),
             own.map { it.id },
         )
-        assertTrue(own.all { it.listingId == SandboxListings.LETTING_LISTING })
+        assertTrue(own.all { listings.listing(it.listingId)!!.agentId == Personas.BUSY_AGENT_ID })
         assertEquals("PRICE", matches.single { it.status == MatchStatus.REJECTED }.rejectionReasonCode!!.name)
+    }
+
+    @Test
+    fun `AC5 - the closed listings are SOLD or RENTED on the busy agent's closed mandates`() {
+        val expected = mapOf(
+            SandboxListings.CLOSED_SALE_LISTING to (ListingStatus.SOLD to SandboxMandates.CLOSED_SAME_AGENT_LISTING),
+            SandboxListings.CLOSED_CO_BROKERED_LISTING to (ListingStatus.RENTED to SandboxMandates.CLOSED_CO_BROKERED_LISTING),
+            SandboxListings.CLOSED_NO_RATE_LISTING to (ListingStatus.RENTED to SandboxMandates.CLOSED_NO_RATE_LISTING),
+            SandboxListings.CLOSED_RENTAL_LISTING to (ListingStatus.RENTED to SandboxMandates.CLOSED_RENTAL_LISTING),
+        )
+        expected.forEach { (id, pair) ->
+            val listing = listings.listing(id)!!
+            assertEquals(pair.first, listing.status, "$id")
+            assertEquals(pair.second, listing.mandateId, "$id")
+            assertNotNull(listing.closedAt, "$id")
+            assertEquals(MandateStatus.CLOSED, mandates.mandates.single { it.id == listing.mandateId }.status, "$id")
+            assertEquals(listing.closedAt, mandates.mandates.single { it.id == listing.mandateId }.closedAt, "$id")
+        }
+        assertEquals(SandboxListings.OTHER_AGENT_ID, listings.listing(SandboxListings.CLOSED_RENTAL_LISTING)!!.agentId)
     }
 
     @Test

@@ -4,8 +4,10 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.MovingPeriod
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.CreateMandateResponse
+import com.wutsi.ndopify.mandate.dto.EarnedCommission
 import com.wutsi.ndopify.mandate.dto.GetMandateCoBrokerageResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.GetOwnershipVerificationResponse
@@ -18,6 +20,10 @@ import com.wutsi.ndopify.mandate.dto.SearchMandateDocumentResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
 import com.wutsi.ndopify.mandate.dto.UpdateMandateVisitFeeRequest
+import com.wutsi.ndopify.offer.dto.GetOfferResponse
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.SearchOfferResponse
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.sandbox.SandboxTest
 import com.wutsi.ndopify.sandbox.world.Personas
@@ -26,6 +32,7 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class MandateEndpointsTest : SandboxTest() {
@@ -75,11 +82,72 @@ class MandateEndpointsTest : SandboxTest() {
             mandates.associate { it.id to it.contractId },
         )
         val ended = get(ended(1003), token, SearchMandateResponse::class.java).body!!.mandates
-        assertEquals(listOf(3011L to MandateStatus.CANCELLED), ended.map { it.id to it.status })
+        assertEquals(
+            listOf(
+                3011L to MandateStatus.CANCELLED,
+                3027L to MandateStatus.CLOSED,
+                3028L to MandateStatus.CLOSED,
+                3029L to MandateStatus.CLOSED,
+                3031L to MandateStatus.CLOSED,
+                3033L to MandateStatus.CLOSED,
+            ),
+            ended.map { it.id to it.status },
+        )
 
         // NdMandateClient.searchByIds
         val byIds = get("/v1/mandates?id=3002&id=3001&agent-id=1003&limit=2", token, SearchMandateResponse::class.java)
         assertEquals(listOf(3002L), byIds.body!!.mandates.map { it.id })
+    }
+
+    @Test
+    fun `AC5 - the busy agent reads its closed mandates' recorded figures`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val sale = get("/v1/mandates/3027", token, GetMandateResponse::class.java).body!!.mandate
+        assertEquals(MandateStatus.CLOSED, sale.status)
+        assertEquals(
+            EarnedCommission(
+                rate = 5.0,
+                commission = Money(12_000_000, "XAF"),
+                base = Money(240_000_000, "XAF"),
+                earned = Money(12_000_000, "XAF"),
+            ),
+            sale.earnedCommission,
+        )
+
+        // The recorded 245 000, not 8,33 % of its own 200 000 x 12 (199 920 -> 200 000)
+        val rental = get("/v1/mandates/3033", token, GetMandateResponse::class.java).body!!.mandate
+        assertEquals(Money(245_000, "XAF"), rental.earnedCommission!!.commission)
+        assertEquals(Money(2_940_000, "XAF"), rental.earnedCommission!!.base)
+        assertEquals(12, rental.earnedCommission!!.leaseTerm)
+
+        val coBrokered = get("/v1/mandates/3029/co-brokerage", token, GetMandateCoBrokerageResponse::class.java).body!!.coBrokerage
+        assertEquals(CoBrokerage(50, Money(150_000, "XAF"), Money(3_600_000, "XAF")), coBrokered)
+        listOf(3028L, 3031L).forEach { id ->
+            val alone = get("/v1/mandates/$id/co-brokerage", token, GetMandateCoBrokerageResponse::class.java).body!!.coBrokerage
+            assertEquals(CoBrokerage(50), alone, "$id")
+        }
+
+        val noRate = get("/v1/mandates/3031", token, GetMandateResponse::class.java).body!!.mandate
+        assertNull(noRate.contractId)
+        assertNull(noRate.earnedCommission)
+
+        // The listing's Agent reads its closed Deal's Offer (received), as the server lets it
+        val offer = get("/v1/offers/9011", token, GetOfferResponse::class.java).body!!.offer
+        assertEquals(OfferStatus.OWNER_APPROVED, offer.status)
+        assertEquals(OfferCloseReason.DEAL_CLOSED, offer.closeReason)
+        assertNotNull(offer.closedAt)
+        assertEquals(
+            listOf(9011L),
+            get("/v1/offers?listing-mandate-id=3029&limit=100", token, SearchOfferResponse::class.java).body!!.offers.map { it.id },
+        )
+
+        // The other Agent's closed mandates of those Deals stay nobody's to read
+        listOf(3030L, 3032L, 3034L).forEach { id ->
+            val response = get("/v1/mandates/$id", token, ErrorResponse::class.java)
+            assertEquals(403, response.statusCode.value(), "$id")
+            assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body!!.error.code, "$id")
+        }
     }
 
     @Test
