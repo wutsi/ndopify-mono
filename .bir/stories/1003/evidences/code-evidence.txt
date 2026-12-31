@@ -1,0 +1,150 @@
+=== VerifyListingEndpointTest.kt (lines 24-33) ===
+    @Test
+    fun verify() {
+        val response = verify(100L)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+
+        val listing = dao.findById(100L).get()
+        assertEquals(ListingStatus.UNDER_VERIFICATION, listing.status)
+        assertTrue(listing.modifiedAt.after(SimpleDateFormat("yyyy-MM-dd").parse("2026-01-02")))
+    }
+
+=== PublishListingEndpointTest.kt (lines 27-37) ===
+    @Test
+    fun publish() {
+        val response = publish(100L)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+
+        val listing = dao.findById(100L).get()
+        assertEquals(ListingStatus.PUBLISHING, listing.status)
+        assertEquals(0, listing.retries)
+        assertTrue(listing.modifiedAt.after(SimpleDateFormat("yyyy-MM-dd").parse("2026-01-02")))
+    }
+
+=== ListingService.verify / publish (main, 388-424) ===
+    /**
+     * Sends a DRAFT listing for verification, once its checklist is done: UNDER_VERIFICATION, the verification itself
+     * being done asynchronously (`ListingJobs.verify`). 404 LISTING_NOT_FOUND, 403 HTTP_ACCESS_DENIED but for an admin or its agent, 409 LISTING_NOT_DRAFT once sent, then 409 LISTING_INCOMPLETE
+     * while a required section isn't VERIFIED (PHOTOS: fewer than MIN_PHOTOS, one REJECTED, or no PHOTO among them).
+     */
+    @Transactional
+    fun verify(id: Long): ListingEntity {
+        val listing = findById(id)
+        accessService.ensureCanUpdate(listing)
+        if (listing.status != ListingStatus.DRAFT) {
+            throw ConflictException(Error(ErrorCode.LISTING_NOT_DRAFT))
+        }
+        if (sectionService.summaries(listing).any { it.required && it.status != ListingSectionStatus.VERIFIED }) {
+            throw ConflictException(Error(ErrorCode.LISTING_INCOMPLETE))
+        }
+
+        return dao.save(
+            listing.copy(
+                status = ListingStatus.UNDER_VERIFICATION,
+                modifiedAt = Date(clock.millis()),
+            )
+        )
+    }
+
+    /**
+     * Sends a VERIFIED listing for publication: PUBLISHING, its content being generated asynchronously
+     * (`ListingJobs.publish`). 404 LISTING_NOT_FOUND, 403 HTTP_ACCESS_DENIED but for an admin or its agent, then 409
+     * LISTING_NOT_VERIFIED, then 409 LISTING_OWNERSHIP_NOT_VERIFIED while the mandate's ownership verdict contradicts
+     * the seller (whatever `ndopify.listing.publish.require-owner-verification`) or the flag is on and the verdict is
+     * not VERIFIED ([publish]); the same save freezes `ownershipVerified`.
+     */
+    @Transactional
+    fun publish(id: Long): ListingEntity {
+        val listing = findById(id)
+        accessService.ensureCanUpdate(listing)
+        return publish(listing)
+    }
+
+=== qa_common.py create_and_publish_listing (493-552) ===
+def create_and_publish_listing(
+    server_url: str,
+    agents: dict[str, tuple[str, int]],
+    mandate_id: int,
+    listing_template: dict,
+    fixture_dir: Path,
+    agent: str = "busy-agent",
+) -> int:
+    """Creates the listing of a listing mandate, saves its checklist, uploads five photos and publishes it."""
+    token = agents[agent][0]
+    created = api(server_url, "POST", "/v1/listings", token=token, body={"mandateId": mandate_id}) or {}
+    listing_id = int(created.get("listingId", -1))
+    if listing_id <= 0:
+        raise QaError(f"the server returned no listing id for mandate {mandate_id}")
+
+    for section, fields in listing_template.items():
+        listing = get_listing(server_url, token, listing_id)
+        body = dict(fields)
+        body["version"] = listing.get("version", 0)
+        body["section"] = section
+        api(server_url, "POST", f"/v1/listings/{listing_id}", token=token, body=body)
+
+    for index in range(1, 6):
+        path = Path(fixture_dir) / f"listing-photo-{index}.jpg"
+        try:
+            data = path.read_bytes()
+        except OSError as error:
+            raise QaError(f"cannot read the listing photo fixture {path.name}: {error}") from None
+        upload(
+            server_url,
+            f"/v1/listings/{listing_id}/images/upload",
+            token,
+            "multipartFile",
+            path.name,
+            "image/jpeg",
+            data,
+        )
+
+    api(server_url, "POST", f"/v1/listings/{listing_id}/verify", token=token)
+    wait_until(
+        f"listing {listing_id} was not verified",
+        lambda: get_listing(server_url, token, listing_id),
+        lambda listing: _listing_verified(listing, listing_id),
+        LISTING_POLL_TIMEOUT_SECONDS,
+    )
+    listing = get_listing(server_url, token, listing_id)
+    if listing.get("status") == "VERIFIED":
+        try:
+            api(server_url, "POST", f"/v1/listings/{listing_id}/publish", token=token)
+        except ApiError as error:
+            # The TEST publish cron (or a concurrent run) may have taken the VERIFIED listing to PUBLISHING first
+            if not (error.status == 409 and is_error(error, "listing:not-verified")):
+                raise
+    wait_until(
+        f"listing {listing_id} was not published",
+        lambda: get_listing(server_url, token, listing_id),
+        lambda listing: listing if listing.get("status") == "PUBLISHED" else None,
+        LISTING_POLL_TIMEOUT_SECONDS,
+    )
+    return listing_id
+
+=== QaSetUpScriptEndpointTest.driveJobs (1071-1093) ===
+    // Drives the TEST Listing crons' jobs while a command waits for its Listing to be verified and published. The jobs
+    // set and clear TenantContext on this thread, so the test's own tenant is restored afterwards.
+    private fun driveJobs() {
+        val tenant = TenantContext.get()
+        try {
+            val toVerify = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM T_LISTING WHERE status = 'UNDER_VERIFICATION'",
+                Int::class.java,
+            )!!
+            if (toVerify > 0) {
+                jobs.verify()
+            }
+            val toPublish = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM T_LISTING WHERE status IN ('VERIFIED', 'PUBLISHING')",
+                Int::class.java,
+            )!!
+            if (toPublish > 0) {
+                jobs.publish()
+            }
+        } finally {
+            if (tenant != null) TenantContext.set(tenant) else TenantContext.remove()
+        }
+    }

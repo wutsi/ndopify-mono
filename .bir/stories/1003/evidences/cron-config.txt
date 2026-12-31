@@ -1,0 +1,70 @@
+=== application-test.yml (origin/main, post-#998) listing block ===
+            origin-url: "https://${ndopify.storage.s3.bucket}.s3.amazonaws.com"
+            endpoint-url: "${IMAGE_KIT_ENDPOINT_URL}"
+    listing:
+        publish:
+            require-owner-verification: false  # Same as PROD: publish a PENDING or unusable verdict, never a contradicted one; the fact is still frozen
+    mandate:
+        max-new-searches-per-day: 200      # The QA data set-up creates SEARCH mandates per run: room for every check and re-run
+    security:
+        jwt:
+            secret: ${JWT_SECRET}          # No default: the server doesn't start without it
+
+=== application.yml (base) listing crons ===
+342:            cron: "0 */15 * * * ?"         # Every 15 minutes: signed contracts with auto-renewal past their end date
+344:            cron: "0 */15 * * * ?"         # Every 15 minutes: signed contracts with auto-renewal due for a reminder
+346:            cron: "0 */15 * * * ?"         # Every 15 minutes: contracts not signed in time, or past their end date
+348:            cron: "0 0 * * * ?"            # Every hour: signed contracts whose PDF wasn't generated on their signature
+352:    listing:
+354:        publish:
+355:            require-owner-verification: true   # Publication gate: a VERIFIED listing waits until its mandate's owner is VERIFIED
+356:            cron: "0 */15 * * * ?"             # Every 15 minutes: publish listings that are VERIFIED or PUBLISHING
+357:        verify:
+358:            cron: "0 */15 * * * ?"         # Every 15 minutes: verify listings that are UNDER_VERIFICATION
+360:            cron: "0 30 1 * * ?"           # Every day at 01:30: PUBLISHED listings of closed mandates the listener missed
+367:                cron: "0 */15 * * * ?"     # Every 15 minutes: unconfirmed mandates past their window are cancelled
+384:                cron: "0 */15 * * * ?"     # Every 15 minutes: assignments past their TTL go to the next agent
+386:                cron: "0 */15 * * * ?"     # Every 15 minutes: mandates that came at night, or had no candidate
+395:                cron: "0 */15 * * * ?"           # Every 15 minutes: documents not read yet, or left EXTRACTING
+410:            cron: "0 */15 * * * ?"      # Every 15 minutes: e-mails the agents about their new matches
+412:            cron: "0 */15 * * * ?"      # Every 15 minutes: re-matches the open searches (runs lost, scores vs today)
+415:            cron: "0 0 2 * * ?"         # Every day at 02:00: expires the proposals not answered in time
+421:            cron: "30 */15 * * * ?"         # Every 15 minutes, offset from the other 15-minute jobs
+425:            cron: "0 0 9 * * ?"             # Every day at 09:00: reminds the customers who accepted a match but booked no visit
+429:            cron: "0 30 9 * * ?"            # Every day at 09:30, after the customer reminder (09:00)
+433:            cron: "0 0 * * * ?"             # Every hour: nudges the agents about unbooked liked listings
+434:        closed-listing:
+454:            cron: "0 0 * * * ?"            # Every hour: offers the buyer or the owner didn't answer by their deadline
+456:            cron: "0 0 * * * ?"            # Every hour: the final PDFs a lost run did not generate
+460:            cron: "0 */15 * * * ?"         # Every 15 minutes: the Offer e-mails that never left (#920)
+469:                cron: "0 0 * * * ?"        # Every hour: purges the onboarding drafts abandoned past the configured TTL
+475:            verify:
+476:                cron: "0 */15 * * * ?"    # Every 15 minutes
+505:            cron: "0 0 * * * ?"         # Every hour: visit requests not scheduled, 48 h old and past their requested slot
+507:            cron: "0 */15 * * * ?"      # Every 15 minutes: confirmed visits starting within 24 h
+509:            cron: "0 0 * * * ?"         # Every hour: confirmed visits whose agent didn't check in 4 h after the time
+511:            cron: "0 30 * * * ?"        # Every hour: open visits whose mandate ended without its async listener
+
+=== application-prod.yml listing crons + ops ===
+47:        ops: false                         # The @OpsEndpoint endpoints are admin-only, and still off here
+69:            cron: "0 0 1 * * ?"            # Every day at 01:00: contracts not signed in time, or past their end date
+71:    listing:
+73:        publish:
+74:            require-owner-verification: false  # The papers are hard to produce: publish a PENDING or unusable verdict, never a contradicted one; the fact is still frozen
+75:            cron: "0 0 */1 * * ?"              # Every hour: publish listings that are VERIFIED or PUBLISHING
+76:        verify:
+77:            cron: "0 15 */1 * * ?"         # Every hour at 15 minutes: verify listings that are UNDER_VERIFICATION
+79:            cron: "0 30 1 * * ?"           # Every day at 01:30: PUBLISHED listings of closed mandates the listener missed
+84:                cron: "0 0 */1 * * ?"      # Every hour: assignments past their TTL go to the next agent
+86:                cron: "0 15 */1 * * ?"     # Every hour et 15 minutes: mandates that came at night, or had no candidate
+93:            cron: "0 0 */1 * * ?"       # Every hour: e-mails the agents about their new matches
+95:            cron: "0 0 1 * * ?"         # Every day at 01:00: re-matches the open searches (runs lost, scores vs today)
+98:            cron: "0 0 2 * * ?"         # Every day at 02:00: expires the proposals not answered in time
+100:            cron: "0 45 * * * ?"        # Every hour at 45 minutes: the fallback for what the immediate proposal missed
+102:            cron: "0 0 9 * * ?"         # Every day at 09:00
+119:            verify:
+120:                cron: "0 0 * * * ?"    # Every hours
+130:            cron: "0 0 */1 * * ?"      # Every hour: visit requests not scheduled, 48 h old and past their requested slot
+132:            cron: "0 15 */1 * * ?"     # Every hour at 15 minutes: confirmed visits starting within 24 h
+134:            cron: "0 15 */1 * * ?"      # Every hour at 15 minutes: confirmed visits whose agent didn't check in 4 h after the time
+136:            cron: "0 30 */1 * * ?"     # Every hour at 30 minutes: open visits whose mandate ended without its async listener

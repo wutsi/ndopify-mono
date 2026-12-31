@@ -1,0 +1,19 @@
+=== HEAD ===
+fdfd4ab36d8ad8da0214f9d077439a61e626b569
+
+=== grep: verifierService.verify / publisherService.publish call sites (main) ===
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/job/ListingJobs.kt:9:import com.wutsi.ndopify.listing.server.service.publisher.ListingPublisherService
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/job/ListingJobs.kt:10:import com.wutsi.ndopify.listing.server.service.verifier.ListingVerifierService
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/job/ListingJobs.kt:25:    private val verifierService: ListingVerifierService,
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/job/ListingJobs.kt:26:    private val publisherService: ListingPublisherService,
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/job/ListingJobs.kt:40:        run("verify", ListingStatus.UNDER_VERIFICATION) { listing -> verifierService.verify(listing) }
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/job/ListingJobs.kt:47:     * retried on the next run. Then the PUBLISHING ones are published by [ListingPublisherService]: just sent by the
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/job/ListingJobs.kt:54:        run("publishing", ListingStatus.PUBLISHING) { listing -> publisherService.publish(listing) }
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/service/publisher/ListingPublisherService.kt:33:class ListingPublisherService(
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/service/publisher/ListingPublisherService.kt:43:        private val LOGGER = LoggerFactory.getLogger(ListingPublisherService::class.java)
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/service/verifier/ListingVerifierService.kt:24:class ListingVerifierService(
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/service/verifier/ListingVerifierService.kt:34:        private val LOGGER = LoggerFactory.getLogger(ListingVerifierService::class.java)
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/service/ListingService.kt:436:     * second pass (`ListingPublisherService`) writes nothing there, and no read re-derives it; a refused publication
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/service/ListingService.kt:459:                retries = 0, // The publication's own attempts (ListingPublisherService.MAX_RETRIES)
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/event/ListingPublishedEvent.kt:4: * Published by `ListingPublisherService.publish`, inside its transaction, when a listing becomes PUBLISHED (with or
+modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/listing/server/event/ListingSentBackEvent.kt:4: * Published by `ListingVerifierService.verify`, inside the transaction that saves a listing back to DRAFT with
