@@ -188,6 +188,16 @@ portal that is not the persona's application's portal before writing anything, a
 holding that cookie for the portal's host (`{state}` in bir's command auth); it prints neither the token nor the
 secret. The TEST URLs and the secret are never committed.
 
+## QA warm-up on TEST
+
+The four TEST apps run on Heroku Eco dynos that sleep after 30 minutes without HTTP traffic; the first request after
+the sleep gets Heroku's HTTP 503 while the dyno boots (15–17 s). Before a story's checks the profile's
+`environment.test.before` runs `scripts/qa-warmup.py <server-url> <partner-central-url> <esignature-url> <web-url>`,
+which polls each app's `GET /actuator/health` until it answers HTTP 200 — tolerating a booting app's 503 with bounded
+backoff — and exits 0 only when all four answered HTTP 200; when one does not answer within its timeout (300 s) it
+exits non-zero naming the app and its last HTTP status or error. Python 3 standard library only; the public health
+endpoint is the only request it makes.
+
 ## QA data on TEST
 
 A story's check on TEST creates its own invented data through the product as the QA personas — never by a migration or

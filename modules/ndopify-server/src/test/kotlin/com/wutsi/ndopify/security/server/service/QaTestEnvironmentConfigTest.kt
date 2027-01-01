@@ -19,7 +19,14 @@ class QaTestEnvironmentConfigTest {
     fun `AC1 - the profile configures TEST with its URLs, origins, QA personas, data steps and viewports`() {
         // #982: TEST declares the QA variables the scripts read in requires.env, for bir doctor and the preflight.
         assertEquals(
-            listOf("QA_SIGN_IN_SECRET", "QA_EMAIL_DOMAIN", "MAILPIT_SERVER_URL", "MAILPIT_USER", "MAILPIT_PASSWORD"),
+            listOf(
+                "HEROKU_API_KEY",
+                "QA_SIGN_IN_SECRET",
+                "QA_EMAIL_DOMAIN",
+                "MAILPIT_SERVER_URL",
+                "MAILPIT_USER",
+                "MAILPIT_PASSWORD",
+            ),
             map(test["requires"])["env"],
         )
         assertEquals(false, test["mocked"])
@@ -62,7 +69,9 @@ class QaTestEnvironmentConfigTest {
         assertEquals(mapOf("type" to "none"), map(map(personas["visitor"])["auth"]))
         personas.forEach { (name, value) -> assertNull(map(value)["fresh"], "$name has a fresh command on TEST") }
 
-        val setUp = map((test["before"] as List<*>).single())
+        val before = test["before"] as List<*>
+        assertEquals(2, before.size, "the TEST set-up must warm the apps up before the QA set-up")
+        val setUp = map(before[1])
         assertEquals("python3 scripts/qa-setup.py {story} \${NDOPIFY_SERVER_URL} $PARTNER_CENTRAL", setUp["run"])
         assertEquals(1800, setUp["timeout"])
         assertNull(setUp["background"])
@@ -78,6 +87,37 @@ class QaTestEnvironmentConfigTest {
         assertEquals(listOf("mobile"), test["default_viewports"])
         assertEquals(map(sandbox["viewports"]), map(test["viewports"]))
     }
+
+    @Test
+    fun `AC1 - the TEST set-up warms every TEST app before the QA set-up runs`() {
+        val before = test["before"] as List<*>
+        assertEquals(2, before.size)
+        val warmUp = map(before[0])
+        val setUp = map(before[1])
+        val warmUpRun = warmUp["run"].toString()
+        assertTrue(warmUpRun.startsWith("python3 scripts/qa-warmup.py \${NDOPIFY_SERVER_URL} "), warmUpRun)
+        assertEquals(360, warmUp["timeout"])
+        assertNull(warmUp["background"])
+        assertNull(warmUp["ready"])
+        assertTrue(setUp["run"].toString().startsWith("python3 scripts/qa-setup.py "), setUp["run"].toString())
+    }
+
+    @Test
+    fun `AC3 - the TEST set-up's warm-up names Partner Central's TEST app`() {
+        assertTrue(warmUpRun().contains(PARTNER_CENTRAL), warmUpRun())
+    }
+
+    @Test
+    fun `AC4 - the TEST set-up's warm-up names the E-signature portal's TEST app`() {
+        assertTrue(warmUpRun().contains(E_SIGNATURE), warmUpRun())
+    }
+
+    @Test
+    fun `AC5 - the TEST set-up's warm-up names the public site's TEST app`() {
+        assertTrue(warmUpRun().contains(PUBLIC_SITE), warmUpRun())
+    }
+
+    private fun warmUpRun(): String = map((test["before"] as List<*>)[0])["run"].toString()
 
     @Test
     fun `AC7 - the profile lists the second-agent persona and names the two verified Agents of Ville Test Occupée`() {
