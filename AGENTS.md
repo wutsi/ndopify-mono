@@ -125,12 +125,14 @@ web-core, never in an app.
   migration or a database write, and never data it finds (PRD-010). Its set-up labels the data with the story and
   removes earlier leftovers; its clean-up ends it. Public evidence shows QA data only, never the secret or a token.
 - **Verification on TEST**: bir's `tester` checks a deployed story on TEST — the profile's `environment.test` runs
-  `scripts/qa-setup.py` once before the checks and `scripts/qa-cleanup.py` once after them, and signs in as the QA
-  persona each criterion names (`visitor` needs no account). TEST runs the commit of the last successful
-  `<module>-main.yml` `deploy-test` run on `main`; the checking machine exports `NDOPIFY_SERVER_URL`,
-  `QA_SIGN_IN_SECRET`, `QA_EMAIL_DOMAIN`, `MAILPIT_SERVER_URL`, `MAILPIT_USER` and `MAILPIT_PASSWORD`, and the scripts
-  read them from the environment only (`CONTRIBUTING.md`). The sandbox stays for checks before the merge and for a
-  story whose QA names it (`**Environment:** sandbox`).
+  `scripts/qa-warmup.py`, then `scripts/qa-setup.py` once before the checks, and `scripts/qa-cleanup.py` once after
+  them, and signs in as the QA persona each criterion names (`visitor` needs no account). TEST runs the commit of
+  the last successful `<module>-main.yml` `deploy-test` run on `main`; the checking machine exports
+  `NDOPIFY_SERVER_URL`, `QA_SIGN_IN_SECRET`, `QA_EMAIL_DOMAIN`, `MAILPIT_SERVER_URL`, `MAILPIT_USER` and
+  `MAILPIT_PASSWORD`. The sandbox stays for checks before the merge and for a story whose QA names it
+  (`**Environment:** sandbox`).
+- **Heroku dyno types**: never decide to change a service's dyno type or quantity — they cost money and only the user
+  decides. Warm the TEST apps up before a check instead (`scripts/qa-warmup.py`).
 - **Formatting**: user-facing dates and amounts (pages, e-mails, contracts) go through the module's `TenantFormatter`
   (tenant's formats, locale, time zone, currency), never a hard-coded pattern or "FCFA".
 - **Visit fee: off for now** (#886): no page of Partner Central or the public site shows, edits or mentions a visit
